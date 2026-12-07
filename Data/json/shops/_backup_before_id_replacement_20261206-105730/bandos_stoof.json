@@ -1,0 +1,72 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Bando's Stoof",
+    "id": 56,
+    "items": [
+        {
+            "amount": 100,
+            "id": 15348
+        },
+        {
+            "amount": 100,
+            "id": 15349
+        },
+        {
+            "amount": 100,
+            "id": 15350
+        },
+        {
+            "amount": 100,
+            "id": 15345
+        },
+        {
+            "amount": 100,
+            "id": 15346
+        },
+        {
+            "amount": 100,
+            "id": 15347
+        },
+        {
+            "amount": 100,
+            "id": 15310
+        },
+        {
+            "amount": 100,
+            "id": 13591
+        },
+        {
+            "amount": 100,
+            "id": 13592
+        },
+        {
+            "amount": 100,
+            "id": 1019
+        },
+        {
+            "amount": 100,
+            "id": 1009
+        },
+        {
+            "amount": 100,
+            "id": 1059
+        },
+        {
+            "amount": 100,
+            "id": 15156
+        },
+        {
+            "amount": 100,
+            "id": 6528
+        },
+        {
+            "amount": 100,
+            "id": 15185
+        },
+        {
+            "amount": 100,
+            "id": 15195
+        }
+    ]
+}

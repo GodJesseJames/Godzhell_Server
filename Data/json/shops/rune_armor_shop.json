@@ -1,0 +1,52 @@
+{
+    "buyModifier": 1,
+    "sellModifier": 1,
+    "name": "Rune Armor Shop",
+    "id": 54,
+    "items": [
+        {
+            "amount": 100,
+            "id": 1163
+        },
+        {
+            "amount": 100,
+            "id": 1127
+        },
+        {
+            "amount": 100,
+            "id": 1079
+        },
+        {
+            "amount": 100,
+            "id": 1093
+        },
+        {
+            "amount": 100,
+            "id": 1201
+        },
+        {
+            "amount": 100,
+            "id": 1185
+        },
+        {
+            "amount": 100,
+            "id": 1319
+        },
+        {
+            "amount": 100,
+            "id": 1333
+        },
+        {
+            "amount": 100,
+            "id": 1373
+        },
+        {
+            "amount": 100,
+            "id": 3202
+        },
+        {
+            "amount": 100,
+            "id": 4131
+        }
+    ]
+}

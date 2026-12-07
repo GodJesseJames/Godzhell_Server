@@ -1,0 +1,132 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "santa's holiday stuff",
+    "id": 31,
+    "items": [
+        {
+            "amount": 1,
+            "id": 7336
+        },
+        {
+            "amount": 1,
+            "id": 7462
+        },
+        {
+            "amount": 1,
+            "id": 3105
+        },
+        {
+            "amount": 1,
+            "id": 1048
+        },
+        {
+            "amount": 1,
+            "id": 1050
+        },
+        {
+            "amount": 1,
+            "id": 1038
+        },
+        {
+            "amount": 1,
+            "id": 1040
+        },
+        {
+            "amount": 1,
+            "id": 1042
+        },
+        {
+            "amount": 1,
+            "id": 1044
+        },
+        {
+            "amount": 1,
+            "id": 1046
+        },
+        {
+            "amount": 1,
+            "id": 1037
+        },
+        {
+            "amount": 1,
+            "id": 1057
+        },
+        {
+            "amount": 1,
+            "id": 1055
+        },
+        {
+            "amount": 1,
+            "id": 1053
+        },
+        {
+            "amount": 1,
+            "id": 6611
+        },
+        {
+            "amount": 1,
+            "id": 1961
+        },
+        {
+            "amount": 1,
+            "id": 1959
+        },
+        {
+            "amount": 1,
+            "id": 1187
+        },
+        {
+            "amount": 1,
+            "id": 3140
+        },
+        {
+            "amount": 1,
+            "id": 4087
+        },
+        {
+            "amount": 1,
+            "id": 4585
+        },
+        {
+            "amount": 1,
+            "id": 1149
+        },
+        {
+            "amount": 1,
+            "id": 6858
+        },
+        {
+            "amount": 1,
+            "id": 6860
+        },
+        {
+            "amount": 1,
+            "id": 6862
+        },
+        {
+            "amount": 1,
+            "id": 6856
+        },
+        {
+            "amount": 1,
+            "id": 6859
+        },
+        {
+            "amount": 1,
+            "id": 6861
+        },
+        {
+            "amount": 1,
+            "id": 6863
+        },
+        {
+            "amount": 1,
+            "id": 6857
+        },
+        {
+            "amount": 100,
+            "id": 4084
+        }
+    ]
+}

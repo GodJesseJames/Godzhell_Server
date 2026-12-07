@@ -1,0 +1,112 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Farming shop",
+    "id": 61,
+    "items": [
+        {
+            "amount": 500,
+            "name": "rake"
+        },
+        {
+            "amount": 500,
+            "name": "seed_dibber"
+        },
+        {
+            "amount": 500,
+            "name": "spade"
+        },
+        {
+            "amount": 500,
+            "name": "secateurs"
+        },
+        {
+            "amount": 500,
+            "name": "gardening_trowel"
+        },
+        {
+            "amount": 500,
+            "id": 5340
+        },
+        {
+            "amount": 500,
+            "id": 5354
+        },
+        {
+            "amount": 500,
+            "id": 6032
+        },
+        {
+            "amount": 500,
+            "id": 5418
+        },
+        {
+            "amount": 500,
+            "id": 5376
+        },
+        {
+            "amount": 100,
+            "id": 1925
+        },
+        {
+            "amount": 0,
+            "name": "potato"
+        },
+        {
+            "amount": 0,
+            "name": "onion"
+        },
+        {
+            "amount": 0,
+            "name": "cabbage"
+        },
+        {
+            "amount": 0,
+            "name": "tomato"
+        },
+        {
+            "amount": 0,
+            "name": "sweetcorn"
+        },
+        {
+            "amount": 0,
+            "name": "strawberry"
+        },
+        {
+            "amount": 0,
+            "name": "watermelon"
+        },
+        {
+            "amount": 0,
+            "name": "hammerstone_hops"
+        },
+        {
+            "amount": 0,
+            "name": "asgarnian_hops"
+        },
+        {
+            "amount": 0,
+            "name": "yanillian_hops"
+        },
+        {
+            "amount": 0,
+            "name": "krandorian_hops"
+        },
+        {
+            "amount": 0,
+            "name": "wildblood_hops"
+        },
+        {
+            "amount": 0,
+            "name": "Jute_fibre"
+        },
+        {
+            "amount": 0,
+            "name": "barley"
+        },
+        {
+            "amount": 100,
+            "name": "plant_cure"
+        }
+    ]
+}

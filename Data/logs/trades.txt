@@ -1,0 +1,3 @@
+mod sgsrocks trades item: 2572 amount: 1 with Mod Sgsrocks
+mod sgsrocks trades item: 1704 amount: 1 with Mod Sgsrocks
+mod sgsrocks trades item: 1704 amount: 1 with Mod Sgsrocks

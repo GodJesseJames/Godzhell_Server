@@ -1,0 +1,52 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Food Store",
+    "id": 17,
+    "items": [
+        {
+            "amount": 3,
+            "id": 1933
+        },
+        {
+            "amount": 1,
+            "id": 2132
+        },
+        {
+            "amount": 1,
+            "id": 2138
+        },
+        {
+            "amount": 3,
+            "id": 1965
+        },
+        {
+            "amount": 3,
+            "id": 1963
+        },
+        {
+            "amount": 1,
+            "id": 1951
+        },
+        {
+            "amount": 0,
+            "id": 2309
+        },
+        {
+            "amount": 1,
+            "id": 1973
+        },
+        {
+            "amount": 3,
+            "id": 1985
+        },
+        {
+            "amount": 3,
+            "id": 1982
+        },
+        {
+            "amount": 1,
+            "id": 1942
+        }
+    ]
+}

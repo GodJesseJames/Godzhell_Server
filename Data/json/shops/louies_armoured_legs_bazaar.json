@@ -1,0 +1,32 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Louie's Armoured Legs Bazaar",
+    "id": 27,
+    "items": [
+        {
+            "amount": 5,
+            "id": 1075
+        },
+        {
+            "amount": 3,
+            "id": 1067
+        },
+        {
+            "amount": 2,
+            "id": 1069
+        },
+        {
+            "amount": 1,
+            "id": 1077
+        },
+        {
+            "amount": 1,
+            "id": 1071
+        },
+        {
+            "amount": 1,
+            "id": 1073
+        }
+    ]
+}

@@ -1,0 +1,32 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Wayne's Chains! - Chainmail specialist.",
+    "id": 13,
+    "items": [
+        {
+            "amount": 3,
+            "id": 1103
+        },
+        {
+            "amount": 2,
+            "id": 1101
+        },
+        {
+            "amount": 1,
+            "id": 1105
+        },
+        {
+            "amount": 1,
+            "id": 1107
+        },
+        {
+            "amount": 1,
+            "id": 1109
+        },
+        {
+            "amount": 1,
+            "id": 1111
+        }
+    ]
+}

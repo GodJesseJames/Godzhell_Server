@@ -1,0 +1,32 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Pots       ",
+    "id": 33,
+    "items": [
+        {
+            "amount": 10,
+            "id": 145
+        },
+        {
+            "amount": 10,
+            "id": 157
+        },
+        {
+            "amount": 10,
+            "id": 163
+        },
+        {
+            "amount": 10,
+            "id": 3042
+        },
+        {
+            "amount": 10,
+            "id": 2444
+        },
+        {
+            "amount": 1000,
+            "id": 175
+        }
+    ]
+}

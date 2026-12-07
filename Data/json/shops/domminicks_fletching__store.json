@@ -1,0 +1,44 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Domminick's Fletching  Store.",
+    "id": 25,
+    "items": [
+        {
+            "amount": 100,
+            "id": 946
+        },
+        {
+            "amount": 1000,
+            "id": 1777
+        },
+        {
+            "amount": 1000,
+            "id": 1511
+        },
+        {
+            "amount": 1000,
+            "id": 1521
+        },
+        {
+            "amount": 1000,
+            "id": 1519
+        },
+        {
+            "amount": 1000,
+            "id": 1517
+        },
+        {
+            "amount": 1000,
+            "id": 1515
+        },
+        {
+            "amount": 1000,
+            "id": 1513
+        },
+        {
+            "amount": 100,
+            "id": 6739
+        }
+    ]
+}

@@ -1,0 +1,108 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Herblore Shop",
+    "id": 65,
+    "items": [
+        {
+            "amount": 1000,
+            "id": 237
+        },
+        {
+            "amount": 1000,
+            "id": 233
+        },
+        {
+            "amount": 1000,
+            "id": 243
+        },
+        {
+            "amount": 300,
+            "id": 1973
+        },
+        {
+            "amount": 1000,
+            "id": 227
+        },
+        {
+            "amount": 1000,
+            "id": 249
+        },
+        {
+            "amount": 1000,
+            "id": 251
+        },
+        {
+            "amount": 1000,
+            "id": 253
+        },
+        {
+            "amount": 1000,
+            "id": 255
+        },
+        {
+            "amount": 1000,
+            "id": 257
+        },
+        {
+            "amount": 1000,
+            "id": 259
+        },
+        {
+            "amount": 1000,
+            "id": 261
+        },
+        {
+            "amount": 1000,
+            "id": 263
+        },
+        {
+            "amount": 1000,
+            "id": 265
+        },
+        {
+            "amount": 1000,
+            "id": 267
+        },
+        {
+            "amount": 1000,
+            "id": 269
+        },
+        {
+            "amount": 1000,
+            "id": 221
+        },
+        {
+            "amount": 1000,
+            "id": 225
+        },
+        {
+            "amount": 1000,
+            "id": 223
+        },
+        {
+            "amount": 1000,
+            "id": 239
+        },
+        {
+            "amount": 1000,
+            "id": 231
+        },
+        {
+            "amount": 1000,
+            "id": 2970
+        },
+        {
+            "amount": 1000,
+            "id": 245
+        },
+        {
+            "amount": 1000,
+            "id": 247
+        },
+        {
+            "amount": 1000,
+            "id": 3138
+        }
+    ]
+}

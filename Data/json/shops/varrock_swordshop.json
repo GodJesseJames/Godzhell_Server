@@ -1,0 +1,80 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Varrock Swordshop.",
+    "id": 9,
+    "items": [
+        {
+            "amount": 5,
+            "id": 1277
+        },
+        {
+            "amount": 4,
+            "id": 1279
+        },
+        {
+            "amount": 4,
+            "id": 1281
+        },
+        {
+            "amount": 3,
+            "id": 1283
+        },
+        {
+            "amount": 3,
+            "id": 1285
+        },
+        {
+            "amount": 2,
+            "id": 1287
+        },
+        {
+            "amount": 4,
+            "id": 1291
+        },
+        {
+            "amount": 3,
+            "id": 1293
+        },
+        {
+            "amount": 3,
+            "id": 1295
+        },
+        {
+            "amount": 2,
+            "id": 1297
+        },
+        {
+            "amount": 2,
+            "id": 1299
+        },
+        {
+            "amount": 1,
+            "id": 1301
+        },
+        {
+            "amount": 10,
+            "id": 1205
+        },
+        {
+            "amount": 6,
+            "id": 1203
+        },
+        {
+            "amount": 5,
+            "id": 1207
+        },
+        {
+            "amount": 4,
+            "id": 1217
+        },
+        {
+            "amount": 3,
+            "id": 1209
+        },
+        {
+            "amount": 2,
+            "id": 1211
+        }
+    ]
+}

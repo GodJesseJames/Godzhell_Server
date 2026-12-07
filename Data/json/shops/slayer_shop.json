@@ -1,0 +1,28 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Slayer Shop",
+    "id": 64,
+    "items": [
+        {
+            "amount": 100,
+            "id": 4170
+        },
+        {
+            "amount": 100,
+            "id": 7053
+        },
+        {
+            "amount": 100,
+            "id": 4164
+        },
+        {
+            "amount": 100,
+            "id": 13640
+        },
+        {
+            "amount": 100,
+            "id": 4156
+        }
+    ]
+}

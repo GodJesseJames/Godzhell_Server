@@ -1,0 +1,92 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Range Shop",
+    "id": 49,
+    "items": [
+        {
+            "amount": 100,
+            "id": 859
+        },
+        {
+            "amount": 100,
+            "id": 861
+        },
+        {
+            "amount": 100,
+            "id": 853
+        },
+        {
+            "amount": 50,
+            "id": 1135
+        },
+        {
+            "amount": 50,
+            "id": 1099
+        },
+        {
+            "amount": 50,
+            "id": 1065
+        },
+        {
+            "amount": 50,
+            "id": 2501
+        },
+        {
+            "amount": 50,
+            "id": 2495
+        },
+        {
+            "amount": 50,
+            "id": 2489
+        },
+        {
+            "amount": 50,
+            "id": 2503
+        },
+        {
+            "amount": 50,
+            "id": 2497
+        },
+        {
+            "amount": 50,
+            "id": 2491
+        },
+        {
+            "amount": 50,
+            "id": 2487
+        },
+        {
+            "amount": 50,
+            "id": 2493
+        },
+        {
+            "amount": 50,
+            "id": 2499
+        },
+        {
+            "amount": 10000,
+            "id": 892
+        },
+        {
+            "amount": 50,
+            "id": 2577
+        },
+        {
+            "amount": 50,
+            "id": 2581
+        },
+        {
+            "amount": 15,
+            "id": 1052
+        },
+        {
+            "amount": 100,
+            "id": 15156
+        },
+        {
+            "amount": 500,
+            "id": 15148
+        }
+    ]
+}

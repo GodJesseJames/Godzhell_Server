@@ -1,0 +1,64 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Herb Shop",
+    "id": 67,
+    "items": [
+        {
+            "amount": 999,
+            "id": 5291
+        },
+        {
+            "amount": 999,
+            "id": 5292
+        },
+        {
+            "amount": 999,
+            "id": 5293
+        },
+        {
+            "amount": 999,
+            "id": 5294
+        },
+        {
+            "amount": 999,
+            "id": 5295
+        },
+        {
+            "amount": 999,
+            "id": 5296
+        },
+        {
+            "amount": 999,
+            "id": 5297
+        },
+        {
+            "amount": 999,
+            "id": 5298
+        },
+        {
+            "amount": 999,
+            "id": 5299
+        },
+        {
+            "amount": 999,
+            "id": 5300
+        },
+        {
+            "amount": 999,
+            "id": 5301
+        },
+        {
+            "amount": 999,
+            "id": 5302
+        },
+        {
+            "amount": 999,
+            "id": 5303
+        },
+        {
+            "amount": 999,
+            "id": 5304
+        }
+    ]
+}

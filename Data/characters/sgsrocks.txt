@@ -1,0 +1,187 @@
+[ACCOUNT]
+character-username = sgsrocks
+character-password = 9-143-107-205-70-33-211-115-202-222-78-131-38-39-180-246
+
+[CHARACTER]
+character-height = 0
+character-posx = 3253
+character-posy = 3286
+character-rights = 2
+character-starter = 1
+character-ismember = 0
+character-isPlatiumMember = 0
+lastPlatCoinMonth = 
+dailyNpcSpawns = 0
+lastNpcSpawnDate = 20261206
+playerintutoral = false
+scaleX = 128
+scaleY = 128
+scaleZ = 128
+desertTreasure = 0
+pcPoints = 0
+expRate = 5
+CombatexpRate = 5
+dailymbox = 0
+isPker = false
+Menutoggle = false
+isRunning = true
+musicVolume = 0
+soundVolume = 0
+mousebuttons = 0
+splitchat = 0
+brightness = 4
+acceptaid = 0
+bronze_bar_Amount = 0
+iron_bar_Amount = 0
+steel_bar_Amount = 0
+mithril_bar_Amount = 0
+adamaninte_bar_Amount = 0
+runite_bar_Amount = 0
+gold_bar_Amount = 0
+sliver_bar_Amount = 0
+coal_Amount = 0
+copper_ore_Amount = 0
+tin_ore_Amount = 0
+iron_ore_Amount = 0
+mithril_ore_Amount = 0
+adamite_ore_Amount = 0
+runite_ore_Amount = 0
+sliver_ore_Amount = 0
+gold_ore_Amount = 0
+isHeated = false
+isCooled = true
+cofferCoinAmount = 0
+character-messages = 0
+character-lastconnection = kubernetes.docker.internal
+character-lastlogin = 20261106
+character-energy = 100
+character-gametime = 6
+character-gamecount = 32324
+
+[EQUIPMENT]
+character-equip = 0	11789	1	
+character-equip = 1	9748	1	
+character-equip = 2	6585	1	
+character-equip = 3	-1	0	
+character-equip = 4	-1	0	
+character-equip = 5	-1	0	
+character-equip = 6	-1	0	
+character-equip = 7	-1	0	
+character-equip = 8	-1	0	
+character-equip = 9	-1	-1	
+character-equip = 10	-1	0	
+character-equip = 11	-1	0	
+character-equip = 12	2572	1	
+character-equip = 13	-1	0	
+
+[LOOK]
+character-look = 0	0
+character-look = 1	7
+character-look = 2	8
+character-look = 3	9
+character-look = 4	5
+character-look = 5	0
+
+[SKILLS]
+character-skill = 0	99	14971500
+character-skill = 1	99	14910000
+character-skill = 2	99	14910124
+character-skill = 3	82	14931386
+character-skill = 4	99	14910000
+character-skill = 5	99	14910000
+character-skill = 6	99	14910500
+character-skill = 7	99	14911485
+character-skill = 8	99	14910000
+character-skill = 9	99	14910000
+character-skill = 10	99	14910000
+character-skill = 11	99	14910000
+character-skill = 12	99	14910000
+character-skill = 13	99	14910084
+character-skill = 14	99	14910000
+character-skill = 15	99	14910000
+character-skill = 16	99	14910000
+character-skill = 17	99	24810000
+character-skill = 18	99	14910000
+character-skill = 19	99	14920416
+character-skill = 20	99	14910000
+character-skill = 21	99	14910000
+character-skill = 22	99	14910000
+character-skill = 23	99	14910000
+character-skill = 24	2178	0
+
+[ITEMS]
+character-item = 0	15351	1
+character-item = 1	15334	1
+character-item = 2	11695	1
+character-item = 3	7395	1
+character-item = 4	996	2146901000
+character-item = 5	2414	1
+
+[BANK]
+character-bank = 0	437	2986
+character-bank = 1	439	1986
+character-bank = 2	953	1
+character-bank = 3	996	4293999968
+character-bank = 4	6056	25
+character-bank = 5	1943	51
+character-bank = 6	208	36
+character-bank = 7	556	300
+character-bank = 8	558	300
+character-bank = 9	555	300
+character-bank = 10	557	290
+character-bank = 11	559	300
+character-bank = 12	563	300
+character-bank = 13	566	600
+character-bank = 14	561	300
+character-bank = 15	567	300
+character-bank = 16	564	598
+character-bank = 17	565	300
+character-bank = 18	5983	56
+character-bank = 19	5319	2994
+character-bank = 20	6015	9
+character-bank = 21	318	4
+character-bank = 22	9470	1
+character-bank = 23	14861	1
+character-bank = 24	1981	1
+character-bank = 25	1920	1
+character-bank = 26	5987	108
+character-bank = 27	200	16
+character-bank = 28	15336	3
+character-bank = 29	6569	1
+character-bank = 30	15334	1
+character-bank = 31	15346	1
+character-bank = 32	15350	2
+character-bank = 33	15349	2
+character-bank = 34	14639	1
+character-bank = 35	15348	1
+character-bank = 36	15353	1
+character-bank = 37	1705	1
+character-bank = 38	4727	3
+character-bank = 39	1080	1
+character-bank = 40	9473	1
+character-bank = 41	3106	1
+character-bank = 42	14542	1
+character-bank = 43	14548	1
+character-bank = 44	5309	1
+character-bank = 45	5101	19
+character-bank = 46	5289	1
+character-bank = 47	5294	1
+character-bank = 48	5316	1
+character-bank = 49	5322	4985
+character-bank = 50	5292	1998
+character-bank = 51	5098	1992
+character-bank = 52	226	18
+character-bank = 53	5321	1958
+character-bank = 54	5296	4997
+character-bank = 55	5285	2
+character-bank = 56	1128	1
+character-bank = 57	1968	60
+character-bank = 58	1039	1
+character-bank = 59	1306	1
+
+[FRIENDS]
+
+[IGNORES]
+
+[EOF]
+

@@ -1,0 +1,52 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Betty's Magic Emporium.",
+    "id": 21,
+    "items": [
+        {
+            "amount": 5000,
+            "id": 554
+        },
+        {
+            "amount": 5000,
+            "id": 555
+        },
+        {
+            "amount": 5000,
+            "id": 556
+        },
+        {
+            "amount": 5000,
+            "id": 557
+        },
+        {
+            "amount": 5000,
+            "id": 558
+        },
+        {
+            "amount": 5000,
+            "id": 559
+        },
+        {
+            "amount": 500,
+            "id": 562
+        },
+        {
+            "amount": 200,
+            "id": 560
+        },
+        {
+            "amount": 300,
+            "id": 221
+        },
+        {
+            "amount": 1,
+            "id": 579
+        },
+        {
+            "amount": 1,
+            "id": 1017
+        }
+    ]
+}

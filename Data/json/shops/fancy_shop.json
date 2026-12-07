@@ -1,0 +1,44 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Fancy Shop!",
+    "id": 47,
+    "items": [
+        {
+            "amount": 1000,
+            "id": 5028
+        },
+        {
+            "amount": 1000,
+            "id": 5046
+        },
+        {
+            "amount": 1000,
+            "id": 5032
+        },
+        {
+            "amount": 1000,
+            "id": 5044
+        },
+        {
+            "amount": 1000,
+            "id": 5030
+        },
+        {
+            "amount": 1000,
+            "id": 5042
+        },
+        {
+            "amount": 20,
+            "id": 2643
+        },
+        {
+            "amount": 1000,
+            "id": 6186
+        },
+        {
+            "amount": 1000,
+            "id": 6187
+        }
+    ]
+}

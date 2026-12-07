@@ -1,0 +1,88 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Member Shop",
+    "id": 50,
+    "items": [
+        {
+            "amount": 50,
+            "id": 6918
+        },
+        {
+            "amount": 50,
+            "id": 6916
+        },
+        {
+            "amount": 50,
+            "id": 6924
+        },
+        {
+            "amount": 50,
+            "id": 6920
+        },
+        {
+            "amount": 50,
+            "id": 6922
+        },
+        {
+            "amount": 30,
+            "id": 6585
+        },
+        {
+            "amount": 100,
+            "id": 4214
+        },
+        {
+            "amount": 0,
+            "id": 1040
+        },
+        {
+            "amount": 0,
+            "id": 1042
+        },
+        {
+            "amount": 0,
+            "id": 1044
+        },
+        {
+            "amount": 0,
+            "id": 1046
+        },
+        {
+            "amount": 0,
+            "id": 1048
+        },
+        {
+            "amount": 15,
+            "id": 6528
+        },
+        {
+            "amount": 30,
+            "id": 7158
+        },
+        {
+            "amount": 100,
+            "id": 1149
+        },
+        {
+            "amount": 100,
+            "id": 2513
+        },
+        {
+            "amount": 100,
+            "id": 4087
+        },
+        {
+            "amount": 100,
+            "id": 4585
+        },
+        {
+            "amount": 100,
+            "id": 1187
+        },
+        {
+            "amount": 100,
+            "id": 15334
+        }
+    ]
+}

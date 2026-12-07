@@ -1,0 +1,44 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Ancient shop",
+    "id": 4,
+    "items": [
+        {
+            "amount": 5,
+            "id": 6099
+        },
+        {
+            "amount": 5,
+            "id": 6914
+        },
+        {
+            "amount": 5,
+            "id": 4675
+        },
+        {
+            "amount": 100,
+            "id": 6106
+        },
+        {
+            "amount": 100,
+            "id": 6107
+        },
+        {
+            "amount": 100,
+            "id": 6108
+        },
+        {
+            "amount": 100,
+            "id": 6109
+        },
+        {
+            "amount": 100,
+            "id": 6110
+        },
+        {
+            "amount": 100,
+            "id": 6111
+        }
+    ]
+}

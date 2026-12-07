@@ -1,0 +1,124 @@
+[ACCOUNT]
+character-username = ddd
+character-password = 208-143-51-29-220-243-186-197-100-157-222-155-210-91-161-47
+
+[CHARACTER]
+character-height = 0
+character-posx = 1945
+character-posy = 4960
+character-rights = 0
+character-starter = 1
+character-ismember = 0
+character-isPlatiumMember = 0
+lastPlatCoinMonth = 
+dailyNpcSpawns = 0
+lastNpcSpawnDate = 20261129
+playerintutoral = false
+scaleX = 128
+scaleY = 128
+scaleZ = 128
+desertTreasure = 0
+pcPoints = 0
+expRate = 100
+CombatexpRate = 10
+dailymbox = 0
+isPker = false
+Menutoggle = false
+isRunning = false
+musicVolume = 0
+soundVolume = 0
+mousebuttons = 0
+splitchat = 0
+brightness = 1
+acceptaid = 0
+bronze_bar_Amount = 0
+iron_bar_Amount = 0
+steel_bar_Amount = 0
+mithril_bar_Amount = 0
+adamaninte_bar_Amount = 0
+runite_bar_Amount = 0
+gold_bar_Amount = 0
+sliver_bar_Amount = 0
+coal_Amount = 0
+copper_ore_Amount = 0
+tin_ore_Amount = 0
+iron_ore_Amount = 0
+mithril_ore_Amount = 0
+adamite_ore_Amount = 0
+runite_ore_Amount = 0
+sliver_ore_Amount = 0
+gold_ore_Amount = 0
+isHeated = false
+isCooled = false
+cofferCoinAmount = 0
+character-messages = 0
+character-lastconnection = kubernetes.docker.internal
+character-lastlogin = 20060101
+character-energy = 100
+character-gametime = 0
+character-gamecount = 597
+
+[EQUIPMENT]
+character-equip = 0	14860	1	
+character-equip = 1	6568	1	
+character-equip = 2	6585	1	
+character-equip = 3	4587	1	
+character-equip = 4	14638	1	
+character-equip = 5	13601	1	
+character-equip = 6	-1	0	
+character-equip = 7	1079	1	
+character-equip = 8	-1	0	
+character-equip = 9	-1	-1	
+character-equip = 10	15352	1	
+character-equip = 11	-1	0	
+character-equip = 12	2572	1	
+character-equip = 13	-1	0	
+
+[LOOK]
+character-look = 0	0
+character-look = 1	7
+character-look = 2	8
+character-look = 3	9
+character-look = 4	5
+character-look = 5	0
+
+[SKILLS]
+character-skill = 0	1	0
+character-skill = 1	1	0
+character-skill = 2	1	0
+character-skill = 3	99	1155
+character-skill = 4	1	0
+character-skill = 5	1	0
+character-skill = 6	1	0
+character-skill = 7	1	0
+character-skill = 8	1	0
+character-skill = 9	1	0
+character-skill = 10	1	0
+character-skill = 11	1	0
+character-skill = 12	1	0
+character-skill = 13	1	0
+character-skill = 14	1	0
+character-skill = 15	1	0
+character-skill = 16	1	0
+character-skill = 17	1	0
+character-skill = 18	1	0
+character-skill = 19	1	0
+character-skill = 20	1	0
+character-skill = 21	1	0
+character-skill = 22	1	0
+character-skill = 23	1	0
+character-skill = 24	31	0
+
+[ITEMS]
+character-item = 0	996	1000000
+character-item = 1	393	1000
+character-item = 2	7682	1
+
+[BANK]
+
+[FRIENDS]
+
+[IGNORES]
+
+[EOF]
+

@@ -1,0 +1,32 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Brian's Battleaxe Bazaar.",
+    "id": 19,
+    "items": [
+        {
+            "amount": 4,
+            "id": 1375
+        },
+        {
+            "amount": 3,
+            "id": 1363
+        },
+        {
+            "amount": 3,
+            "id": 1365
+        },
+        {
+            "amount": 1,
+            "id": 1367
+        },
+        {
+            "amount": 1,
+            "id": 1369
+        },
+        {
+            "amount": 1,
+            "id": 1371
+        }
+    ]
+}

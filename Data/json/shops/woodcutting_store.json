@@ -1,0 +1,64 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Woodcutting Store",
+    "id": 57,
+    "items": [
+        {
+            "amount": 100,
+            "id": 1351
+        },
+        {
+            "amount": 100,
+            "id": 1349
+        },
+        {
+            "amount": 100,
+            "id": 1353
+        },
+        {
+            "amount": 100,
+            "id": 1355
+        },
+        {
+            "amount": 100,
+            "id": 1357
+        },
+        {
+            "amount": 100,
+            "id": 1361
+        },
+        {
+            "amount": 100,
+            "id": 1359
+        },
+        {
+            "amount": 100,
+            "id": 6739
+        },
+        {
+            "amount": 100,
+            "id": 6182
+        },
+        {
+            "amount": 100,
+            "id": 6180
+        },
+        {
+            "amount": 100,
+            "id": 6181
+        },
+        {
+            "amount": 100,
+            "id": 6656
+        },
+        {
+            "amount": 100,
+            "id": 6654
+        },
+        {
+            "amount": 100,
+            "id": 6655
+        }
+    ]
+}

@@ -1,0 +1,56 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Gilded Shop",
+    "id": 48,
+    "items": [
+        {
+            "amount": 100,
+            "id": 3486
+        },
+        {
+            "amount": 100,
+            "id": 3481
+        },
+        {
+            "amount": 100,
+            "id": 3483
+        },
+        {
+            "amount": 100,
+            "id": 3488
+        },
+        {
+            "amount": 100,
+            "id": 3485
+        },
+        {
+            "amount": 100,
+            "id": 7394
+        },
+        {
+            "amount": 100,
+            "id": 7396
+        },
+        {
+            "amount": 100,
+            "id": 2643
+        },
+        {
+            "amount": 100,
+            "id": 1837
+        },
+        {
+            "amount": 100,
+            "id": 3060
+        },
+        {
+            "amount": 100,
+            "id": 9470
+        },
+        {
+            "amount": 100,
+            "id": 10394
+        }
+    ]
+}

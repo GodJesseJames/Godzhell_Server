@@ -1,0 +1,32 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Rannaerl's Super Skirt Store.",
+    "id": 28,
+    "items": [
+        {
+            "amount": 5,
+            "id": 1087
+        },
+        {
+            "amount": 3,
+            "id": 1081
+        },
+        {
+            "amount": 2,
+            "id": 1083
+        },
+        {
+            "amount": 1,
+            "id": 1089
+        },
+        {
+            "amount": 1,
+            "id": 1085
+        },
+        {
+            "amount": 1,
+            "id": 1091
+        }
+    ]
+}

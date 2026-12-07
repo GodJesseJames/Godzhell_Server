@@ -1,0 +1,168 @@
+{
+    "buyModifier": 100,
+    "sellModifier": 100,
+    "name": "Sarah Seeds shop",
+    "id": 45,
+    "items": [
+        {
+            "amount": 60,
+            "id": 5308
+        },
+        {
+            "amount": 60,
+            "id": 5298
+        },
+        {
+            "amount": 60,
+            "id": 5284
+        },
+        {
+            "amount": 60,
+            "id": 5305
+        },
+        {
+            "amount": 60,
+            "id": 5281
+        },
+        {
+            "amount": 60,
+            "id": 6710
+        },
+        {
+            "amount": 60,
+            "id": 5324
+        },
+        {
+            "amount": 60,
+            "id": 5280
+        },
+        {
+            "amount": 60,
+            "id": 5301
+        },
+        {
+            "amount": 60,
+            "id": 5102
+        },
+        {
+            "amount": 60,
+            "id": 5290
+        },
+        {
+            "amount": 60,
+            "id": 4205
+        },
+        {
+            "amount": 60,
+            "id": 5286
+        },
+        {
+            "amount": 60,
+            "id": 6457
+        },
+        {
+            "amount": 60,
+            "id": 5303
+        },
+        {
+            "amount": 120,
+            "id": 5103
+        },
+        {
+            "amount": 60,
+            "id": 5291
+        },
+        {
+            "amount": 60,
+            "id": 5307
+        },
+        {
+            "amount": 60,
+            "id": 5294
+        },
+        {
+            "amount": 120,
+            "id": 5297
+        },
+        {
+            "amount": 60,
+            "id": 5104
+        },
+        {
+            "amount": 60,
+            "id": 5306
+        },
+        {
+            "amount": 60,
+            "id": 6112
+        },
+        {
+            "amount": 60,
+            "id": 5310
+        },
+        {
+            "amount": 60,
+            "id": 5299
+        },
+        {
+            "amount": 60,
+            "id": 5302
+        },
+        {
+            "amount": 60,
+            "id": 5100
+        },
+        {
+            "amount": 60,
+            "id": 5316
+        },
+        {
+            "amount": 60,
+            "id": 5314
+        },
+        {
+            "amount": 60,
+            "id": 5096
+        },
+        {
+            "amount": 60,
+            "id": 5292
+        },
+        {
+            "amount": 60,
+            "id": 5098
+        },
+        {
+            "amount": 60,
+            "id": 5319
+        },
+        {
+            "amount": 60,
+            "id": 5285
+        },
+        {
+            "amount": 60,
+            "id": 6458
+        },
+        {
+            "amount": 60,
+            "id": 5289
+        },
+        {
+            "amount": 60,
+            "id": 5288
+        },
+        {
+            "amount": 60,
+            "id": 5287
+        },
+        {
+            "amount": 60,
+            "id": 5106
+        },
+        {
+            "amount": 60,
+            "id": 5318
+        }
+    ]
+}

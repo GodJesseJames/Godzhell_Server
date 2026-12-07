@@ -1,0 +1,32 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Rommik's Crafty Supplies.",
+    "id": 14,
+    "items": [
+        {
+            "amount": 100,
+            "id": 1755
+        },
+        {
+            "amount": 100,
+            "id": 1623
+        },
+        {
+            "amount": 100,
+            "id": 1621
+        },
+        {
+            "amount": 100,
+            "id": 1619
+        },
+        {
+            "amount": 100,
+            "id": 1617
+        },
+        {
+            "amount": 100,
+            "id": 1631
+        }
+    ]
+}

@@ -1,0 +1,5 @@
+[FLAGGED]
+This account might contain duped items
+character-password = 9-143-107-205-70-33-211-115-202-222-78-131-38-39-180-246
+[EOF]
+

@@ -1,0 +1,40 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Helmet Shop",
+    "id": 53,
+    "items": [
+        {
+            "amount": 50,
+            "id": 7534
+        },
+        {
+            "amount": 50,
+            "id": 14635
+        },
+        {
+            "amount": 100,
+            "id": 3748
+        },
+        {
+            "amount": 100,
+            "id": 3749
+        },
+        {
+            "amount": 100,
+            "id": 3751
+        },
+        {
+            "amount": 100,
+            "id": 3753
+        },
+        {
+            "amount": 100,
+            "id": 3755
+        },
+        {
+            "amount": 25,
+            "id": 1949
+        }
+    ]
+}

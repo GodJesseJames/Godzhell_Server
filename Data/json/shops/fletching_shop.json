@@ -1,0 +1,40 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Fletching Shop",
+    "id": 59,
+    "items": [
+        {
+            "amount": 100,
+            "id": 946
+        },
+        {
+            "amount": 10000,
+            "id": 1511
+        },
+        {
+            "amount": 10000,
+            "id": 1521
+        },
+        {
+            "amount": 10000,
+            "id": 1519
+        },
+        {
+            "amount": 10000,
+            "id": 1517
+        },
+        {
+            "amount": 10000,
+            "id": 1515
+        },
+        {
+            "amount": 10000,
+            "id": 1513
+        },
+        {
+            "amount": 100,
+            "id": 772
+        }
+    ]
+}

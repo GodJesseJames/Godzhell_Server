@@ -1,0 +1,36 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Ore seller",
+    "id": 68,
+    "items": [
+        {
+            "amount": 100,
+            "id": 436
+        },
+        {
+            "amount": 100,
+            "id": 438
+        },
+        {
+            "amount": 100,
+            "id": 440
+        },
+        {
+            "amount": 100,
+            "id": 447
+        },
+        {
+            "amount": 100,
+            "id": 442
+        },
+        {
+            "amount": 100,
+            "id": 444
+        },
+        {
+            "amount": 100,
+            "id": 453
+        }
+    ]
+}

@@ -1,0 +1,9 @@
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal
+kubernetes.docker.internal

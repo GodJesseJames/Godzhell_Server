@@ -1,0 +1,10 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Food Store.",
+    "id": 30,
+    "items": [{
+        "amount": 999,
+        "id": 6099
+    }]
+}

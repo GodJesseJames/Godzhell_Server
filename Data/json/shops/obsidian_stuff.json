@@ -1,0 +1,72 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Obsidian Stuff",
+    "id": 41,
+    "items": [
+        {
+            "amount": 10000,
+            "id": 6522
+        },
+        {
+            "amount": 100,
+            "id": 6523
+        },
+        {
+            "amount": 100,
+            "id": 6524
+        },
+        {
+            "amount": 100,
+            "id": 6525
+        },
+        {
+            "amount": 100,
+            "id": 6526
+        },
+        {
+            "amount": 100,
+            "id": 6527
+        },
+        {
+            "amount": 100,
+            "id": 6528
+        },
+        {
+            "amount": 100,
+            "id": 6569
+        },
+        {
+            "amount": 100,
+            "id": 6571
+        },
+        {
+            "amount": 100,
+            "id": 6572
+        },
+        {
+            "amount": 100,
+            "id": 6573
+        },
+        {
+            "amount": 100,
+            "id": 6575
+        },
+        {
+            "amount": 100,
+            "id": 6577
+        },
+        {
+            "amount": 100,
+            "id": 6579
+        },
+        {
+            "amount": 100,
+            "id": 6581
+        },
+        {
+            "amount": 100,
+            "id": 6583
+        }
+    ]
+}

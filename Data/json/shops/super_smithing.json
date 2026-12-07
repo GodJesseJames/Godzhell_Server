@@ -1,0 +1,36 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Super Smithing",
+    "id": 8,
+    "items": [
+        {
+            "amount": 10,
+            "id": 2347
+        },
+        {
+            "amount": 10000,
+            "id": 2349
+        },
+        {
+            "amount": 10000,
+            "id": 2351
+        },
+        {
+            "amount": 10000,
+            "id": 2353
+        },
+        {
+            "amount": 10000,
+            "id": 2359
+        },
+        {
+            "amount": 10000,
+            "id": 2361
+        },
+        {
+            "amount": 10000,
+            "id": 2363
+        }
+    ]
+}

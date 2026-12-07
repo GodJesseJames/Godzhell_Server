@@ -1,0 +1,40 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Herquin's Gems.",
+    "id": 12,
+    "items": [
+        {
+            "amount": 0,
+            "id": 1623
+        },
+        {
+            "amount": 0,
+            "id": 1621
+        },
+        {
+            "amount": 0,
+            "id": 1619
+        },
+        {
+            "amount": 0,
+            "id": 1617
+        },
+        {
+            "amount": 0,
+            "id": 1607
+        },
+        {
+            "amount": 0,
+            "id": 1605
+        },
+        {
+            "amount": 0,
+            "id": 1603
+        },
+        {
+            "amount": 0,
+            "id": 1601
+        }
+    ]
+}

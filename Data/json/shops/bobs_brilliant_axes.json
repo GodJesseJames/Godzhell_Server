@@ -1,0 +1,36 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Bob's Brilliant Axes.",
+    "id": 23,
+    "items": [
+        {
+            "amount": 5,
+            "id": 1265
+        },
+        {
+            "amount": 10,
+            "id": 1351
+        },
+        {
+            "amount": 5,
+            "id": 1349
+        },
+        {
+            "amount": 3,
+            "id": 1353
+        },
+        {
+            "amount": 5,
+            "id": 1363
+        },
+        {
+            "amount": 2,
+            "id": 1365
+        },
+        {
+            "amount": 1,
+            "id": 1369
+        }
+    ]
+}

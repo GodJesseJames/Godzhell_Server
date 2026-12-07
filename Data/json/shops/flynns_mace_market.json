@@ -1,0 +1,28 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "Flynn's Mace Market",
+    "id": 5,
+    "items": [
+        {
+            "amount": 5,
+            "id": 1422
+        },
+        {
+            "amount": 4,
+            "id": 1420
+        },
+        {
+            "amount": 4,
+            "id": 1424
+        },
+        {
+            "amount": 3,
+            "id": 1428
+        },
+        {
+            "amount": 1,
+            "id": 1430
+        }
+    ]
+}

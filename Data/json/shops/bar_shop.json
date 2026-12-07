@@ -1,0 +1,36 @@
+{
+    "buyModifier": 2,
+    "sellModifier": 2,
+    "name": "@whi@Bar Shop",
+    "id": 38,
+    "items": [
+        {
+            "amount": 500,
+            "id": 2347
+        },
+        {
+            "amount": 50000,
+            "id": 2349
+        },
+        {
+            "amount": 45000,
+            "id": 2351
+        },
+        {
+            "amount": 40000,
+            "id": 2353
+        },
+        {
+            "amount": 30000,
+            "id": 2359
+        },
+        {
+            "amount": 20000,
+            "id": 2361
+        },
+        {
+            "amount": 15000,
+            "id": 2363
+        }
+    ]
+}
