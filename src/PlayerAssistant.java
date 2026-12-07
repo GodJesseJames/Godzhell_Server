@@ -266,6 +266,10 @@ public class PlayerAssistant {
         return currentWalkableInterface != -1;
     }
 
+    public boolean hasWalkableInterface(int id) {
+        return currentWalkableInterface == id;
+    }
+
     public void removeWalkableInterface() {
         walkableInterface(-1);
     }

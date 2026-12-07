@@ -1816,7 +1816,30 @@ public void DragonLongSpecial(){								  //by gander for www.rs-server.net
 		updateRequired = true;
 	}
 	//(absX >= South_West_Corner's_X && absX <= North_East_Corner's_X && absY >= South_West_Corner's_Y && absY <= North_East_Corner's_Y)
+private int nonWildCacheX;
+private int nonWildCacheY;
+private int nonWildCacheHeight;
+private boolean nonWildCacheValid;
+private boolean nonWildCacheValue;
+
 public boolean nonWild() {
+    int x = absX;
+    int y = absY;
+    int height = heightLevel;
+    if (nonWildCacheValid && nonWildCacheX == x && nonWildCacheY == y
+            && nonWildCacheHeight == height) {
+        return nonWildCacheValue;
+    }
+
+    nonWildCacheValue = isNonWildAtCurrentPosition();
+    nonWildCacheX = x;
+    nonWildCacheY = y;
+    nonWildCacheHeight = height;
+    nonWildCacheValid = true;
+    return nonWildCacheValue;
+}
+
+private boolean isNonWildAtCurrentPosition() {
     if(Boundary.isIn(this, Boundary.wc_home)){
         return true;
     }
@@ -5161,16 +5184,29 @@ public boolean wearing = false;
 public int WildyLevel = 0;
 public int leftwild = 0;
 public boolean InWildrange = false;
+private boolean wildyUiStateKnown;
+private boolean lastWildyUiVisible;
+private int lastWildyUiLevel;
+private int lastPositionDisplayX = Integer.MIN_VALUE;
+private int lastPositionDisplayY = Integer.MIN_VALUE;
+private int lastPositionDisplayHeight = Integer.MIN_VALUE;
 public void WriteWildyLevel() {
     checkwildy2();
-    int oldlevel = WildyLevel;
     WildyLevel = (((absY - 2703) / 8) + 1);
-    if (!nonWild()) {
+    boolean inWilderness = !nonWild();
+    if (inWilderness) {
+        boolean refreshWildyLevel = !wildyUiStateKnown || !lastWildyUiVisible
+                || lastWildyUiLevel != WildyLevel || !playerAssistant.hasWalkableInterface(197);
         walkableInterface(197);
-        sendQuest("Lvl: " + WildyLevel, 199);
+        if (refreshWildyLevel) {
+            sendQuest("Lvl: " + WildyLevel, 199);
+        }
 //sendFrame126("        "+specbar, 180);
 
     }
+    wildyUiStateKnown = true;
+    lastWildyUiVisible = inWilderness;
+    lastWildyUiLevel = WildyLevel;
 }
 
 public void CheckWildrange(int pcombat)
@@ -10774,6 +10810,9 @@ else if (playerRights == 0 && playerIsPlatiumMember == 0)
 
 
     private void processTickables() {
+        if (tickables.isEmpty()) {
+            return;
+        }
         List<TickableContainer<client>> removeList = new ArrayList<>();
         List<TickableContainer<client>> tickablesCopy = new ArrayList<>(tickables);
         for (TickableContainer<client> tickable : tickablesCopy) {
@@ -12627,8 +12666,8 @@ sendMessage("Successful! - am");
         HashMap<String, int[]> dropTables = new HashMap<>();
 
         dropTables.put("godwars", new int[] {
-                15333, 15334, 15335, 15336, 15345,
-                15346, 15347, 15348, 15349, 15350
+                ItemIDs.BANDOS_BOOTS, ItemIDs.BANDOS_TASSETS, ItemIDs.BANDOS_CHESTPLATE, ItemIDs.BANDOS_GODSWORD, ItemIDs.ARMADYL_GODSWORD,
+                ItemIDs.ARMADYL_HELMET, ItemIDs.ARMADYL_CHESTPLATE, ItemIDs.ARMADYL_PLATESKIRT, ItemIDs.ZAMORAKIAN_SPEAR, ItemIDs.SARADOMIN_SWORD, ItemIDs.SARADOMIN_GODSWORD, ItemIDs.ZAMORAK_GODSWORD
         });
 
         dropTables.put("rares", new int[] {
@@ -14838,7 +14877,6 @@ public void getNextPlayerMovement() {
     mapRegionDidChange = false;
     didTeleport = false;
     walkDirection = runDirection = -1;
-    updateVisiblePlayers();
     if(teleportToX != -1 && teleportToY != -1) {
         mapRegionDidChange = true;
         if(mapRegionX != -1 && mapRegionY != -1) {
@@ -16333,12 +16371,12 @@ specialDamage = 18 + misc.random(5);
 specialAmount -= 50;
 }
 }
-if (playerEquipment[playerWeapon] == 15336 && specialAmount <= 49) {//zamgodsword
+if (playerEquipment[playerWeapon] == ItemIDs.ZAMORAK_GODSWORD && specialAmount <= 49) {//zamgodsword
 specialDamage = 0;
 specialDamage2 = 0;
 sendMessage("You do not have enough special energy left.");
 }
-if (playerEquipment[playerWeapon] == 15336 && specialAmount >= 50) {//zamgodsword
+if (playerEquipment[playerWeapon] == ItemIDs.ZAMORAK_GODSWORD && specialAmount >= 50) {//zamgodsword
 startAnimation(2890);
 stillgfx(282, absY, absX);
 stillgfx(282, absY, absX);
@@ -16358,12 +16396,12 @@ specialDamage = 40 + misc.random(5);
 specialAmount -= 50;
 }
 }
-if (playerEquipment[playerWeapon] == 15335 && specialAmount <= 49) {//sara godsword
+if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_GODSWORD && specialAmount <= 49) {//sara godsword
 specialDamage = 0;
 specialDamage2 = 0;
 sendMessage("You do not have enough special energy left.");
 }
-if (playerEquipment[playerWeapon] == 15335 && specialAmount >= 50) {//sara godsword
+if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_GODSWORD && specialAmount >= 50) {//sara godsword
 startAnimation(2876);
 if (misc.random(6) == 1) {
 specialDamage = 40 + misc.random(40);
@@ -16373,12 +16411,12 @@ specialDamage = 40 + misc.random(5);
 specialAmount -= 50;
 }
 }
-if (playerEquipment[playerWeapon] == 15334 && specialAmount <= 49) {//godsword
+if (playerEquipment[playerWeapon] == ItemIDs.BANDOS_GODSWORD && specialAmount <= 49) {//godsword
 specialDamage = 0;
 specialDamage2 = 0;
 sendMessage("You do not have enough special energy left.");
 }
-if (playerEquipment[playerWeapon] == 15334 && specialAmount >= 50) {//godsword
+if (playerEquipment[playerWeapon] == ItemIDs.BANDOS_GODSWORD && specialAmount >= 50) {//godsword
 startAnimation(2890);
 if (misc.random(6) == 1) {
 specialDamage = 40 + misc.random(40);
@@ -16388,12 +16426,12 @@ specialDamage = 40 + misc.random(5);
 specialAmount -= 50;
 }
 }
-if (playerEquipment[playerWeapon] == 15351 && specialAmount <= 99) {//sara sword
+if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_SWORD && specialAmount <= 99) {//sara sword
 specialDamage = 0;
 specialDamage2 = 0;
 sendMessage("You do not have enough special energy left.");
 }
-if (playerEquipment[playerWeapon] == 15351 && specialAmount >= 100) {//sara sword
+if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_SWORD && specialAmount >= 100) {//sara sword
 startAnimation(2890);
 specialDamage = playerLevel[6] + playerLevel[0] / 3;
 specialAmount -=100;
@@ -19400,7 +19438,7 @@ ItemHandler.addItem(744, absX, absY, heightLevel,1, playerId);
 				if(itemUsed == 15331 && useWith == 15340) {
 					deleteItem(15331, getItemSlot(15331), 1);
 					deleteItem(15340, getItemSlot(15340), 1);
-					addItem(15336, 1);
+					addItem(ItemIDs.ZAMORAK_GODSWORD, 1);
 					sendMessage("You skillfully put together a Zammy Godsword");
 				}
 				else if(itemUsed == 15329 && useWith == 15343) {
@@ -19412,7 +19450,7 @@ ItemHandler.addItem(744, absX, absY, heightLevel,1, playerId);
 				else if(itemUsed == 15331 && useWith == 15338) {
 					deleteItem(15331, getItemSlot(15331), 1);
 					deleteItem(15338, getItemSlot(15338), 1);
-					addItem(15334, 1);
+					addItem(ItemIDs.BANDOS_GODSWORD, 1);
 					sendMessage("You skillfully put together a Bandos Godsword");
 				}
 				else if(itemUsed == 15332 && useWith == 15342) {
@@ -19424,7 +19462,7 @@ ItemHandler.addItem(744, absX, absY, heightLevel,1, playerId);
 				else if(itemUsed == 15331 && useWith == 15339) {
 					deleteItem(15331, getItemSlot(15331), 1);
 					deleteItem(15339, getItemSlot(15339), 1);
-					addItem(15335, 1);
+					addItem(ItemIDs.SARADOMIN_GODSWORD, 1);
 					sendMessage("You skillfully put together a Saradomin Godsword");
 				}
 				else if(itemUsed == 85 && useWith == 15342) {
@@ -19436,7 +19474,7 @@ ItemHandler.addItem(744, absX, absY, heightLevel,1, playerId);
 				else if(itemUsed == 15331 && useWith == 15337) {
 					deleteItem(15331, getItemSlot(15331), 1);
 					deleteItem(15337, getItemSlot(15337), 1);
-					addItem(15333, 1);
+					addItem(ItemIDs.ARMADYL_GODSWORD, 1);
 					sendMessage("You skillfully put together a armdyl Godsword");
 				}
 				//herbs and vial of water to unpots
@@ -23824,15 +23862,15 @@ public void robwarrior()
                 data.wepDelay = 2;
                 break;
 
-            case 15333:
-            case 15334:
-            case 15335:
-            case 15336:
+            case ItemIDs.ARMADYL_GODSWORD:
+            case ItemIDs.BANDOS_GODSWORD:
+            case ItemIDs.SARADOMIN_GODSWORD:
+            case ItemIDs.ZAMORAK_GODSWORD:
                 PkingDelay = 30;
                 data.wepDelay = 30;
                 break;
 
-            case 15351:
+            case ItemIDs.SARADOMIN_SWORD:
                 PkingDelay = 2;
                 data.wepDelay = 2;
                 break;
@@ -23973,7 +24011,7 @@ public void robwarrior()
             usingSpecial = false;
         }
 
-        if (playerEquipment[playerWeapon] == 15336 && specialAmount >= 50) {
+        if (playerEquipment[playerWeapon] == ItemIDs.ZAMORAK_GODSWORD && specialAmount >= 50) {
             ProjectileSpec(282, absY, absX, (EnemyY - absY), (EnemyX - absX),
                     AttackingOn, EnemyY, EnemyX);
 
@@ -23982,7 +24020,7 @@ public void robwarrior()
             usingSpecial = false;
         }
 
-        if (playerEquipment[playerWeapon] == 15335 && specialAmount >= 50) {
+        if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_GODSWORD && specialAmount >= 50) {
             ProjectileSpec(2067, absY, absX, (EnemyY - absY), (EnemyX - absX),
                     AttackingOn, EnemyY, EnemyX);
 
@@ -23991,7 +24029,7 @@ public void robwarrior()
             usingSpecial = false;
         }
 
-        if (playerEquipment[playerWeapon] == 15334 && specialAmount >= 50) {
+        if (playerEquipment[playerWeapon] == ItemIDs.BANDOS_GODSWORD && specialAmount >= 50) {
             ProjectileSpec(436, absY, absX, (EnemyY - absY), (EnemyX - absX),
                     AttackingOn, EnemyY, EnemyX);
 
@@ -24000,7 +24038,7 @@ public void robwarrior()
             usingSpecial = false;
         }
 
-        if (playerEquipment[playerWeapon] == 15351 && specialAmount >= 100) {
+        if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_SWORD && specialAmount >= 100) {
             ProjectileSpec(436, absY, absX, (EnemyY - absY), (EnemyX - absX),
                     AttackingOn, EnemyY, EnemyX);
 
@@ -25036,11 +25074,11 @@ if(playerEquipment[playerWeapon] == 12426) // d long
 {
 return 451;
 }
-if(playerEquipment[playerWeapon] == 15334) // godsword
+if(playerEquipment[playerWeapon] == ItemIDs.BANDOS_GODSWORD) // godsword
 {
 return 2066;
 }
-if(playerEquipment[playerWeapon] == 15351) // Sara Sword
+if(playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_SWORD) // Sara Sword
 {
 return 2066;
 }
@@ -25157,7 +25195,7 @@ if(playerEquipment[playerWeapon] == 7158) // d2h
 {
 return 407;
 }
-if(playerEquipment[playerWeapon] == 15333) // Armadyl GS
+if(playerEquipment[playerWeapon] == ItemIDs.ARMADYL_GODSWORD) // Armadyl GS
 {
 return 406;
 }
@@ -25165,15 +25203,15 @@ if(playerEquipment[playerWeapon] == 13696) // Armadyl GS
 {
 return 406;
 }
-if(playerEquipment[playerWeapon] == 15334) // Bandos GS
+if(playerEquipment[playerWeapon] == ItemIDs.BANDOS_GODSWORD) // Bandos GS
 {
 return 406;
 }
-if(playerEquipment[playerWeapon] == 15335) // Saradomin GS
+if(playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_GODSWORD) // Saradomin GS
 {
 return 405;
 }
-if(playerEquipment[playerWeapon] == 15336) // Zamorak GS
+if(playerEquipment[playerWeapon] == ItemIDs.ZAMORAK_GODSWORD) // Zamorak GS
 {
 return 407;
 }
@@ -25201,7 +25239,7 @@ if(id == 4151) // whip
 {
 return 1661;
 }
-if(id == 15333) // Armadyl GS
+if(id == ItemIDs.ARMADYL_GODSWORD) // Armadyl GS
 {
 return 2563;
 }
@@ -25209,19 +25247,19 @@ if(id == 13696) // Armadyl GS
 {
 return 2563;
 }
-if(id == 15334) // Bandos GS
+if(id == ItemIDs.BANDOS_GODSWORD) // Bandos GS
 {
 return 2563;
 }
-if(id == 15351) // Sara Sword
+if(id == ItemIDs.SARADOMIN_SWORD) // Sara Sword
 {
 return 2563;
 }
-if(id == 15335) // Sara GS
+if(id == ItemIDs.SARADOMIN_GODSWORD) // Sara GS
 {
 return 2563;
 }
-if(id == 15336) // Zammy GS
+if(id == ItemIDs.ZAMORAK_GODSWORD) // Zammy GS
 {
 return 2563;
 }
@@ -25261,7 +25299,7 @@ if(id == 4718) // dharoks axe
 {
 return 0x67F;
 }
-if((id == 15333) || (id == 15334) || (id == 15351) || (id == 15335) || (id == 15336) || (id == 13696)) // Godswords.
+if((id == ItemIDs.ARMADYL_GODSWORD) || (id == ItemIDs.BANDOS_GODSWORD) || (id == ItemIDs.SARADOMIN_SWORD) || (id == ItemIDs.SARADOMIN_GODSWORD) || (id == ItemIDs.ZAMORAK_GODSWORD) || (id == 13696)) // Godswords.
 {
 return 2562;
 }
@@ -25285,7 +25323,7 @@ if(id == 4734 || id == 837) // karils x bow
 {
 return 2076;
 }
-if(id == 4153 || id == 15334 || id == 1419) // maul
+if(id == 4153 || id == ItemIDs.BANDOS_GODSWORD || id == 1419) // maul
 {
 return 1663;
 }
@@ -25313,7 +25351,7 @@ return 0x333;
 
 public int GetStandAnim(int id)
 {
-if((id == 15333) || (id == 15334) || (id == 15351) || (id == 15335) || (id == 15336) || (id == 13696)) // Godswords.
+if((id == ItemIDs.ARMADYL_GODSWORD) || (id == ItemIDs.BANDOS_GODSWORD) || (id == ItemIDs.SARADOMIN_SWORD) || (id == ItemIDs.SARADOMIN_GODSWORD) || (id == ItemIDs.ZAMORAK_GODSWORD) || (id == 13696)) // Godswords.
 {
 return 2065;
 }
@@ -25329,7 +25367,7 @@ if(id == 4734 || id == 837) // karils x bow
 {
 return 2074;
 }
-if(id == 4153 || id == 15334 || id == 1419) // maul
+if(id == 4153 || id == ItemIDs.BANDOS_GODSWORD || id == 1419) // maul
 {
 return 1662;
 }
@@ -25369,7 +25407,7 @@ if(id == 4755) // veracs flail
 {
 return 2063;
 }
-if((id == 15333) || (id == 15334) || (id == 15335) || (id == 15336) || (id == 13696) || (id == 13696)) // Godswords.
+if((id == ItemIDs.ARMADYL_GODSWORD) || (id == ItemIDs.BANDOS_GODSWORD) || (id == ItemIDs.SARADOMIN_GODSWORD) || (id == ItemIDs.ZAMORAK_GODSWORD) || (id == 13696) || (id == 13696)) // Godswords.
 {
 return 410;
 }
@@ -25433,7 +25471,7 @@ if(id == 4153) // maul
 {
 return 1666;
 }
-if(id == 15351) // sara sword
+if(id == ItemIDs.SARADOMIN_SWORD) // sara sword
 {
 return 1666;
 }
@@ -26527,7 +26565,7 @@ wepdelay = 6;
 					specialDamage = 0;
 					specialDamage2 = 0;
 					}
-                                        if (playerEquipment[playerWeapon] == 15336 && specialAmount >= 50) {
+                                        if (playerEquipment[playerWeapon] == ItemIDs.ZAMORAK_GODSWORD && specialAmount >= 50) {
 					ProjectileSpec(282, absY, absX, offsetY, offsetX, attacknpc, EnemyY, EnemyX);
 					calculateSpecial();
 					hitDiff = specialDamage;
@@ -26535,7 +26573,7 @@ wepdelay = 6;
 					specialDamage = 0;
 					specialDamage2 = 0;
 					}
-                                        if (playerEquipment[playerWeapon] == 15335 && specialAmount >= 50) {
+                                        if (playerEquipment[playerWeapon] == ItemIDs.SARADOMIN_GODSWORD && specialAmount >= 50) {
 					ProjectileSpec(282, absY, absX, offsetY, offsetX, attacknpc, EnemyY, EnemyX);
 					calculateSpecial();
 					hitDiff = specialDamage;
@@ -26543,7 +26581,7 @@ wepdelay = 6;
 					specialDamage = 0;
 					specialDamage2 = 0;
 					}
-					if (playerEquipment[playerWeapon] == 15334 && specialAmount >= 50) {
+					if (playerEquipment[playerWeapon] == ItemIDs.BANDOS_GODSWORD && specialAmount >= 50) {
 					ProjectileSpec(436, absY, absX, offsetY, offsetX, attacknpc, EnemyY, EnemyX);
 					calculateSpecial();
 					hitDiff = specialDamage;
@@ -26883,9 +26921,16 @@ sendMessage("You can't attack a player's summoned npc!");
 		sendFrame126("0%", 149);
 	}
 	public void appendPos() {
+		if (absX == lastPositionDisplayX && absY == lastPositionDisplayY
+				&& heightLevel == lastPositionDisplayHeight) {
+			return;
+		}
 		try {
 			sendQuest("@whi@X: "+absX+" Y: "+absY+" \\n@whi@heightLevel: "+heightLevel, 184);
 			sendQuest("@bla@Your coords", 183);
+			lastPositionDisplayX = absX;
+			lastPositionDisplayY = absY;
+			lastPositionDisplayHeight = heightLevel;
 		} catch(Exception e) { println_debug("Error"); }
 	}
 	public void ResetBonus() {
@@ -26896,7 +26941,7 @@ sendMessage("You can't attack a player's summoned npc!");
 	public void GetBonus() {
 		for (int i = 0; i < playerEquipment.length; i++) {
 			if (playerEquipment[i] > -1) {
-				for (int j = 0; j < 9999; j++) {
+				for (int j = 0; j < server.itemHandler.ItemList.length; j++) {
 					if (server.itemHandler.ItemList[j] != null){
 							if (server.itemHandler.ItemList[j].itemId == playerEquipment[i]) {
 							for (int k = 0; k < playerBonus.length; k++) {
@@ -29427,9 +29472,9 @@ switch (ItemID)
 		return 99;
 		
 		
-		case 15334:
-		case 15335:
-		case 15336:
+		case ItemIDs.BANDOS_GODSWORD:
+		case ItemIDs.SARADOMIN_GODSWORD:
+		case ItemIDs.ZAMORAK_GODSWORD:
 		case 15337:
 		return 80;
 		

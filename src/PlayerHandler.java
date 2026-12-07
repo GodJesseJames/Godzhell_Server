@@ -292,9 +292,8 @@ public class PlayerHandler {
 
     public void process() {
         long tickStart = System.nanoTime();
-
-        String slowestStage = "";
-        long slowestTime = 0;
+        slowestStage = "";
+        slowestTime = 0;
 
         try {
             runStage("computeTodayYmd", () -> {
@@ -397,6 +396,10 @@ public class PlayerHandler {
                     continue;
                 }
 
+                PlayerAutoSave savedState = bot == null
+                        ? ServerBotPersistence.load(i + 1)
+                        : ServerBotPersistence.snapshot(bot);
+
                 if (bot != null && bot.playerId > 0 && bot.playerId < maxPlayers
                         && players[bot.playerId] == bot) {
                     disconnectNow(bot.playerId, bot);
@@ -410,7 +413,8 @@ public class PlayerHandler {
                 }
 
                 int[] spawn = chooseBotSpawn(i + 1);
-                ServerBot replacement = new ServerBot(slot, i + 1, spawn[0], spawn[1]);
+                String botName = chooseBotName(savedState == null ? null : savedState.playerName, i + 1);
+                ServerBot replacement = new ServerBot(slot, i + 1, spawn[0], spawn[1], botName, savedState);
                 replacement.handler = this;
                 replacement.connectedFrom = "server";
                 players[slot] = replacement;
@@ -423,6 +427,46 @@ public class PlayerHandler {
         if (changed) {
             updatePlayerNames();
         }
+    }
+
+    private String chooseBotName(String savedName, int botNumber) {
+        if (isAvailableBotName(savedName)) {
+            return savedName;
+        }
+
+        Random random = new Random(System.nanoTime() ^ (botNumber * 0x9E3779B9L));
+        for (int attempt = 0; attempt < 1000; attempt++) {
+            String candidate = ServerBot.randomPersonName(random);
+            if (isAvailableBotName(candidate)) {
+                return candidate;
+            }
+        }
+        for (int suffix = 0; ; suffix++) {
+            String candidate = "Player" + botNumber + suffix;
+            if (candidate.length() <= 12 && isAvailableBotName(candidate)) {
+                return candidate;
+            }
+        }
+    }
+
+    private boolean isAvailableBotName(String name) {
+        if (name == null || !name.matches("[A-Za-z0-9_]{1,12}")) {
+            return false;
+        }
+        for (Player player : players) {
+            if (player != null && player.playerName != null && player.playerName.equalsIgnoreCase(name)) {
+                return false;
+            }
+        }
+        return !new File("./Data/characters/" + name + ".txt").exists()
+                && !new File("./Data/savedgames/" + name + ".dat").exists();
+    }
+
+    void saveServerBot(int botNumber, PlayerAutoSave savedState) {
+        if (botNumber < 1 || botNumber > ServerBot.COUNT || savedState == null) {
+            return;
+        }
+        saveExec.submit(() -> ServerBotPersistence.save(botNumber, savedState));
     }
 
     private int[] chooseBotSpawn(int botNumber) {
@@ -473,7 +517,35 @@ public class PlayerHandler {
     }
 
     private void updateAllPlayers() {
-        for (int i = 1; i < maxPlayers; i++) {
+        activeCount = collectActivePlayerIndices(players, activeIdx);
+        playerSpatialIndex.clear();
+        for (int n = 0; n < activeCount; n++) {
+            int playerIndex = activeIdx[n];
+            Player player = players[playerIndex];
+            if (player != null && player.isActive) {
+                playerSpatialIndex.add(player.heightLevel, player.absX, player.absY, playerIndex);
+            }
+        }
+
+        NPC[] npcs = NPCHandler.npcs;
+        if (activeNpcIdx.length < npcs.length) {
+            activeNpcIdx = Arrays.copyOf(activeNpcIdx, npcs.length);
+            nearbyNpcIdx = Arrays.copyOf(nearbyNpcIdx, npcs.length);
+        }
+        activeNpcCount = collectActiveNpcIndices(npcs, activeNpcIdx);
+        npcSpatialIndex.clear();
+        for (int n = 0; n < activeNpcCount; n++) {
+            int npcIndex = activeNpcIdx[n];
+            NPC npc = npcs[npcIndex];
+            if (npc != null) {
+                npcSpatialIndex.add(npc.heightLevel, npc.absX, npc.absY, npcIndex);
+            }
+        }
+        playerSpatialIndex.pruneUnusedBuckets();
+        npcSpatialIndex.pruneUnusedBuckets();
+
+        for (int n = 0; n < activeCount; n++) {
+            int i = activeIdx[n];
             Player p = players[i];
             if (p == null || !p.isActive || p.disconnected) continue;
 
@@ -550,17 +622,164 @@ public class PlayerHandler {
         }
     }
     private final int[] activeIdx = new int[maxPlayers];
+    private int[] activeNpcIdx = new int[NPCHandler.maxNPCs];
+    private final int[] nearbyPlayerIdx = new int[maxPlayers];
+    private int[] nearbyNpcIdx = new int[NPCHandler.maxNPCs];
     private int activeCount;
+    private int activeNpcCount;
+    private final SpatialIndex playerSpatialIndex = new SpatialIndex();
+    private final SpatialIndex npcSpatialIndex = new SpatialIndex();
+
+    int activePlayerCount() {
+        return activeCount;
+    }
+
+    int activePlayerIndexAt(int position) {
+        return activeIdx[position];
+    }
+
+    static final class SpatialIndex {
+        private final HashMap<Integer, HashMap<Long, IndexBucket>> bucketsByHeight = new HashMap<>();
+        private int generation;
+        private int activeBucketCount;
+        private int storedBucketCount;
+
+        void clear() {
+            if (generation == Integer.MAX_VALUE) {
+                for (HashMap<Long, IndexBucket> buckets : bucketsByHeight.values()) {
+                    for (IndexBucket bucket : buckets.values()) {
+                        bucket.generation = 0;
+                    }
+                }
+                generation = 0;
+            }
+            generation++;
+            activeBucketCount = 0;
+        }
+
+        void add(int height, int x, int y, int index) {
+            HashMap<Long, IndexBucket> buckets = bucketsByHeight.get(height);
+            if (buckets == null) {
+                buckets = new HashMap<>();
+                bucketsByHeight.put(height, buckets);
+            }
+
+            long key = regionKey(Math.floorDiv(x, 8), Math.floorDiv(y, 8));
+            IndexBucket bucket = buckets.get(key);
+            if (bucket == null) {
+                bucket = new IndexBucket(generation);
+                buckets.put(key, bucket);
+                storedBucketCount++;
+                activeBucketCount++;
+            } else if (bucket.generation != generation) {
+                bucket.generation = generation;
+                bucket.size = 0;
+                activeBucketCount++;
+            }
+            bucket.add(index);
+            pruneUnusedBuckets();
+        }
+
+        int copyNearbyIndices(int height, int x, int y, int[] destination) {
+            HashMap<Long, IndexBucket> buckets = bucketsByHeight.get(height);
+            if (buckets == null) {
+                return 0;
+            }
+
+            int minRegionX = Math.floorDiv(x - 16, 8);
+            int maxRegionX = Math.floorDiv(x + 15, 8);
+            int minRegionY = Math.floorDiv(y - 16, 8);
+            int maxRegionY = Math.floorDiv(y + 15, 8);
+            int count = 0;
+            for (int regionX = minRegionX; regionX <= maxRegionX; regionX++) {
+                for (int regionY = minRegionY; regionY <= maxRegionY; regionY++) {
+                    IndexBucket bucket = buckets.get(regionKey(regionX, regionY));
+                    if (bucket == null || bucket.generation != generation) {
+                        continue;
+                    }
+                    for (int i = 0; i < bucket.size; i++) {
+                        destination[count++] = bucket.indices[i];
+                    }
+                }
+            }
+            return count;
+        }
+
+        int retainedBucketCount() {
+            return storedBucketCount;
+        }
+
+        void pruneUnusedBuckets() {
+            if (storedBucketCount <= activeBucketCount * 2 + 64) {
+                return;
+            }
+
+            int retainedCount = 0;
+            Iterator<Map.Entry<Integer, HashMap<Long, IndexBucket>>> heights =
+                    bucketsByHeight.entrySet().iterator();
+            while (heights.hasNext()) {
+                HashMap<Long, IndexBucket> buckets = heights.next().getValue();
+                Iterator<Map.Entry<Long, IndexBucket>> entries = buckets.entrySet().iterator();
+                while (entries.hasNext()) {
+                    if (entries.next().getValue().generation != generation) {
+                        entries.remove();
+                    } else {
+                        retainedCount++;
+                    }
+                }
+                if (buckets.isEmpty()) {
+                    heights.remove();
+                }
+            }
+            storedBucketCount = retainedCount;
+        }
+
+        private static long regionKey(int regionX, int regionY) {
+            return ((long) regionX << 32) | (regionY & 0xFFFFFFFFL);
+        }
+    }
+
+    private static final class IndexBucket {
+        private int[] indices = new int[8];
+        private int size;
+        private int generation;
+
+        private IndexBucket(int generation) {
+            this.generation = generation;
+        }
+
+        private void add(int index) {
+            if (size == indices.length) {
+                indices = Arrays.copyOf(indices, indices.length * 2);
+            }
+            indices[size++] = index;
+        }
+    }
+
+    static int collectActivePlayerIndices(Player[] players, int[] activeIndices) {
+        int count = 0;
+        for (int i = 1; i < players.length; i++) {
+            Player player = players[i];
+            if (player != null && player.isActive) {
+                activeIndices[count++] = i;
+            }
+        }
+        return count;
+    }
+
+    static int collectActiveNpcIndices(NPC[] npcs, int[] activeIndices) {
+        int count = 0;
+        for (int i = 0; i < npcs.length; i++) {
+            if (npcs[i] != null) {
+                activeIndices[count++] = i;
+            }
+        }
+        return count;
+    }
 
     private void processAllPlayers() {
         // snapshot active players
-        activeCount = 0;
-        for (int i = 1; i < maxPlayers; i++) {
-            Player p = players[i];
-            if (p != null && p.isActive) {
-                activeIdx[activeCount++] = i;
-            }
-        }
+        activeCount = collectActivePlayerIndices(players, activeIdx);
 
         if (activeCount == 0) return;
 
@@ -692,7 +911,10 @@ public class PlayerHandler {
                 }
 
                 // async save
-                if (p.savefile) {
+                if (p instanceof ServerBot) {
+                    ServerBot bot = (ServerBot) p;
+                    saveServerBot(bot.getBotNumber(), ServerBotPersistence.snapshot(bot));
+                } else if (p.savefile) {
 
                     final Player savePlayer = p;
 
@@ -717,7 +939,8 @@ public class PlayerHandler {
         }
     }
     private void postProcessAllPlayers() {
-        for (int i = 0; i < maxPlayers; i++) {
+        for (int n = 0; n < activeCount; n++) {
+            int i = activeIdx[n];
             Player p = players[i];
             if (p != null && p.isActive) {
                 p.clearUpdateFlags();
@@ -777,16 +1000,20 @@ public class PlayerHandler {
             }
         }
 
-        // iterate through all npcs to check whether there's new npcs to add
-        for (int i = 0; i < NPCHandler.maxNPCs; i++) {
-            if (server.npcHandler.npcs[i] != null) {
-                int id = server.npcHandler.npcs[i].npcId;
+        // iterate through active npcs to check whether there's new npcs to add
+        NPC[] npcs = server.npcHandler.npcs;
+        int nearbyNpcCount = npcSpatialIndex.copyNearbyIndices(
+                plr.heightLevel, plr.absX, plr.absY, nearbyNpcIdx);
+        for (int n = 0; n < nearbyNpcCount; n++) {
+            NPC npc = npcs[nearbyNpcIdx[n]];
+            if (npc != null) {
+                int id = npc.npcId;
                 if (!plr.RebuildNPCList && (plr.npcInListBitmap[id >> 3] & (1 << (id & 7))) != 0) {
                     // npc already in npcList
-                } else if (!plr.withinDistance(server.npcHandler.npcs[i])) {
+                } else if (!plr.withinDistance(npc)) {
                     // out of sight
                 } else {
-                    plr.addNewNPC(server.npcHandler.npcs[i], str, plr.updateBlock);
+                    plr.addNewNPC(npc, str, plr.updateBlock);
                 }
             }
         }
@@ -854,9 +1081,11 @@ public class PlayerHandler {
         for (int k = plr.playerListSize; k < plr.playerList.length; k++) {
             plr.playerList[k] = null;
         }
-        // iterate through all players to check whether there's new players to add
-// iterate through all players to check whether there's new players to add
-        for (int i = 0; i < maxPlayers; i++) {
+        // iterate through active players to check whether there's new players to add
+        int nearbyPlayerCount = playerSpatialIndex.copyNearbyIndices(
+                plr.heightLevel, plr.absX, plr.absY, nearbyPlayerIdx);
+        for (int n = 0; n < nearbyPlayerCount; n++) {
+            int i = nearbyPlayerIdx[n];
 
             if (plr.playerListSize >= Player.MAX_PLAYER_LIST) {
                 break;

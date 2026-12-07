@@ -607,25 +607,29 @@ public abstract class Player {
 
 	public void updateVisiblePlayers()
 	{
-		for(int i = 0; i < PlayerHandler.maxPlayers; i++)
+		PlayerHandler handler = server.playerHandler;
+		if(handler == null)
+			return;
+		int activePlayerCount = handler.activePlayerCount();
+		for(int n = 0; n < activePlayerCount; n++)
 		{
 			// HARD LIMIT
 			if(addPlayerSize >= MAX_PLAYER_LIST)
 				break;
 
-			if(PlayerHandler.players[i] == null
-					|| !PlayerHandler.players[i].isActive
-					|| PlayerHandler.players[i] == this)
+			int i = handler.activePlayerIndexAt(n);
+			Player other = PlayerHandler.players[i];
+			if(other == null || !other.isActive || other == this)
 				continue;
 
-			int id = PlayerHandler.players[i].playerId;
+			int id = other.playerId;
 
 			// already in list
 			if((playerInListBitmap[id >> 3] & (1 << (id & 7))) != 0)
 				continue;
 
 			// too far away or already queued
-			if(!withinDistance(server.playerHandler.players[i])
+			if(!withinDistance(other)
 					|| addPlayerList.contains(id))
 				continue;
 
@@ -633,10 +637,10 @@ public abstract class Player {
 			addPlayerSize++;
 
 			// optional reciprocal visibility
-			if(PlayerHandler.players[i].addPlayerSize < MAX_PLAYER_LIST)
+			if(other.addPlayerSize < MAX_PLAYER_LIST)
 			{
-				PlayerHandler.players[i].addPlayerList.add(playerId);
-				PlayerHandler.players[i].addPlayerSize++;
+				other.addPlayerList.add(playerId);
+				other.addPlayerSize++;
 			}
 		}
 	}
