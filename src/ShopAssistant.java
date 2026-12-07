@@ -38,12 +38,7 @@ public class ShopAssistant {
         int TotalCount = 0;
         for (int i = 0; i < server.shopHandler.ShopItems.length; i++) {
             if (server.shopHandler.ShopItems[ShopID][i] > 0 || i <= server.shopHandler.ShopItemsStandard[ShopID]) {
-                if (server.shopHandler.ShopItemsN[ShopID][i] > 254) {
-                    c.outStream.writeByte(255); 						// item's stack count. if over 254, write byte 255
-                    c.outStream.writeDWord_v2(server.shopHandler.ShopItemsN[ShopID][i]);	// and then the real value with writeDWord_v2
-                } else {
-                    c.outStream.writeByte(server.shopHandler.ShopItemsN[ShopID][i]);
-                }
+                c.outStream.writeWidgetQuantity(server.shopHandler.ShopItemsN[ShopID][i]);
                 if (server.shopHandler.ShopItems[ShopID][i] > 20000 || server.shopHandler.ShopItems[ShopID][i] < 0) {
                     server.shopHandler.ShopItems[ShopID][i] = 20000;
                 }
@@ -106,7 +101,7 @@ public class ShopAssistant {
         }
         return true;
     }
-    public boolean buyItem(int itemID, int fromSlot, int amount) {
+    public boolean buyItem(int itemID, int fromSlot, long amount) {
         if (amount > 0 && itemID == (server.shopHandler.ShopItems[c.MyShopID][fromSlot] - 1)) {
             if (amount > server.shopHandler.ShopItemsN[c.MyShopID][fromSlot]) {
                 amount = server.shopHandler.ShopItemsN[c.MyShopID][fromSlot];
@@ -116,7 +111,7 @@ public class ShopAssistant {
             int TotPrice2;
             int Overstock;
             int Slot = 0;
-            for (int i = amount; i > 0; i--) {
+            for (long i = amount; i > 0; i--) {
                 TotPrice2 = (int)Math.floor(c.GetItemShopValue(itemID, 0, fromSlot));
                 Slot = c.GetItemSlot(ItemIDs.COINS);
                 if (Slot == -1) {
@@ -161,7 +156,7 @@ public class ShopAssistant {
             }
         }
     }
-    public boolean addShopItem(int itemID, int amount) {
+    public boolean addShopItem(int itemID, long amount) {
         boolean Added = false;
         if (amount <= 0) {
             return false;

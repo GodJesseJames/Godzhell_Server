@@ -138,12 +138,7 @@ public class MiningEvent extends Event<client> {
                 plr.outStream.writeWord(1688);
                 plr.outStream.writeByte(plr.playerWeapon);
                 plr.outStream.writeWord((plr.playerEquipment[plr.playerWeapon] + 1));
-                if (plr.playerEquipmentN[plr.playerWeapon] > 254) {
-                    plr.outStream.writeByte(255);
-                    plr.outStream.writeDWord((int) plr.playerEquipmentN[plr.playerWeapon]);
-                } else {
-                    plr.outStream.writeByte((int) plr.playerEquipmentN[plr.playerWeapon]); //amount
-                }
+                plr.outStream.writeWidgetQuantity(plr.playerEquipmentN[plr.playerWeapon]);
                 plr.outStream.endFrameVarSizeWord();
                 ItemHandler.addItem(pickaxe.getPickaxeheadId(), plr.getX(), plr.getY(), plr.heightLevel, 1, plr.playerId);
                 plr.sendMessage("Your pickaxe head fell off.");

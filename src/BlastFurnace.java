@@ -104,262 +104,112 @@ public class BlastFurnace {
         }
     }
     public void put_ore(){
-        for(final BlastfurnaceData bd : BlastfurnaceData.values()) {
-            int amount2 = player.getItemAmount(bd.getItemId());
-            if(player.playerHasItem(bd.getItemId(), amount2)) {
-                if (bd.equals(BlastfurnaceData.TIN)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().tin_ore_Amount >= 0 && player.getBlastFurnace().tin_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().tin_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        } else if (player.getBlastFurnace().tin_ore_Amount >= 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt " + player.getItemName(bd.getItemId()));
-                    }
-                } else if (bd.equals(BlastfurnaceData.COPPER)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().copper_ore_Amount >= 0 && player.getBlastFurnace().copper_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().copper_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        } else if (player.getBlastFurnace().copper_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
-                } else if (bd.equals(BlastfurnaceData.IRON)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().iron_ore_Amount >= 0 && player.getBlastFurnace().iron_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().iron_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        } else  if (player.getBlastFurnace().iron_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
-                } else if (bd.equals(BlastfurnaceData.MITHRIL)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().mithril_ore_Amount >= 0 && player.getBlastFurnace().mithril_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().mithril_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-                                server.npcHandler.newNPC(                          bd.getNpcId(),
-                                        1942,
-                                        4966,
-                                        0,
-                                        0,
-                                        0,
-                                        0,
-                                        0,
-                                        1,
-                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-                                        false
-                                );
-                            }
-                        } else   if (player.getBlastFurnace().mithril_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
+        for (BlastfurnaceData ore : BlastfurnaceData.values()) {
+            int itemId = ore.getItemId();
+            if (itemId < 0) {
+                continue;
+            }
 
-                    }
-                } else if (bd.equals(BlastfurnaceData.ADAMANTITE)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().adamite_ore_Amount >= 0 && player.getBlastFurnace().adamite_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().adamite_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        } else  if (player.getBlastFurnace().adamite_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
-                } else if (bd.equals(BlastfurnaceData.RUNITE)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().runite_ore_Amount >= 0 && player.getBlastFurnace().runite_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().runite_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        } else  if (player.getBlastFurnace().runite_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
-                } else if (bd.equals(BlastfurnaceData.GOLD)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().gold_ore_Amount >= 0 && player.getBlastFurnace().gold_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().gold_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        } else  if (player.getBlastFurnace().gold_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
-                } else if (bd.equals(BlastfurnaceData.SILVER)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().sliver_ore_Amount >= 0 && player.getBlastFurnace().sliver_ore_Amount < 28) {
-                            int amount = player.getItemAmount(bd.getItemId());
-                            player.deleteItem2(bd.getItemId(), amount);
-                            player.getBlastFurnace().sliver_ore_Amount += amount;
-                            for (int i = 0; i < amount; i++) {
-       //                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                            }
-                        }else  if (player.getBlastFurnace().sliver_ore_Amount > 28) {
-                            player.sendMessage("You can't put more ore in.");
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
-                } else if (bd.equals(BlastfurnaceData.COAL)) {
-                    if (player.playerLevel[player.playerSmithing] >= bd.getLevel()) {
-                        if (player.getBlastFurnace().coal_Amount >= 254) {
-                            player.sendMessage("You can't put more coal in.");
-                            return;
-                        }
-                        int amount = player.getItemAmount(bd.getItemId());
-                        player.deleteItem2(bd.getItemId(), amount);
-                        player.getBlastFurnace().coal_Amount += amount;
-                        for (int i = 0; i < amount; i++) {
-//                                                         server.npcHandler.newNPC(                          bd.getNpcId(),
-//                                        1942,
-//                                        4966,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        0,
-//                                        1,
-//                                        server.npcHandler.GetNpcListHP( bd.getNpcId()),
-//                                        false
-//                                );
-                        }
-                    } else {
-                        if(player.playerHasItem(bd.getItemId())) {
-                            player.sendMessage("You need a Smithing level of " + bd.getLevel() + " to smelt  " + player.getItemName(bd.getItemId()));
-                        }
-                    }
+            int inventoryAmount = player.getItemAmount(itemId);
+            if (inventoryAmount <= 0 || !player.playerHasItem(itemId, inventoryAmount)) {
+                continue;
+            }
+            if (player.playerLevel[player.playerSmithing] < ore.getLevel()) {
+                player.sendMessage("You need a Smithing level of " + ore.getLevel() + " to smelt " + player.getItemName(itemId));
+                continue;
+            }
+
+            int storedAmount = getOreAmount(ore);
+            if (storedAmount < 0) {
+                continue;
+            }
+            int capacity = ore == BlastfurnaceData.COAL ? 254 : 28;
+            if (storedAmount >= capacity) {
+                player.sendMessage(ore == BlastfurnaceData.COAL
+                        ? "You can't put more coal in."
+                        : "You can't put more ore in.");
+                continue;
+            }
+
+            int amount = Math.min(inventoryAmount, capacity - storedAmount);
+            player.deleteItem2(itemId, amount);
+            setOreAmount(ore, storedAmount + amount);
+
+            if (ore == BlastfurnaceData.MITHRIL) {
+                for (int i = 0; i < amount; i++) {
+                    server.npcHandler.newNPC(ore.getNpcId(),
+                            1942,
+                            4966,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            1,
+                            server.npcHandler.GetNpcListHP(ore.getNpcId()),
+                            false
+                    );
                 }
             }
+        }
+    }
+
+    private int getOreAmount(BlastfurnaceData ore) {
+        switch (ore) {
+            case TIN:
+                return tin_ore_Amount;
+            case COPPER:
+                return copper_ore_Amount;
+            case IRON:
+                return iron_ore_Amount;
+            case SILVER:
+                return sliver_ore_Amount;
+            case GOLD:
+                return gold_ore_Amount;
+            case MITHRIL:
+                return mithril_ore_Amount;
+            case ADAMANTITE:
+                return adamite_ore_Amount;
+            case RUNITE:
+                return runite_ore_Amount;
+            case COAL:
+                return coal_Amount;
+            default:
+                return -1;
+        }
+    }
+
+    private void setOreAmount(BlastfurnaceData ore, int amount) {
+        switch (ore) {
+            case TIN:
+                tin_ore_Amount = amount;
+                break;
+            case COPPER:
+                copper_ore_Amount = amount;
+                break;
+            case IRON:
+                iron_ore_Amount = amount;
+                break;
+            case SILVER:
+                sliver_ore_Amount = amount;
+                break;
+            case GOLD:
+                gold_ore_Amount = amount;
+                break;
+            case MITHRIL:
+                mithril_ore_Amount = amount;
+                break;
+            case ADAMANTITE:
+                adamite_ore_Amount = amount;
+                break;
+            case RUNITE:
+                runite_ore_Amount = amount;
+                break;
+            case COAL:
+                coal_Amount = amount;
+                break;
+            default:
+                break;
         }
     }
     public static void handleXp(client c) {
@@ -523,20 +373,18 @@ public class BlastFurnace {
                 CycleEventHandler.getSingleton().addEvent(player, new CycleEvent() {
                     @Override
                     public void execute(CycleEventContainer container) {
-                        if (player.playerEnergy <= 0) {
+                        if (player.playerEnergy <= 0 || !pedelingdone) {
                            //  player.movePlayer(1948, 4966, 0);
                        //   player.viewTo(1947, 4966);
                            // player.stopAnimation();
                             stopBelt(player);
                             container.stop();
-                        }
-                        if (!pedelingdone) {
-                         //   player.movePlayer(1948, 4966, 0);
-                          //  player.viewTo(1947, 4966);
-                            stopBelt(player);
-                            container.stop();
+                            return;
                         }
                         for (final BlastfurnaceData bd : BlastfurnaceData.values()) {
+                            if (bd.getNpcId() < 0) {
+                                continue;
+                            }
                             NPC npcs = NPCHandler.getNpc(bd.getNpcId());
                             if (npcs == null) {
                                 continue;
@@ -563,7 +411,7 @@ public class BlastFurnace {
                             npcs.updateRequired = true;
                             npcs.dirUpdateRequired = true;
 
-                            if (npcs.absX == npcs.absX && npcs.absY == npcs.absY) {
+                            if (npcs.absX == targetX && npcs.absY == targetY) {
                                 NPCHandler.despawn(npcs.npcType, npcs.heightLevel);
                             }
                         }

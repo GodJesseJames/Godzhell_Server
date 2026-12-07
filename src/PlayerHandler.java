@@ -2,6 +2,8 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
+import org.jboss.netty.channel.Channel;
+
 public class PlayerHandler {
 
     // Remark: the player structures are just a temporary solution for now
@@ -12,7 +14,7 @@ public class PlayerHandler {
     public static String kickNick = "";
     public static boolean kickAllPlayers = false;
     public static String messageToAll = "";
-    public static int playerCount = 0;
+    public static volatile int playerCount = 0;
     public static String[] playersCurrentlyOn = new String[maxPlayers];
     public static boolean updateAnnounced;
     public static boolean updateRunning;
@@ -20,13 +22,28 @@ public class PlayerHandler {
     public static long updateStartTime;
     public static int playerSlotSearchStart = 1;            // where we start searching at when adding a new player
     public int lastchatid = 1; //PM System
-    private static final Map<String, Player> playerByUsername = new HashMap<>();
     private static final Object SLOT_LOCK = new Object();
     private static final boolean[] slotFree = new boolean[maxPlayers];
     // holds indices of all currently-free player slots
     private static final ArrayDeque<Integer> freeSlots = new ArrayDeque<>(maxPlayers);
     private final ConcurrentLinkedQueue<Player> disconnectQueue =
             new ConcurrentLinkedQueue<>();
+    private ServerBot[] serverBots = new ServerBot[0];
+    private static final java.util.concurrent.atomic.AtomicInteger LOGIN_THREAD_ID =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private final ThreadPoolExecutor loginExecutor = new ThreadPoolExecutor(
+            8,
+            8,
+            0L,
+            TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(256),
+            r -> {
+                Thread t = new Thread(r, "PlayerLogin-" + LOGIN_THREAD_ID.incrementAndGet());
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy()
+    );
     private long slowestTime = 0;
     private String slowestStage = "";
     // (Equivalent to Executors.newCachedThreadPool(factory) but with a sane max)
@@ -45,8 +62,17 @@ public class PlayerHandler {
                     new ThreadPoolExecutor.CallerRunsPolicy()
             );
     PlayerHandler() {
-        Arrays.fill(players, null);
+        synchronized (SLOT_LOCK) {
+            Arrays.fill(players, null);
+            publishPlayerArray();
+        }
         initFreeSlots();
+        startServerBots();
+    }
+
+    private static void publishPlayerArray() {
+        // Publish in-place slot updates to legacy readers of the volatile array reference.
+        players = players;
     }
 
     public static int getPlayerCount() {
@@ -63,18 +89,23 @@ public class PlayerHandler {
         return intArray;
     }
     public void fullyWipePlayerPresence() {
-        synchronized (players) {
+        synchronized (SLOT_LOCK) {
             for (int i = 0; i < maxPlayers; i++) {
                 playersCurrentlyOn[i] = "";
             }
-            playerByUsername.clear();
         }
     }
     public static boolean isPlayerOn(String playerName) {
-        for (int i = 0; i < maxPlayers; i++) {
-            String name = playersCurrentlyOn[i];
-            if (name != null && name.equalsIgnoreCase(playerName)) {
-                return true;
+        if (playerName == null) {
+            return false;
+        }
+
+        synchronized (SLOT_LOCK) {
+            for (int i = 0; i < maxPlayers; i++) {
+                String name = playersCurrentlyOn[i];
+                if (name != null && name.equalsIgnoreCase(playerName)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -83,75 +114,95 @@ public class PlayerHandler {
     public static int getPlayerID(String playerName) {
         if (playerName == null) return -1;
 
-        for (int i = 0; i < maxPlayers; i++) {
-            Player p = players[i];
-            if (p == null || !p.isActive || p.playerName == null) continue;
+        synchronized (SLOT_LOCK) {
+            for (int i = 0; i < maxPlayers; i++) {
+                Player p = players[i];
+                if (p == null || !p.isActive || p.playerName == null) continue;
 
-            if (p.playerName.equalsIgnoreCase(playerName)) {
-                return i;
+                if (p.playerName.equalsIgnoreCase(playerName)) {
+                    return i;
+                }
             }
         }
         return -1;
     }
 
-    public void newPlayerClient(java.net.Socket s, String connectedFrom) {
+    public client newPlayerClient(Channel channel, String connectedFrom) {
 
-        int slot = getAvailableSlot();
-
-        if (slot == -1) {
-            System.out.println("Server full.");
-            try { s.close(); } catch (Exception ignored) {}
-            return;
-        }
-
+        int slot = -1;
         client newClient = null;
+        boolean playerRegistered = false;
+        boolean slotReserved = false;
 
         try {
-            newClient = new client(s, slot);
+            synchronized (SLOT_LOCK) {
+                slot = getAvailableSlot();
+                if (slot != -1) {
+                    slotReserved = true;
+                    try {
+                        newClient = new client(channel, slot);
 
-            newClient.handler = this;
-            newClient.connectedFrom = connectedFrom;
+                        newClient.handler = this;
+                        newClient.connectedFrom = connectedFrom;
+                        newClient.savefile = false;
+                        newClient.isActive = false;
+                        newClient.disconnected = false;
 
-            // 🔥 reserve slot FIRST (prevents race conditions)
-            players[slot] = newClient;
+                        players[slot] = newClient;
+                        publishPlayerArray();
+                        playerRegistered = true;
+                        slotReserved = false;
+                    } catch (Exception e) {
+                        releaseSlot(slot);
+                        slotReserved = false;
+                        throw e;
+                    }
+                }
+            }
 
-            newClient.isActive = false;
-            newClient.disconnected = false;
-
-            // 🔥 register name immediately (prevents ghost login issues)
-            if (newClient.playerName != null) {
-                playerByUsername.put(
-                        newClient.playerName.toLowerCase().replace("_", " "),
-                        newClient
-                );
+            if (slot == -1) {
+                System.out.println("Server full.");
+                channel.close();
+                return null;
             }
 
             updatePlayerNames();
 
-            Thread t = new Thread(newClient, "Player-" + slot);
+            if (newClient.disconnected || !channel.isConnected()) {
+                disconnectNow(slot, newClient);
+                return null;
+            }
 
-            newClient.playerThread = t;
-
-            t.setDaemon(true);
-            t.start();
+            try {
+                newClient.startLogin(loginExecutor);
+            } catch (RejectedExecutionException e) {
+                System.out.println("Login queue is full; rejecting connection from " + connectedFrom + ".");
+                newClient.closeConnection();
+                return null;
+            }
 
             System.out.println("Player connected from " + connectedFrom + " (slot " + slot + ")");
+            return newClient;
 
         } catch (Exception e) {
 
             System.out.println("[LOGIN ERROR] slot=" + slot);
             e.printStackTrace();
 
-            // 🔥 HARD CLEANUP (prevents slot leaks)
-            players[slot] = null;
+            if (playerRegistered) {
+                cleanupSlot(slot, newClient);
+            } else if (slotReserved) {
+                releaseSlot(slot);
+            }
 
             if (newClient != null) {
                 try { newClient.destruct(); } catch (Exception ignored) {}
             }
 
-            releaseSlot(slot);
+            updatePlayerNames();
 
-            try { s.close(); } catch (Exception ignored) {}
+            channel.close();
+            return null;
         }
     }
     public void destruct() {
@@ -170,10 +221,7 @@ public class PlayerHandler {
 
             Arrays.fill(players, null);
             Arrays.fill(playersCurrentlyOn, null);
-
-            synchronized (playerByUsername) {
-                playerByUsername.clear();
-            }
+            publishPlayerArray();
 
             playerCount = 0;
 
@@ -187,21 +235,23 @@ public class PlayerHandler {
         }
     }
     public static void updatePlayerNames() {
-        playerCount = 0;
+        synchronized (SLOT_LOCK) {
+            playerCount = 0;
 
-        for (int i = 0; i < maxPlayers; i++) {
-            Player p = players[i];
+            for (int i = 0; i < maxPlayers; i++) {
+                Player p = players[i];
 
-            if (p != null && p.isActive) {
-                playersCurrentlyOn[i] = p.playerName;
-                playerCount++;
-            } else {
-                playersCurrentlyOn[i] = null;
+                if (p != null && p.isActive) {
+                    playersCurrentlyOn[i] = p.playerName;
+                    playerCount++;
+                } else {
+                    playersCurrentlyOn[i] = null;
+                }
             }
         }
     }
     public void reset() {
-        destruct(); // Wipe player threads and data
+        destruct(); // Wipe players and data
         fullyWipePlayerPresence();
         playerCount = 0;
         kickAllPlayers = false;
@@ -211,8 +261,6 @@ public class PlayerHandler {
         updateRunning = false;
         updateSeconds = 0;
         updateStartTime = 0;
-        playerByUsername.clear();
-        Arrays.fill(players, null); // Double wipe just in case
         initFreeSlots();
     }
 
@@ -258,6 +306,8 @@ public class PlayerHandler {
             runStage("kickAllIfNeeded", this::kickAllIfNeeded);
 
             runStage("processAllPlayers", this::processAllPlayers);
+
+            runStage("maintainServerBots", this::ensureServerBotsRegistered);
 
             runStage("updateAllPlayers", this::updateAllPlayers);
 
@@ -323,6 +373,90 @@ public class PlayerHandler {
             return -1;
         }
     }
+
+    public void startServerBots() {
+        synchronized (SLOT_LOCK) {
+            if (serverBots.length == 0) {
+                serverBots = new ServerBot[ServerBot.COUNT];
+            }
+        }
+        ensureServerBotsRegistered();
+    }
+
+    void ensureServerBotsRegistered() {
+        if (serverBots.length == 0) {
+            return;
+        }
+
+        boolean changed = false;
+        synchronized (SLOT_LOCK) {
+            for (int i = 0; i < serverBots.length; i++) {
+                ServerBot bot = serverBots[i];
+                if (bot != null && bot.playerId > 0 && bot.playerId < maxPlayers
+                        && players[bot.playerId] == bot && bot.isActive && !bot.disconnected) {
+                    continue;
+                }
+
+                if (bot != null && bot.playerId > 0 && bot.playerId < maxPlayers
+                        && players[bot.playerId] == bot) {
+                    disconnectNow(bot.playerId, bot);
+                    changed = true;
+                }
+
+                int slot = getAvailableSlot();
+                if (slot == -1) {
+                    System.out.println("Unable to restore server bot " + (i + 1) + ": no free player slots.");
+                    continue;
+                }
+
+                int[] spawn = chooseBotSpawn(i + 1);
+                ServerBot replacement = new ServerBot(slot, i + 1, spawn[0], spawn[1]);
+                replacement.handler = this;
+                replacement.connectedFrom = "server";
+                players[slot] = replacement;
+                publishPlayerArray();
+                serverBots[i] = replacement;
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            updatePlayerNames();
+        }
+    }
+
+    private int[] chooseBotSpawn(int botNumber) {
+        Random random = new Random(System.nanoTime() ^ (botNumber * 0x9E3779B9L));
+        int centerX = Configuration.START_LOCATION_X;
+        int centerY = Configuration.START_LOCATION_Y;
+        for (int attempt = 0; attempt < 256; attempt++) {
+            int[] candidate = ServerBot.chooseRoamTarget(random, centerX, centerY);
+            if (!isBotSpawnTileClear(candidate[0], candidate[1])) {
+                continue;
+            }
+            boolean occupied = false;
+            for (Player player : players) {
+                if (player != null && player.isActive
+                        && player.absX == candidate[0] && player.absY == candidate[1]) {
+                    occupied = true;
+                    break;
+                }
+            }
+            if (!occupied) {
+                return candidate;
+            }
+        }
+        return new int[] {centerX, centerY};
+    }
+
+    private boolean isBotSpawnTileClear(int x, int y) {
+        try {
+            return Region.getClipping(x, y, 0) == 0;
+        } catch (RuntimeException ignored) {
+            return true;
+        }
+    }
+
     private static void releaseSlot(int slot) {
         if (slot <= 0 || slot >= maxPlayers) {
             return;
@@ -395,16 +529,7 @@ public class PlayerHandler {
 
             players[slot] = null;
             playersCurrentlyOn[slot] = null;
-
-            if (p != null && p.playerName != null) {
-                String username = p.playerName
-                        .toLowerCase()
-                        .replace("_", " ");
-
-                synchronized (playerByUsername) {
-                    playerByUsername.remove(username, p);
-                }
-            }
+            publishPlayerArray();
 
             // Return slot exactly once.
             if (!slotFree[slot]) {
@@ -417,7 +542,7 @@ public class PlayerHandler {
     private void kickAllIfNeeded() {
         if (kickAllPlayers) {
             for (int i = 1; i < maxPlayers; i++) {
-                if (players[i] != null) {
+                if (players[i] != null && !(players[i] instanceof ServerBot)) {
                     players[i].isKicked = true;
                 }
             }
@@ -490,7 +615,9 @@ public class PlayerHandler {
 
                 // 🔥 Kick handling
                 if (p.playerName != null && p.playerName.equalsIgnoreCase(kickNick)) {
-                    p.kick();
+                    if (!(p instanceof ServerBot)) {
+                        p.kick();
+                    }
                     kickNick = "";
                 }
 
@@ -523,7 +650,9 @@ public class PlayerHandler {
             // Do NOT return just because disconnected is already true.
             // The client thread may have set this before we get here.
 
-            p.savefile = true;
+            if (p.isActive && !(p instanceof ServerBot)) {
+                p.savefile = true;
+            }
             p.disconnected = true;
             p.isActive = false;
 
@@ -544,22 +673,12 @@ public class PlayerHandler {
 
             try {
 
-                // Close socket and terminate player thread
+                // Closing the channel also wakes a login task blocked on input.
                 if (p instanceof client) {
                     client c = (client) p;
 
-                    try {
-                        if (c.mySock != null && !c.mySock.isClosed()) {
-                            c.mySock.close();
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-
-                    // Interrupt player thread
-                    if (c.playerThread != null) {
-                        c.playerThread.interrupt();
-                    }
+                    c.closeConnection();
+                    c.cancelLogin();
                 }
 
                 // npc cleanup
@@ -708,25 +827,26 @@ public class PlayerHandler {
         plr.chatTextUpdateRequired = false;
         plr.appendPlayerUpdateBlock(plr.updateBlock);
         plr.chatTextUpdateRequired = saveChatTextUpdate;
-        if (plr.playerListSize >= 140) {
-            plr.playerListSize = 140;
-        }
-        str.writeBits(8, plr.playerListSize);
-        int size = plr.playerListSize;
+        int size = Math.min(plr.playerListSize, Player.MAX_PLAYER_LIST);
+        plr.playerListSize = size;
+        str.writeBits(8, size);
 
         // update/remove players that are already in the playerList
         plr.playerListSize = 0;        // we're going to rebuild the list right away
         for (int i = 0; i < size; i++) {
+            Player listedPlayer = plr.playerList[i];
             // this update packet does not support teleporting of other players directly
             // instead we're going to remove this player here and readd it right away below
-            if (!plr.didTeleport && !plr.playerList[i].didTeleport && plr.withinDistance(plr.playerList[i]) && plr.playerList[i].isActive) {
+            if (listedPlayer != null && !plr.didTeleport && !listedPlayer.didTeleport && plr.withinDistance(listedPlayer) && listedPlayer.isActive) {
 
-                plr.playerList[i].updatePlayerMovement(str);
-                plr.playerList[i].appendPlayerUpdateBlock(plr.updateBlock);
-                plr.playerList[plr.playerListSize++] = plr.playerList[i];
+                listedPlayer.updatePlayerMovement(str);
+                listedPlayer.appendPlayerUpdateBlock(plr.updateBlock);
+                plr.playerList[plr.playerListSize++] = listedPlayer;
             } else {
-                int id = plr.playerList[i].playerId;
-                plr.playerInListBitmap[id >> 3] &= ~(1 << (id & 7));        // clear the flag
+                if (listedPlayer != null && listedPlayer.playerId >= 0 && listedPlayer.playerId < maxPlayers) {
+                    int id = listedPlayer.playerId;
+                    plr.playerInListBitmap[id >> 3] &= ~(1 << (id & 7));        // clear the flag
+                }
                 str.writeBits(1, 1);
                 str.writeBits(2, 3);        // tells client to remove this char from list
             }
@@ -738,6 +858,9 @@ public class PlayerHandler {
 // iterate through all players to check whether there's new players to add
         for (int i = 0; i < maxPlayers; i++) {
 
+            if (plr.playerListSize >= Player.MAX_PLAYER_LIST) {
+                break;
+            }
 
             if (players[i] == null || !players[i].isActive || players[i] == plr) {
                 continue;

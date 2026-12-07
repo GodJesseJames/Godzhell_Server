@@ -6,18 +6,27 @@
 import java.io.*;
 import java.util.*;
 import java.security.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.jboss.netty.buffer.ChannelBuffer;
+import org.jboss.netty.buffer.ChannelBuffers;
+import org.jboss.netty.channel.Channel;
+import org.jboss.netty.channel.ChannelFuture;
+import org.jboss.netty.channel.ChannelFutureListener;
 
 import com.teamgames.endpoints.vote.obj.ClaimReward;
 import org.apache.commons.lang3.tuple.Pair;
 import java.math.BigInteger;
 
 
-public class client extends Player implements Runnable {
+public class client extends Player {
     private static final BigInteger RSA_MODULUS = new BigInteger("110759402000545575116352063404578059428525300412585543370447044925801740877154053803275881730852234812361013141781520511519449108644837964196657690725779215511775301584721800801974383305060041825594212646948688861488626414489718079131504473900446720215133705047671680389740878277315146915453956647926980754603");
 
     private static final BigInteger RSA_EXPONENT = new BigInteger("19408288029269960245909747106797296709907144818013219708961561620579324537791433142756309043702138709204783174698551681558346484637339505635509970250314299808673580315710691245152384107800314450983689823919029977366865264033736103414188966604284581390998348125582595707994579737765008796123095119948072651553");
     private Dialogue dialogue = null;
-    public volatile Thread playerThread;
     int objectX;
     int objectID;
     int objectY;
@@ -65,14 +74,7 @@ public class client extends Player implements Runnable {
         return itemCount;
     }
 private void setSidebarMage() {
-try {
-outStream.createFrame(106); 
-outStream.writeByteC(6);
-updateRequired = true; 
-appearanceUpdateRequired = true;
-} catch(Exception E) {
-sendMessage("Error switching sidebar back to the magic interface!");
-}
+    playerAssistant.setSidebarMage();
 }
     public void checkNpcSpawnReset() {
 
@@ -221,21 +223,7 @@ public void appendHit(int hit) {
     }
 
     public void createPlayersObjectAnim(int X, int Y, int animationID, int tileObjectType, int orientation) {
-        try {
-            if(outStream != null) {
-                outStream.createFrame(85);
-                outStream.writeByteC(Y - (mapRegionY * 8));
-                outStream.writeByteC(X - (mapRegionX * 8));
-                int x = 0;
-                int y = 0;
-                outStream.createFrame(160);
-                outStream.writeByteS(((x & 7) << 4) + (y & 7));//tiles away - could just send 0
-                outStream.writeByteS((tileObjectType << 2) + (orientation & 3));
-                outStream.writeWordA(animationID);// animation id
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        playerAssistant.createPlayersObjectAnim(X, Y, animationID, tileObjectType, orientation);
     }
     public void deleteItem2(int id, int amount) {
         int am = amount;
@@ -307,12 +295,7 @@ public void SummonNewNPC(int npcID) {
         summonedNPCS++;
         }
     public void resetFollow() {
-        playerFollowID = 0;
-        outStream.createFrame(174);
-      //  followID2 = 0;
-        outStream.writeWord(0);
-        outStream.writeByte(0);
-        outStream.writeWord(1);
+        playerAssistant.resetFollow();
     }
     public void playerWalk(int x, int y) {
         PathFinder.getPathFinder().findRoute(this, x, y, true, 1, 1);
@@ -429,8 +412,13 @@ public void SummonNewNPC(int npcID) {
 
 
     public final ShopAssistant shopAssistant = new ShopAssistant(this);
+    public final PlayerAssistant playerAssistant = new PlayerAssistant(this);
     public ShopAssistant getShops() {
         return shopAssistant;
+    }
+
+    public PlayerAssistant getPlayerAssistant() {
+        return playerAssistant;
     }
 
 
@@ -778,13 +766,7 @@ teletimer = 12;
 }
 }
     public void sendInterfaceAnimation(int interfaceId, int animation) {
-        // synchronized(c) {
-        if (outStream != null ) {
-            outStream.createFrame(200);
-            outStream.writeUnsignedWord(interfaceId);
-            outStream.writeUnsignedWord(animation);
-            flushOutStream();
-        }
+        playerAssistant.sendInterfaceAnimation(interfaceId, animation);
     }
 
 public void capeEmote() {
@@ -1319,26 +1301,12 @@ public int JunaTele = -1;
 	}
 
 	public void staticAnimation(int graphicID, int playerX, int playerY, int heightLevel) { /*Used from phates old stuff*/ // credits to phate for this bit :P
-		outStream.createFrame(85);
-		outStream.writeByteC(playerY - (mapRegionY * 8));
-		outStream.writeByteC(playerX - (mapRegionX * 8));
-		outStream.createFrame(4);
-		outStream.writeByte(0);
-		outStream.writeWord(graphicID);			//	Graphic ID
-		outStream.writeByte(heightLevel);		//	Height above gorund
-		outStream.writeWord(0);					//	Pause before casting
+		playerAssistant.sendGraphic(graphicID, playerY, playerX, heightLevel, 0);
 	}
 
 public void gfxhalfway(int id, int Y, int X)
 {
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);//Tiles away (X >> 4 + Y & 7)
-outStream.writeWord(id);//Graphic id
-outStream.writeByte(100);//height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-outStream.writeWord(0);//Time before casting the graphic
+playerAssistant.sendGraphic(id, Y, X, 100, 0);
 }
 
 	public boolean HasAirStaff()
@@ -1375,9 +1343,7 @@ catch (IOException ioe)
 public void closeListener()
 {
 		try {
-			server.shutdownClientHandler = true;
-			if(server.clientListener != null) server.clientListener.close();
-			server.clientListener = null;
+			server.shutdownListener();
 		}
 catch(java.lang.Exception __ex)
 {
@@ -1680,14 +1646,7 @@ public boolean DDS = false;
 
 public void animation(int id, int Y, int X)
 {
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);
-outStream.writeWord(id);
-outStream.writeByte(0);
-outStream.writeWord(0);
+playerAssistant.sendGraphic(id, Y, X, 0, 0);
 }
 
 public void ProjectileSpec(int startID, int casterY, int casterX, int offsetY, int offsetX, int index, int enemyY, int enemyX) {
@@ -1759,14 +1718,7 @@ public void attdam(int maxDamage, int range) {
 
 public void stillgfx4(int id, int Y, int X)
 {
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);//Tiles away (X >> 4 + Y & 7)
-outStream.writeWord(id);//Graphic id
-outStream.writeByte(80);//height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-outStream.writeWord(0);//Time before casting the graphic
+playerAssistant.sendGraphic(id, Y, X, 80, 0);
 }
 
 public void runecraft(int requiredlvl, int expadd, int itemtoadd, int x2, int x3, int x4, int x5, int x6)
@@ -1855,9 +1807,7 @@ public void DragonLongSpecial(){								  //by gander for www.rs-server.net
 		return -1;
 	}
 	public void setconfig(int settingID, int value) {
-		outStream.createFrame(36);
-		outStream.writeWordBigEndian(settingID);
-		outStream.writeByte(value);
+		playerAssistant.setConfig(settingID, value);
 	}
 	public void viewTo(int coordX, int coordY) {
 		viewToX = ((2 * coordX) + 1);
@@ -2177,39 +2127,10 @@ public int getObject(int x, int y, int objectId) {
     }
 
 	public void ReplaceObject(int objectX, int objectY, int NewObjectID, int Face) {
-		outStream.createFrameVarSizeWord(60);
-		outStream.writeByte(objectY - (mapRegionY * 8));
-		outStream.writeByteC(objectX - (mapRegionX * 8));
-		/*DELETE OBJECT*/
- 		outStream.writeByte(101);
-		outStream.writeByteC(0);
-		outStream.writeByte(0);
-		/*CREATE OBJECT*/
-		if (NewObjectID > -1) {
-			outStream.writeByte(151);
-			outStream.writeByteS(0);
-			outStream.writeWordBigEndian(NewObjectID);
-			outStream.writeByteA(Face); //0= WEST | -1 = NORTH | -2 = EAST | -3 = SOUTH
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.replaceObject(objectX, objectY, NewObjectID, Face);
                 }
 	public void ReplaceObject2(int objectX, int objectY, int NewObjectID, int Face, int ObjectType) {
-		outStream.createFrame(85);
-		outStream.writeByteC(objectY - (mapRegionY * 8));
-		outStream.writeByteC(objectX - (mapRegionX * 8));
-
-		outStream.createFrame(101);
-		outStream.writeByteC((ObjectType<<2) + (Face&3));
-		outStream.writeByte(0);
-
-		if (NewObjectID != -1) {
-			outStream.createFrame(151);
-			outStream.writeByteS(0);
-			outStream.writeWordBigEndian(NewObjectID);
-			outStream.writeByteS((ObjectType<<2) + (Face&3));
-			//FACE: 0= WEST | -1 = NORTH | -2 = EAST | -3 = SOUTH
-			//ObjectType: 0-3 wall objects, 4-8 wall decoration, 9: diag. walls, 10-11 world objects, 12-21: roofs, 22: floor decoration
-		}
+		playerAssistant.replaceObject2(objectX, objectY, NewObjectID, Face, ObjectType);
 	}
 	public void AddGlobalObj(int objectX, int objectY, int NewObjectID, int Face, int ObjectType) {
          for (Player p : server.playerHandler.players)
@@ -2229,15 +2150,7 @@ public int getObject(int x, int y, int objectId) {
 	  }
 public void Addaobject(int x, int y, int typeID, int orientation, int tileObjectType,int heightLevel)
 {
- outStream.createFrame(85);
-               outStream.writeByteC(y - (mapRegionY * 8));
-               outStream.writeByteC(x - (mapRegionX * 8));
-
- outStream.createFrame(151);
- //outStream.writeByteA(((x&7) << 4) + (y&7));
-               outStream.writeByteA(0);
- outStream.writeWordBigEndian(typeID);
- outStream.writeByteS((tileObjectType<<2) +(orientation&3));
+ playerAssistant.addAObject(x, y, typeID, orientation, tileObjectType);
 }
 public void deletethatobject(int objectX, int objectY) {
 	ReplaceObject2(objectX, objectY, 6951, -1, 10);
@@ -2246,17 +2159,7 @@ public void deletethatwall(int objectX, int objectY) {
 	ReplaceObject2(objectX, objectY, 6951, -1, 0);
 	}
 public void AddObject(int objectX, int objectY, int NewObjectID, int Face) {
-		outStream.createFrameVarSizeWord(60);
-		outStream.writeByte(objectY - (mapRegionY * 8));
-		outStream.writeByteC(objectX - (mapRegionX * 8));
-		/*CREATE OBJECT*/
-		if (NewObjectID > -1) {
-			outStream.writeByte(151);
-			outStream.writeByteS(0);
-			outStream.writeWordBigEndian(NewObjectID);
-			outStream.writeByteA(Face); //0= WEST | -1 = NORTH | -2 = EAST | -3 = SOUTH
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.addObject(objectX, objectY, NewObjectID, Face);
 	}
     public void makeGlobalObject(int x, int y, int typeID, int orientation, int tileObjectType) {
 
@@ -2947,30 +2850,11 @@ public void DoAction() {
 }
 
 
-    public void newsendFrame34(int id, int slot, int column, int amount) {
-        if (outStream != null) {
-            outStream.createFrameVarSizeWord(34);
-            outStream.writeWord(column);
-            outStream.writeByte(slot);
-            outStream.writeWord(id + 1);
-            if (amount > 254) {
-                outStream.writeByte(255);
-                outStream.writeDWord(amount);
-            } else {
-                outStream.writeByte(amount);
-            }
-            outStream.endFrameVarSizeWord();
-            flushOutStream();
-        }
+    public void newsendFrame34(int id, int slot, int column, long amount) {
+        playerAssistant.sendEquipmentFrame(id, slot, column, amount);
     }
-public void sendFrame34(int frame,int item,int slot,int amount){
-outStream.createFrameVarSizeWord(34);
-outStream.writeWord(frame);
-outStream.writeByte(slot);
-outStream.writeWord(item+1);
-outStream.writeByte(255);
-outStream.writeDWord(amount);
-outStream.endFrameVarSizeWord();
+public void sendFrame34(int frame,int item,int slot,long amount){
+playerAssistant.sendFrame34(frame, item, slot, amount);
 }
 
 public void ResetWalkTo() {
@@ -5244,18 +5128,8 @@ public void DeleteArrow()
   deleteequiment(playerEquipment[playerArrows], playerArrows);
  }
  if(playerEquipment[playerWeapon] != 4214 && playerEquipmentN[playerArrows] != 0){
-  outStream.createFrameVarSizeWord(34);
-  outStream.writeWord(1688);
-  outStream.writeByte(playerArrows);
-  outStream.writeWord(playerEquipment[playerArrows]+1);
-  if (playerEquipmentN[playerArrows] -1 > 254) {
-   outStream.writeByte(255);
-   outStream.writeDWord((int) (playerEquipmentN[playerArrows] -1));
-  }
-  else {
-   outStream.writeByte((int)playerEquipmentN[playerArrows] -1); //amount
-  }
-  outStream.endFrameVarSizeWord();
+  playerAssistant.updateItemSlot(1688, playerArrows, playerEquipment[playerArrows] + 1,
+          playerEquipmentN[playerArrows] - 1);
   playerEquipmentN[playerArrows] -= 1;
  }
   updateRequired = true;
@@ -5315,104 +5189,71 @@ InWildrange = false;
 // anInt1008 frames:
 public void frame60(int i1, int i2, int i3)
 {
-outStream.createFrame(60);
-outStream.writeByte(i1);
-outStream.writeByteC(i2);
-outStream.writeByte(i3);
+playerAssistant.sendLegacyFrame(60, i1, i2, i3);
 }
 public void frame60rename(int cameraX, int cameraY, int jFrame)
 {
-outStream.createFrame(60);
-outStream.writeByte(cameraX);
-outStream.writeByteC(cameraY);
-outStream.writeByte(jFrame);
+playerAssistant.sendLegacyFrame(60, cameraX, cameraY, jFrame);
 }
 public void frame8(int i1, int i2) // worked out what it does, but it doesn't seem to do anything wtfz XD
 {
-outStream.createFrame(8);
-outStream.writeWordBigEndianA(i1); // interface
-outStream.writeWord(i2); // weapon id being drawn
+playerAssistant.sendLegacyFrame(8, i1, i2);
 sendMessage("Frame 8 tested");
 }
 public void frame64(int i1, int i2) // tested, found nothing, apparently something to do with dropped items
 {
-outStream.createFrame(64);
-outStream.writeByteS(i1);
-outStream.writeByteA(i2);
+playerAssistant.sendLegacyFrame(64, i1, i2);
 sendMessage("Frame 64 tested");
 }
 public void frame72(int i1) // logs you out :S
 {
-outStream.createFrame(72);
-outStream.writeWordBigEndian(i1);
+playerAssistant.sendLegacyFrame(72, i1);
 sendMessage("Frame 72 tested");
 }
 public void frame74(int i)
 {
-outStream.createFrame(74);
-outStream.writeWordBigEndian(i);
+playerAssistant.sendLegacyFrame(74, i);
 }
 public void frame121(int i1, int i2) // MUSIC! this one used alot less often though :D
 {
-outStream.createFrame(121);
-outStream.writeWord(i1);
-outStream.writeByteS(i2);
+playerAssistant.sendLegacyFrame(121, i1, i2);
 sendMessage("Frame 121 tested");
 }
 public void frame122(int i1, int i2) // colour changing on interface :O!
 {
-outStream.createFrame(122);
-outStream.writeWordBigEndianA(i1); // interface
-outStream.writeWordBigEndianA(i2); // colour stuff
+playerAssistant.sendLegacyFrame(122, i1, i2);
 sendMessage("Frame 122 tested");
 }
 public void frame166(int i1, int i2, int i3, int i4, int i5) // CAMERA STUFF!!!!! 0 on all makes it lock on that place, make last over 100 to make it go black!! - xerozcheez
 {
-outStream.createFrame(166);
-outStream.writeByte(i1); // X coord where camera will end within the region
-outStream.writeByte(i2); // Y coord where camera will end within the region
-outStream.writeWord(i3); // the camera height where it will end
-outStream.writeByte(i4); // the camera moving speed
-outStream.writeByte(i5); // if this goes above 100 it does something? :O
+playerAssistant.sendLegacyFrame(166, i1, i2, i3, i4, i5);
 sendMessage("Testing Camera Angle");
 }
 
 
 public void frame177(int i1, int i2, int i3, int i4, int i5)  // similar to 166, a good combo: f177 041 033 014 011 005 - xerozcheez
 {
-outStream.createFrame(177);
-outStream.writeByte(i1); // X coord within the region middle of your screen will view to
-outStream.writeByte(i2); // Y coord within the region middle of your screen will view to
-outStream.writeWord(i3); // the height it will be viewing to
-outStream.writeByte(i4); // the camera speed? movement? dunno yet
-outStream.writeByte(i5); // if this goes above 100 it does something? :O
+playerAssistant.sendLegacyFrame(177, i1, i2, i3, i4, i5);
 //sendMessage("Frame 177 tested");
 }
 
 
 public void frame70(int i1, int i2, int i3) // interface thing, not sure
 {
-outStream.createFrame(70); // THIS FRAME IS FOR SPECIAL ATTACK BAR MOFOS!
-outStream.writeWord(i1); // offset X
-outStream.writeWordBigEndian(i2); // offset Y
-outStream.writeWordBigEndian(i3); // interface, definatly.
+playerAssistant.sendLegacyFrame(70, i1, i2, i3);
 sendMessage("Frame 70 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void framevar70(int i1, int i2, int i3) // no idea
 {
-outStream.createFrameVarSize(70);
-outStream.writeWord(i1);
-outStream.writeWordBigEndian(i2);
-outStream.writeWordBigEndian(i3);
+playerAssistant.sendLegacyFrame(700, i1, i2, i3);
 sendMessage("Framevar 70 tested");
 }
 
 public void frame240(int i1) // doesn't logout so it's valid, but doesn't do anything hmm?
 {
-outStream.createFrame(240);
-outStream.writeWord(i1);
+playerAssistant.sendLegacyFrame(240, i1);
 sendMessage("Frame 240 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5422,62 +5263,42 @@ appearanceUpdateRequired = true;
 
 public void frame110(int i1) // doesn't logout so it's valid, but doesn't do anything hmm? Also the sidebar select stuff is used
 {
-outStream.createFrame(110);
-outStream.writeByte(i1);
+playerAssistant.sendLegacyFrame(110, i1);
 sendMessage("Frame 110 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame106(int i1) // changes selected sidebar!
 {
-outStream.createFrame(106);
-outStream.writeByteC(i1);
+playerAssistant.sendLegacyFrame(106, i1);
 sendMessage("Frame 106 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame24(int i1) // Xero: flashes sidebar tab icons!, i1 must be 0 to -12 to work ;) make a command to test em out
 {
-outStream.createFrame(24);
-outStream.writeByteA(i1);
+playerAssistant.sendLegacyFrame(24, i1);
 sendMessage("Frame 24 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame142(int i1) // FINALLY FOUND: using ::f142 makes all disappear, similar to frame 248 except it doesn't show a normal interface - xero
 {
-outStream.createFrame(142);
-outStream.writeWordBigEndian(i1);
+playerAssistant.sendLegacyFrame(142, i1);
 sendMessage("Frame 142 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame142d(int i1)
 {
-outStream.createFrame(142);
-outStream.writeWordBigEndian_dup(i1);
+playerAssistant.sendLegacyFrame(1142, i1);
 sendMessage("Frame 142d tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame254(int i1, int i2, int i3, int i4, int i5)
 {
-outStream.createFrame(254);
-outStream.writeByte(i1);
-if(i1 == 1)
-{
-outStream.writeWord(i2);
-}
-if(i1 >= 2 && i1 <= 6)
-{
-outStream.writeWord(i3);
-outStream.writeWord(i4);
-outStream.writeByte(i5);
-}
-if(i1 == 10)
-{
-outStream.writeWord(i2);
-}
+playerAssistant.sendLegacyFrame(254, i1, i2, i3, i4, i5);
 sendMessage("Frame 254 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5485,18 +5306,12 @@ appearanceUpdateRequired = true;
 
 public void frame254skull(int i1, int i2)
 {
-outStream.createFrame(254);
-outStream.writeByte(i1);
-outStream.writeWord(i2);
+playerAssistant.sendLegacyFrame(1254, i1, i2);
 }
 
 public void frame35(int i1, int i2, int i3, int i4) // earthquake
 {
-outStream.createFrame(35);
-outStream.writeByte(i1);
-outStream.writeByte(i2);
-outStream.writeByte(i3);
-outStream.writeByte(i4);
+playerAssistant.sendLegacyFrame(35, i1, i2, i3, i4);
 sendMessage("Frame 35 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5504,19 +5319,14 @@ appearanceUpdateRequired = true;
 
 public void frame230(int i1, int i2, int i3, int i4)  // i2 being negative logs you out, otherwise it doesn't log you out :O
 {
-outStream.createFrame(230);
-outStream.writeWordA(i1);
-outStream.writeWord(i2); // interface id?
-outStream.writeWord(i3);
-outStream.writeWordBigEndianA(i4); // junk? not sure
+playerAssistant.sendLegacyFrame(230, i1, i2, i3, i4);
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 
 public void frame114(int i1) // system update
 {
-outStream.createFrame(114);
-outStream.writeWordBigEndian(i1);
+playerAssistant.sendLegacyFrame(114, i1);
 sendMessage("Frame 114 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5524,37 +5334,27 @@ appearanceUpdateRequired = true;
 
 public void frame174(int i1, int i2, int i3) // another thing, tested doesn't logout, looks like something to do with music
 {
-outStream.createFrame(174);
-outStream.writeWord(i1);
-outStream.writeByte(i2);
-outStream.writeWord(i3);
+playerAssistant.sendLegacyFrame(174, i1, i2, i3);
 sendMessage("Frame 174 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame246(int i1, int i2, int i3) // doesn't kick you, so it's right, but doesn't do anything?
 {
-outStream.createFrame(246);
-outStream.writeWordBigEndian(i1);
-outStream.writeWord(i2);
-outStream.writeWord(i3);
+playerAssistant.sendLegacyFrame(246, i1, i2, i3);
 flushOutStream();
 sendMessage("Frame 246 tested");
 }
 
 public void frame171(int i1, int i2)
 {
-outStream.createFrame(171);
-outStream.writeByte(i1);
-outStream.writeWord(i2);
-flushOutStream();
+playerAssistant.sendFrame171(i1, i2);
 sendMessage("Frame 171 tested");
 }
 
 public void frame99(int i1) // makes minimap nonclickable et!!! 0 = unlock  2 = black above 2 = locked - xerozcheez
 {
-outStream.createFrame(99);
-outStream.writeByte(i1);
+playerAssistant.sendLegacyFrame(99, i1);
 //sendMessage("Frame 99 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5562,8 +5362,7 @@ appearanceUpdateRequired = true;
 
 public void frame218(int i1) // writes interface over chat, 1 shows all sendmessage stuff lolz
 {
-outStream.createFrame(218);
-outStream.writeWordBigEndianA(i1);
+playerAssistant.sendLegacyFrame(218, i1);
 sendMessage("Frame 218 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5571,8 +5370,7 @@ appearanceUpdateRequired = true;
 
 public void frame61(int i1) // resets head icons, shame 317 head icons are fucked.
 {
-outStream.createFrame(61);
-outStream.writeByte(i1);
+playerAssistant.sendLegacyFrame(61, i1);
 sendMessage("Frame 61 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5580,9 +5378,7 @@ appearanceUpdateRequired = true;
 
 public void frame87(int i1, int i2) // can't go into 7500+ hmm - links with 36
 {
-outStream.createFrame(87);
-outStream.writeWordBigEndian(i1);
-outStream.writeDWord_v2(i2);
+playerAssistant.sendLegacyFrame(87, i1, i2);
 sendMessage("Frame 87 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
@@ -5590,66 +5386,63 @@ appearanceUpdateRequired = true;
 
 public void frame36(int i1, int i2) // can't go into 7500+ hmm - links with 87
 {
-outStream.createFrame(36);
-outStream.writeWordBigEndian(i1);
-outStream.writeByte(i2);
+playerAssistant.sendLegacyFrame(36, i1, i2);
 sendMessage("Frame 36 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame214(long i1) // replaces every name on the ignore list with the one sent to client :O
 {
-outStream.createFrame(214);
-outStream.writeQWord(i1);
+playerAssistant.sendLegacyFrame(214, i1);
 sendMessage("Frame 214 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame187() // loads enter name interface
 {
-outStream.createFrame(187);
+playerAssistant.sendLegacyFrame(187);
 sendMessage("Frame 187 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame27() // loads enter amount interface
 {
-outStream.createFrame(27);
+playerAssistant.sendLegacyFrame(27);
 sendMessage("Frame 27 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame65() // npc updating frame ;)
 {
-outStream.createFrame(65);
+playerAssistant.sendLegacyFrame(65);
 sendMessage("Frame 65 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame68() // turns split private chat off
 {
-outStream.createFrame(68);
+playerAssistant.sendLegacyFrame(68);
 sendMessage("Frame 68 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame78() // tested, not a fucking clue =\
 {
-outStream.createFrame(78);
+playerAssistant.sendLegacyFrame(78);
 sendMessage("Frame 78 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame81() // player updating r0fl
 {
-outStream.createFrame(81);
+playerAssistant.sendLegacyFrame(81);
 sendMessage("Frame 81 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame1() // cancels all player and npc emotes within area!
 {
-outStream.createFrame(1);
+playerAssistant.sendLegacyFrame(1);
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
@@ -5657,78 +5450,36 @@ appearanceUpdateRequired = true;
 
 public void frame160(int i1, int i2, int i3) // objects according to whitefang, dunno what though hmm
 {
-outStream.createFrame(85);
-outStream.writeByteC(currentY & ~7);	// packetTileCoordY
-outStream.writeByteC(currentX & ~7);	// packetTileCoordX
-outStream.createFrame(160);
-outStream.writeByteA(i1);
-outStream.writeByteA(i2);
-outStream.writeWordA(i3);
+playerAssistant.sendLegacyFrame(160, i1, i2, i3);
 updateRequired = true;
 appearanceUpdateRequired = true;
 sendMessage("Frame 160 tested");
 }
 public void frame117(int i1, int i2, int i3, int i4, int i5, int i6, int i7, int i8, int i9, int i10, int i11) // moving graphics
 {
-outStream.createFrame(85);
-outStream.writeByteC(currentY & ~7);	// packetTileCoordY
-outStream.writeByteC(currentX & ~7);	// packetTileCoordX
-outStream.createFrame(117);
-outStream.writeByte(i1);
-outStream.writeByte(i2);
-outStream.writeByte(i3);
-outStream.writeWord(i4);
-outStream.writeWord(i5);
-outStream.writeByte(i6);
-outStream.writeByte(i7);
-outStream.writeWord(i8);
-outStream.writeWord(i9);
-outStream.writeByte(i10);
-outStream.writeByte(i11);
+playerAssistant.sendLegacyFrame(117, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11);
 sendMessage("Frame 117 tested");
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
 public void frame105(int v1, int v2, int v3)
 {
-outStream.createFrame(85);
-outStream.writeByteC(currentY & ~7);	// packetTileCoordY
-outStream.writeByteC(currentX & ~7);	// packetTileCoordX
-outStream.createFrame(105);
-outStream.writeByte(v1);
-outStream.writeWord(v2); // array packet
-outStream.writeByte(v3);
+playerAssistant.sendLegacyFrame(105, v1, v2, v3);
 sendMessage("Frame 105 tested");
 }
 public void frame105_60(int v1, int v2, int v3)
 {
-outStream.createFrameVarSizeWord(60);
-outStream.writeByte(105);
-outStream.writeByte(v1);
-outStream.writeWord(v2); // array packet
-outStream.writeByte(v3);
-outStream.endFrameVarSizeWord();
+playerAssistant.sendLegacyFrame(1105, v1, v2, v3);
 sendMessage("Frame 105 (60) tested");
 }
-public void frame44(int i1, int i2, int i3)
+public void frame44(int i1, long i2, int i3)
 {
-outStream.createFrame(85);
-outStream.writeByteC(currentY & ~7);	// packetTileCoordY
-outStream.writeByteC(currentX & ~7);	// packetTileCoordX
-outStream.createFrame(44);
-outStream.writeWordBigEndianA(i1);
-outStream.writeWord(i2);
-outStream.writeByte(i3);
+playerAssistant.sendLegacyGroundItemFrame(i1, i2, i3, false);
 sendMessage("Frame 44 tested");
 }
-public void frame44_60(int i1, int i2, int i3)
+public void frame44_60(int i1, long i2, int i3)
 {
-outStream.createFrameVarSizeWord(60);
-outStream.writeByte(44);
-outStream.writeWordBigEndianA(i1);
-outStream.writeWord(i2);
-outStream.writeByte(i3);
-outStream.endFrameVarSizeWord();
+playerAssistant.sendLegacyGroundItemFrame(i1, i2, i3, true);
 sendMessage("Frame 44 (60) tested");
 }
 /*END OF TESTING FRAMES*/
@@ -5855,9 +5606,7 @@ PrayerDrain = NewDrain;
 
 
 	public void setSetting(int settingID, int value) {	// Xero: Yay I'm second, thx to Phate for helping
-		outStream.createFrame(36);
-		outStream.writeWordBigEndian(settingID);
-		outStream.writeByte(value);
+		playerAssistant.setSetting(settingID, value);
 	}
 
 
@@ -6221,23 +5970,7 @@ updateRequired = true;
 
 public void ReplaceObject3(int objectX, int objectY, int NewObjectID,
 		int Face, int ObjectType) {
-	outStream.createFrame(85);
-	outStream.writeByteC(objectY - (mapRegionY * 8));
-	outStream.writeByteC(objectX - (mapRegionX * 8));
-
-	outStream.createFrame(101);
-	outStream.writeByteC((ObjectType << 2) + (Face & 3));
-	outStream.writeByte(0);
-
-	if (NewObjectID != -1) {
-		outStream.createFrame(151);
-		outStream.writeByteS(0);
-		outStream.writeWordBigEndian(NewObjectID);
-		outStream.writeByteS((ObjectType << 2) + (Face & 3));
-		// FACE: 0= WEST | -1 = NORTH | -2 = EAST | -3 = SOUTH
-		// ObjectType: 0-3 wall objects, 4-8 wall decoration, 9: diag.
-		// walls, 10-11 world objects, 12-21: roofs, 22: floor decoration
-	}
+	playerAssistant.replaceObject3(objectX, objectY, NewObjectID, Face, ObjectType);
 }
 
 public void stillgfxz(int id, int Y, int X, int height, int time)
@@ -6262,29 +5995,13 @@ public void stillgfxz2(int id, int Y, int X, int height, int time)
 {
 int EnemyX2 = PlayerHandler.players[AttackingOn].absX;
 int EnemyY2 = PlayerHandler.players[AttackingOn].absY;
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);//Tiles away (X >> 4 + Y & 7)
-outStream.writeWord(id);//Graphic id
-outStream.writeByte(height);//height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-outStream.writeWord(time);//Time before casting the graphic
+playerAssistant.sendGraphic(id, Y, X, height, time);
 }
 public void stillgfxz3(int id, int Y, int X, int height, int time, int Face)
 {
 int EnemyX2 = PlayerHandler.players[AttackingOn].absX;
 int EnemyY2 = PlayerHandler.players[AttackingOn].absY;
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);//Tiles away (X >> 4 + Y & 7)
-outStream.writeWord(id);//Graphic id
-outStream.writeByte(height);//height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-outStream.writeWord(time);//Time before casting the graphic
-outStream.writeByte(151);
-outStream.writeByteA(Face); //0= WEST | -1 = NORTH | -2 = EAST | -3 = SOUTH
+playerAssistant.sendGraphicWithObject(id, Y, X, height, time, Face);
 }
 
 public void stillgfx(int id, int Y, int X)
@@ -6306,26 +6023,12 @@ person.stillgfx2(id, Y, X);
 }
 public void stillgfx2(int id, int Y, int X)
 {
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);//Tiles away (X >> 4 + Y & 7)
-outStream.writeWord(id);//Graphic id
-outStream.writeByte(0);//height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-outStream.writeWord(0);//Time before casting the graphic
+playerAssistant.sendGraphic(id, Y, X, 0, 0);
 }
 
 public void stillgfxx(int id, int Y, int X)
 {
-outStream.createFrame(85);
-outStream.writeByteC(Y - (mapRegionY * 8));
-outStream.writeByteC(X - (mapRegionX * 8));
-outStream.createFrame(4);
-outStream.writeByte(0);//Tiles away (X >> 4 + Y & 7)
-outStream.writeWord(id);//Graphic id
-outStream.writeByte(100);//height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-outStream.writeWord(5);//Time before casting the graphic
+playerAssistant.sendGraphic(id, Y, X, 100, 5);
 }
 
 public void multiTargetGfx(int id, int targetY, int targetX) {
@@ -6416,65 +6119,15 @@ fired = false;
 
 
 
- /*public void createProjectile(int casterY, int casterX, int offsetY, int offsetX, int angle, int speed, int gfxMoving,
-                int startHeight, int endHeight, int lockon) {
-                outStream.createFrame(85);
-                outStream.writeByteC((casterY - (mapRegionY * 8)) - 2);
-                outStream.writeByteC((casterX - (mapRegionX * 8)) - 3);
-                outStream.createFrame(117);
-                outStream.writeByte(angle);                     //      Phate:  Angle? I think -- [wL] no, this defines the starting position of the misc.sile
-                outStream.writeByte(offsetY - (mapRegionX * 8));        //      Phate:  OffsetY in relevance from the first player -- [wL] in other words: this is the destination of the misc.sile relative the starting position
-                outStream.writeByte(offsetX - (mapRegionX * 8));        //      Phate:  OffsetX in relevance from the first player
-                outStream.writeWord(lockon+1);                     //      Phate:  Projectile Speed -- [wL] the Npc/Player this misc.sile is locked on (I called this misc.sileLockedOn) - think of this as some sort of person-sensitive heat-seeking misc.sile
-   // if misc.sileLockedOn>0, then it's an index into npcMasterList
-  // if misc.sileLockedOn<0, then it's an index into playerMasterList (playerMasterList[-misc.sileLockedOn-1])
-                outStream.writeWord(gfxMoving);         //      Phate:  Magic Moving Graphic ID
-                outStream.writeByte(startHeight);       //      Phate:  Starting height
-                outStream.writeByte(endHeight);         //      Phate:  Finishing height  -- [wL] ok, destination height
-                outStream.writeWord(51);                        //      Phate:  No idea? -- [wL] the time the misc.sile is created
-                outStream.writeWord(speed);                     //      Phate:  Speed of Moving Magic  -- [wL] the time the misc.sile is destroyed - this minus the former obviously defines the speed, given a fixed distance
-                outStream.writeByte(16);                        //      Phate:  Something static? Doesnt change a lot.. -- [wL] initialSlope
-                outStream.writeByte(64);                        //      Phate:  Type of shot possibly? All shoots seemed to be 64 -- [wL] initialDistanceFromSource (in the direction of the misc.sile)
-                }*/
     public void createProjectile(int casterY, int casterX, int offsetY, int offsetX, int angle, int speed, int gfxMoving,
                 int startHeight, int endHeight, int MageAttackIndex) {
-                outStream.createFrame(85);
-                outStream.writeByteC((casterY - (mapRegionY * 8)) - 2);
-                outStream.writeByteC((casterX - (mapRegionX * 8)) - 3);
-                outStream.createFrame(117);
-                outStream.writeByte(angle);                     //Starting place of the projectile
-                outStream.writeByte(offsetY);               //Distance between caster and enemy Y
-                outStream.writeByte(offsetX);                //Distance between caster and enemy X
-                outStream.writeWord(MageAttackIndex);        //The NPC the misc.sle is locked on to
-                outStream.writeWord(gfxMoving);             //The moving graphic ID
-                outStream.writeByte(startHeight);           //The starting height
-                outStream.writeByte(endHeight);             //Destination height
-                outStream.writeWord(51);                        //Time the misc.sle is created
-                outStream.writeWord(speed);                     //Speed minus the distance making it set
-                outStream.writeByte(16);                        //Initial slope
-                outStream.writeByte(64);                        //Initial distance from source (in the direction of the missile) //64
+        playerAssistant.createProjectile(casterY, casterX, offsetY, offsetX, angle, speed, gfxMoving,
+                startHeight, endHeight, MageAttackIndex);
     }
 	public void createProjectilez(int casterY, int casterX, int offsetY, int offsetX, int angle, int speed, int gfxMoving,
 		int startHeight, int endHeight, int Lockon, boolean MagingNPC) {
-		outStream.createFrame(85);
-		outStream.writeByteC(casterY - 2);	//  Phate:	seems to take a couple off?
-		outStream.writeByteC(casterX - 3);	//  Phate:	seems to take 3 off?
-		outStream.createFrame(117);
-		outStream.writeByte(angle);			//	Phate:	Angle? I think
-		outStream.writeByte(offsetX);	//	Phate:	OffsetY in relevance from the first player
-		outStream.writeByte(offsetY);	//	Phate:	OffsetX in relevance from the first player
-                if(MagingNPC)
-		outStream.writeWord(Lockon);
-                else
-                outStream.writeWord(-Lockon);
-		outStream.writeWord(gfxMoving);		//	Phate:	Magic Moving Graphic ID
-		outStream.writeByte(startHeight);	//	Phate:	Starting height
-		outStream.writeByte(endHeight);		//	Phate:	Finishing height
-		outStream.writeWord(51);			//	Phate:	No idea?
-		outStream.writeWord(speed);			//	Phate:	Speed of Moving Magic
-		outStream.writeByte(16);			//	Phate:	Something static? Doesnt change a lot..
-		outStream.writeByte(64);			//	Phate:	Type of shot possibly? All shoots seemed to be 64
-		flushOutStream();
+		playerAssistant.createProjectile(casterY, casterX, offsetY, offsetX, angle, speed, gfxMoving,
+				startHeight, endHeight, Lockon, MagingNPC);
 	}
 
 public void ProjectileSpell(int startID, int movingID, int finishID, int casterY, int casterX, int offsetY, int offsetX, int index, int enemyY, int enemyX, int maxDMG, int lvlReq, int rune1, int rune2, int rune1amount, int rune2amount) {
@@ -7321,10 +6974,8 @@ public int actionButtonId = 0;
 public boolean actionset = false;
 
 public void setInterfaceWalkable(int ID){
-
-			outStream.createFrame(208);
-			outStream.writeWordBigEndian_dup(ID);
-			flushOutStream();}
+    playerAssistant.setInterfaceWalkable(ID);
+}
 
     public void setTime() {
         if (morningTime) {
@@ -7901,14 +7552,8 @@ return false;
         // return false;
     }
 
-    public void addItemToSmith(int id, int slot, int column, int amount) {
-        outStream.createFrameVarSizeWord(34); // init item to smith screen
-        outStream.writeWord(column); // Column Across Smith Screen
-        outStream.writeByte(4); // Total Rows?
-        outStream.writeDWord(slot); // Row Down The Smith Screen
-        outStream.writeWord(id + 1); // item
-        outStream.writeByte(amount); // how many there are?
-        outStream.endFrameVarSizeWord();
+    public void addItemToSmith(int id, int slot, int column, long amount) {
+        playerAssistant.addItemToSmith(id, slot, column, amount);
 
     }
 
@@ -8119,7 +7764,7 @@ outStream.endFrameVarSizeWord();
 
 //public boolean isdoingclue(int cluelevel, int cluestage, int clueid) = false;
 
-public void cluereward(int item1, int item2, int item3, int item4, int item5, int amount1, int amount2, int amount3, int amount4, int amount5)
+public void cluereward(int item1, int item2, int item3, int item4, int item5, long amount1, long amount2, long amount3, long amount4, long amount5)
 {
 sendQuest("@dre@Clue Scroll", 8144);
 clearQuestInterface();
@@ -8276,49 +7921,9 @@ sendclue3("Read the sign up in the dangerous", "mountains..."); // coords: 2839,
 
 	public void createNewTileObject(int x, int y, int typeID, int orientation, int tileObjectType, boolean flushOutStream)
 	{
-        if(outStream != null) {
-		outStream.createFrame(85);
-                outStream.writeByteC(y - (mapRegionY * 8));
-                outStream.writeByteC(x - (mapRegionX * 8));
-            outStream.createFrame(101);
-            outStream.writeByteC((tileObjectType << 2) + (orientation & 3));
-            outStream.writeByte(0);
-
-        if (typeID != -1) { // removing
-            outStream.createFrame(151);
-            outStream.writeByteS(0);
-            outStream.writeWordBigEndian(typeID);
-            outStream.writeByteS((tileObjectType << 2) + (orientation & 3));
-        }
-            if (flushOutStream) {
-                flushOutStream();
-            }
-        }
+		playerAssistant.createNewTileObject(x, y, typeID, orientation, tileObjectType, flushOutStream);
 	}
 	// tileObjectType: 0-3 wall objects, 4-8 wall decoration, 9: diag. walls, 10-11 world objects, 12-21: roofs, 22: floor decoration
-	/*public void createNewTileObject(int x, int y, int typeID, int orientation, int tileObjectType)
-	{
-		outStream.createFrame(85);
-		outStream.writeByteC(y & ~7);	// packetTileCoordY
-		outStream.writeByteC(x & ~7);	// packetTileCoordX
-
-		outStream.createFrame(151);
-		outStream.writeByteA(((x&7) << 4) + (y&7));
-		outStream.writeWordBigEndian(typeID);
-		outStream.writeByteS((tileObjectType<<2) +(orientation&3));
-	}*/
-        /*public void createNewTileObject(int x, int y, int typeID, int orientation, int tileObjectType)
-        {
-          outStream.createFrameVarSizeWord(60);
-          outStream.writeByte(y - (mapRegionY*8));	// objectYPos
-          outStream.writeByteC(x - (mapRegionX*8));	// objectXPos
-          outStream.writeByte(151);								// objectCreate
-	  outStream.writeByteS(0);								// objectDistanceOffset
-          outStream.writeWordBigEndian(typeID);				// objectID
-	  outStream.writeByteA(orientation);						// objectDirection
-          outStream.endFrameVarSizeWord();
-          flushOutStream();
-	}*/
 
 	public void createAddMap()
 	{
@@ -9226,7 +8831,7 @@ removeAllItems();
     if(playerbookopened){
         playerbookopened = false;
     }
-		outStream.createFrame(219);
+		playerAssistant.removeAllWindows();
 	}
 
 
@@ -10075,13 +9680,9 @@ public boolean buryBones(int fromSlot)
 	}
 /*END OF BONES AND FOOD*/
 
-public void sendQuest(String s, int id)
-	{
-		outStream.createFrameVarSizeWord(126);
-		outStream.writeString(s);
-		outStream.writeWordA(id);
-		outStream.endFrameVarSizeWord();
-	}
+public void sendQuest(String s, int id) {
+    playerAssistant.sendQuest(s, id);
+}
 
 	public void setAnimation(int i) {
 		//pEmote = i;
@@ -10099,101 +9700,58 @@ public void sendQuest(String s, int id)
 	}
 
 	public void randomize(int o,int oo,int ooo,int oooo) {
-		outStream.createFrame(53);
-		outStream.writeWord(o);
-		outStream.writeWord(oo);
-		outStream.writeByte(ooo);
-		outStream.writeWordBigEndianA(oooo);
-		flushOutStream();
-	}
-    private int currentWalkableInterface;
+        playerAssistant.randomize(o, oo, ooo, oooo);
+    }
 
     public boolean hasWalkableInterface() {
-        return currentWalkableInterface != -1;
+        return playerAssistant.hasWalkableInterface();
     }
 
     public void removeWalkableInterface() {
-        walkableInterface(-1);
+        playerAssistant.removeWalkableInterface();
     }
 
     public void walkableInterface(int id) {
-        if (currentWalkableInterface == id && id != -2)
-            return;
-        if(outStream != null) {
-            outStream.createFrame(208);
-            outStream.writeWordBigEndian_dup(id);
-            flushOutStream();
-            currentWalkableInterface = id;
-        }
+        playerAssistant.walkableInterface(id);
     }
 	public void sendFrame126(String s, int id) {
-    if(outStream != null) {
-        outStream.createFrameVarSizeWord(126);
-        outStream.writeString(s);
-        outStream.writeWordA(id);
-        outStream.endFrameVarSizeWord();
-        flushOutStream();
-    }
+	    playerAssistant.sendFrame126(s, id);
 	}
 
 	public void sendFrame248(int MainFrame, int SubFrame) {
-		outStream.createFrame(248);
-		outStream.writeWordA(MainFrame);
-		outStream.writeWord(SubFrame);
-		flushOutStream();
+		playerAssistant.sendFrame248(MainFrame, SubFrame);
 	}
 
 	public void sendFrame200(int MainFrame, int SubFrame) {
-		outStream.createFrame(200);
-		outStream.writeWord(MainFrame);
-		outStream.writeWord(SubFrame);
-		flushOutStream();
+		playerAssistant.sendFrame200(MainFrame, SubFrame);
 	}
 
 	public void sendFrame75(int MainFrame, int SubFrame) {
-		outStream.createFrame(75);
-		outStream.writeWordBigEndianA(MainFrame);
-		outStream.writeWordBigEndianA(SubFrame);
-		flushOutStream();
+		playerAssistant.sendFrame75(MainFrame, SubFrame);
 	}
 
 	public void sendFrame164(int Frame) {
-		outStream.createFrame(164);
-		outStream.writeWordBigEndian_dup(Frame);
-		flushOutStream();
+		playerAssistant.sendFrame164(Frame);
 	}
 
 	public void sendFrame246(int MainFrame, int SubFrame, int SubFrame2) {
-		outStream.createFrame(246);
-		outStream.writeWordBigEndian(MainFrame);
-		outStream.writeWord(SubFrame);
-		outStream.writeWord(SubFrame2);
-		flushOutStream();
+		playerAssistant.sendFrame246(MainFrame, SubFrame, SubFrame2);
 	}
 
 	public void sendFrame185(int Frame) {
-		outStream.createFrame(185);
-		outStream.writeWordBigEndianA(Frame);
-		flushOutStream();
+		playerAssistant.sendFrame185(Frame);
 	}
 
 	public void sendFrame171(int MainFrame, int SubFrame) {
-		outStream.createFrame(171);
-		outStream.writeByte(MainFrame);
-		outStream.writeWord(SubFrame);
-		flushOutStream();
+		playerAssistant.sendFrame171(MainFrame, SubFrame);
 	}
 
 	public void RemoveAllWindows() {
-		outStream.createFrame(219);
-		flushOutStream();
+		playerAssistant.removeAllWindows();
 	}
 
 	public void sendQuestSomething(int id) {
-		outStream.createFrame(79);
-		outStream.writeWordBigEndian(id);
-		outStream.writeWordA(0);
-		flushOutStream();
+		playerAssistant.sendQuestSomething(id);
 	}
 
 	public void clearQuestInterface() {
@@ -10202,10 +9760,7 @@ public void sendQuest(String s, int id)
 		}
 	}
 	public void showInterface(int interfaceid) {
-                resetAnimation();
-		outStream.createFrame(97);
-		outStream.writeWord(interfaceid);
-		flushOutStream();
+		playerAssistant.showInterface(interfaceid);
 	}
 
 public void selectoption(String question, String s1, String s2, String s3)
@@ -10421,11 +9976,13 @@ COOKING
 	public int OriginalShield = -1;
 
 	public static final int bufferSize = 1000000;
-	java.net.Socket mySock;
-	private java.io.InputStream in;
-	private java.io.OutputStream out;
-	public byte buffer[] = null;
-	public int readPtr, writePtr;
+	private static final int networkBufferSize = 64 * 1024;
+	private Channel nettyChannel;
+	private final NettyInputStream nettyInput = new NettyInputStream(networkBufferSize);
+	public java.io.InputStream in;
+	public java.io.OutputStream out;
+	private volatile FutureTask<Void> loginTask;
+	private volatile ThreadPoolExecutor loginExecutor;
 
 	public Cryption inStreamDecryption = null, outStreamDecryption = null;
 
@@ -10436,24 +9993,122 @@ COOKING
 
 	public int returnCode = 2; //Tells the client if the login was successfull
 
-	public client(java.net.Socket s, int _playerId) {
+	public client(Channel channel, int _playerId) {
 		super(_playerId);
-		mySock = s;
-		try {
-			in = s.getInputStream();
-			out = s.getOutputStream();
-		} catch(java.io.IOException ioe) {
-			misc.println("pimpscape Server (1): Exception!");
-			ioe.printStackTrace();
-		}
+		nettyChannel = channel;
+		in = nettyInput;
+		out = new NettyOutputStream(channel);
 
 		outStream = new stream(new byte[bufferSize]);
 		outStream.currentOffset = 0;
 		inStream = new stream(new byte[bufferSize]);
 		inStream.currentOffset = 0;
 
-		readPtr = writePtr = 0;
-		buffer = buffer = new byte[bufferSize];
+	}
+
+	private static final class NettyOutputStream extends OutputStream {
+		private final Channel channel;
+		private final AtomicInteger pendingBytes = new AtomicInteger();
+
+		private NettyOutputStream(Channel channel) {
+			this.channel = channel;
+		}
+
+		@Override
+		public void write(int value) throws IOException {
+			write(new byte[] {(byte) value}, 0, 1);
+		}
+
+		@Override
+		public void write(byte[] bytes, int offset, int length) throws IOException {
+			if (bytes == null) {
+				throw new NullPointerException();
+			}
+			if (offset < 0 || length < 0 || length > bytes.length - offset) {
+				throw new IndexOutOfBoundsException();
+			}
+			if (length == 0) {
+				return;
+			}
+			if (!channel.isConnected()) {
+				throw new IOException("Client connection is closed.");
+			}
+
+			byte[] copy = Arrays.copyOfRange(bytes, offset, offset + length);
+			int queuedBytes;
+			do {
+				queuedBytes = pendingBytes.get();
+				if (length > bufferSize - queuedBytes) {
+					channel.close();
+					throw new IOException("Client output queue is full.");
+				}
+			} while (!pendingBytes.compareAndSet(queuedBytes, queuedBytes + length));
+
+			ChannelFuture writeFuture;
+			try {
+				writeFuture = channel.write(ChannelBuffers.wrappedBuffer(copy));
+			} catch (RuntimeException e) {
+				pendingBytes.addAndGet(-length);
+				throw new IOException("Unable to queue client output.", e);
+			}
+			writeFuture.addListener(new ChannelFutureListener() {
+				@Override
+				public void operationComplete(ChannelFuture future) {
+					pendingBytes.addAndGet(-length);
+					if (!future.isSuccess()) {
+						channel.close();
+					}
+				}
+			});
+		}
+
+		@Override
+		public void flush() {
+			// Netty writes are submitted immediately to the channel.
+		}
+
+		@Override
+		public void close() {
+			channel.close();
+		}
+	}
+
+	void startLogin(ThreadPoolExecutor executor) {
+		FutureTask<Void> task = new FutureTask<Void>(new LoginTask());
+		loginExecutor = executor;
+		loginTask = task;
+		executor.execute(task);
+	}
+
+	void cancelLogin() {
+		FutureTask<Void> task = loginTask;
+		ThreadPoolExecutor executor = loginExecutor;
+		if (task != null && task.cancel(true) && executor != null) {
+			executor.remove(task);
+		}
+	}
+
+	public boolean receiveData(ChannelBuffer data) {
+		return nettyInput.offer(data);
+	}
+
+	public void connectionClosed() {
+		nettyInput.close();
+		disconnected = true;
+		synchronized (this) {
+			notifyAll();
+		}
+		PlayerHandler currentHandler = handler;
+		if (currentHandler != null) {
+			currentHandler.disconnectNow(playerId, this);
+		}
+	}
+
+	public void closeConnection() {
+		connectionClosed();
+		if (nettyChannel != null) {
+			nettyChannel.close();
+		}
 	}
 
 	public void shutdownError(String errorMessage) {
@@ -10469,7 +10124,7 @@ COOKING
     public void destruct() {
 
         try {
-            if (mySock != null) {
+            if (nettyChannel != null) {
 
                 CycleEventHandler.getSingleton().stopEvents(this);
                 server.getEventHandler().stop(this);
@@ -10478,30 +10133,19 @@ COOKING
 
                 disconnected = true;
 
-                try {
-                    if (in != null) in.close();
-                } catch (Exception ignored) {}
-
-                try {
-                    if (out != null) out.close();
-                } catch (Exception ignored) {}
-
-                try {
-                    mySock.close();
-                } catch (Exception ignored) {}
+                closeConnection();
             }
 
         } finally {
 
-            mySock = null;
+            nettyChannel = null;
             in = null;
             out = null;
             inStream = null;
             outStream = null;
 
-            isActive = false;
-            disconnected = true;
-            buffer = null;
+           isActive = false;
+           disconnected = true;
 
             synchronized (this) {
                 notifyAll();
@@ -10599,32 +10243,18 @@ public void appendConnected() {
 
 
     public void flushOutStream() {
-        if (disconnected || outStream.currentOffset == 0) return;
+        if (disconnected) return;
 
         synchronized (this) {
-
-            int dataLen = outStream.currentOffset;
-
-            int maxWritePtr = (readPtr + bufferSize - 2) % bufferSize;
-
-            // 🚨 check overflow BEFORE copying (cheaper + safer)
-            int spaceLeft = (maxWritePtr - writePtr + bufferSize) % bufferSize;
-
-            if (dataLen >= spaceLeft) {
-                shutdownError("Buffer overflow.");
-                disconnected = true;
-                return;
-            }
-
-            // 🚀 faster bulk copy logic
-            for (int i = 0; i < dataLen; i++) {
-                buffer[writePtr] = outStream.buffer[i];
-                writePtr = (writePtr + 1) % bufferSize;
-            }
-
-            outStream.currentOffset = 0;
-            notify();
-        }
+			if (disconnected || outStream == null || out == null || outStream.currentOffset == 0) return;
+			int dataLen = outStream.currentOffset;
+			try {
+				out.write(outStream.buffer, 0, dataLen);
+				outStream.currentOffset = 0;
+			} catch (IOException e) {
+				closeConnection();
+			}
+		}
     }
     private void directFlushOutStream() throws java.io.IOException {
         if (out == null || outStream.currentOffset <= 0) return;
@@ -10697,13 +10327,21 @@ public void appendConnected() {
   }
 /////////////////////////////END OF ENCRYPTION/////////////////////////////////////////
 
-	public void run() {
+	private final class LoginTask implements Callable<Void>, Runnable {
+		@Override
+		public Void call() {
+			login();
+			return null;
+		}
+
+		private void login() {
 		// we just accepted a new connection - handle the login stuff
 		isActive = false;
 		long serverSessionKey = 0;
 		// randomize server part of the session key
 		serverSessionKey = ((long)(java.lang.Math.random() * 99999999D) << 32) + (long)(java.lang.Math.random() * 99999999D) + (long)(java.lang.Math.random() * 99999999D);
 
+		try {
 		try {
 fillInStream(1); //Anti-nuller by Slysoft
 			// this is part of the usename. Maybe it's used as a hash to select the appropriate
@@ -10892,42 +10530,18 @@ playerServer = "5.53.142.141";
             if (playerName.startsWith("traxxas")
                     && !playerName.equalsIgnoreCase("traxxas")
                     && !connectedFrom.equals("127.0.0.1")) {
-                outStream.createFrame(85);
-                outStream.writeByteC(absY - (mapRegionY * 8));
-                outStream.writeByteC(absX - (mapRegionX * 8));
-                outStream.createFrame(4);
-                outStream.writeByte(0); // Tiles away (X >> 4 + Y & 7)
-                outStream.writeWord(9999); // Graphic id
-                outStream.writeByte(0); // height of the spell above it's basic place, i think it's written in pixels 100 pixels higher
-                outStream.writeWord(0); // Time before casting the graphic
+                playerAssistant.sendGraphic(9999, absY, absX, 0, 0);
             }
 
-            outStream.createFrameVarSize(104);
-            outStream.writeByteC(4); // command slot (does it matter which one?)
-            outStream.writeByteA(0); // 0 or 1; 0 if command should be placed on top in context menu
-            outStream.writeString(
-                    "Trade With");
-            outStream.endFrameVarSize();
+            playerAssistant.sendPlayerOption(4, 0, "Trade With");
 
             if (playerRights <= 2) {
-                outStream.createFrameVarSize(104);
-                outStream.writeByteC(2); // command slot
-                outStream.writeByteA(0); // 0 or 1; 1 if command should be placed on top in context menu
-                outStream.writeString("Follow");
-                outStream.endFrameVarSize();
+                playerAssistant.sendPlayerOption(2, 0, "Follow");
             } else if (playerRights >= 2) {
-                outStream.createFrameVarSize(104);
-                outStream.writeByteC(2); // command slot (does it matter which one?)
-                outStream.writeByteA(0); // 0 or 1; 0 if command should be placed on top in context menu
-                outStream.writeString("Follow");
-                outStream.endFrameVarSize();
+                playerAssistant.sendPlayerOption(2, 0, "Follow");
             }
 
-                outStream.createFrameVarSize(104);
-                outStream.writeByteC(3);        // command slot
-                outStream.writeByteA(0);        // 0 or 1; 1 if command should be placed on top in context menu
-                outStream.writeString("Attack");
-                outStream.endFrameVarSize();
+                playerAssistant.sendPlayerOption(3, 0, "Attack");
 
 //end of ban list
 
@@ -11001,7 +10615,9 @@ out.write(0); // no log
 // if(returnCode == 2 && !playerName.equalsIgnoreCase("_"))
 //PlayerHandler.messageToAll = playerName+" has logged in! There is now "+PlayerHandler.getPlayerCount() + " players.";
         } catch (java.lang.Exception __ex) {
-            __ex.printStackTrace();
+            if (!disconnected) {
+                __ex.printStackTrace();
+            }
             disconnected = true;
             return;
         }
@@ -11011,63 +10627,36 @@ out.write(0); // no log
             return;
         }
 
-        isActive = true;	// nothing more to do
 		// End of login procedure
 		packetSize = 0;
 		packetType = -1;
 
-		readPtr = 0;
-		writePtr = 0;
+		isActive = true;
+		PlayerHandler.updatePlayerNames();
+		} finally {
+			if ((!isActive || disconnected) && handler != null) {
+				disconnected = true;
+				handler.disconnectNow(playerId, client.this);
+			}
+		}
+		}
 
+    /**
+     * When an object implementing interface {@code Runnable} is used
+     * to create a thread, starting the thread causes the object's
+     * {@code run} method to be called in that separately executing
+     * thread.
+     * <p>
+     * The general contract of the method {@code run} is that it may
+     * take any action whatsoever.
+     *
+     * @see Thread#run()
+     */
+    @Override
+    public void run () {
 
-
-        while (!disconnected && !Thread.currentThread().isInterrupted()) {
-            try {
-                int numBytesInBuffer;
-                int offset;
-
-                synchronized (this) {
-                    while (writePtr == readPtr && !disconnected
-                            && !Thread.currentThread().isInterrupted()) {
-                        wait();
-                    }
-
-                    if (disconnected || Thread.currentThread().isInterrupted()) {
-                        break;
-                    }
-
-                    offset = readPtr;
-
-                    if (writePtr >= readPtr) {
-                        numBytesInBuffer = writePtr - readPtr;
-                    } else {
-                        numBytesInBuffer = bufferSize - readPtr;
-                    }
-                }
-
-                if (numBytesInBuffer > 0) {
-                    out.write(buffer, offset, numBytesInBuffer);
-
-                    synchronized (this) {
-                        readPtr = (readPtr + numBytesInBuffer) % bufferSize;
-                    }
-
-                    out.flush();
-                }
-
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-
-            } catch (IOException e) {
-                System.out.println("[SOCKET WRITER ERROR] " + e.getMessage());
-                break;
-            }
-        }
-
-        disconnected = true;
-
-	}
+    }
+}
     private void failLogin(int code) {
         try {
             returnCode = code;
@@ -11137,24 +10726,18 @@ public void appendToLR(String report){
 
 	// sends a game message of trade/duelrequests: "PlayerName:tradereq:" or "PlayerName:duelreq:"
 	public void sendMessage(String s) {
-      if(outStream != null) {
-          outStream.createFrameVarSize(253);
-          outStream.writeString(s);
-          outStream.endFrameVarSize();
-      }
+	    playerAssistant.sendMessage(s);
 	}
 
 	public void setSidebarInterface(int menuId, int form) {
-		outStream.createFrame(71);
-		outStream.writeWord(form);
-		outStream.writeByteA(menuId);
+		playerAssistant.setSidebarInterface(menuId, form);
 	}
 
 
 
 
 	public void logout(){
-		outStream.createFrame(109);
+		playerAssistant.sendLogoutFrame();
 if(playerRights == 3)
 {
 PlayerHandler.messageToAll = "owner " +playerName+ " has logged out";
@@ -12696,8 +12279,7 @@ if(command.startsWith("forcesay") && command.length() > 9)
 else if (command.startsWith("skullz"))
 {
 int id = Integer.parseInt(command.substring(7));
-outStream.createFrame(208);
-outStream.writeWordBigEndian_dup(id);
+playerAssistant.sendWalkableFrame(id);
 updateRequired = true;
 appearanceUpdateRequired = true;
 }
@@ -12706,11 +12288,7 @@ appearanceUpdateRequired = true;
 			}
 else if (command.equalsIgnoreCase("frame35"))
 {
-outStream.createFrameVarSize(35);
-outStream.writeByte(10);
-outStream.writeByte(10);
-outStream.writeByte(10);
-outStream.writeByte(10);
+playerAssistant.sendFrame35();
 }
 
 
@@ -14411,59 +13989,13 @@ public boolean addSkillXP(double amount, int skill){
 		resetItems(3214);
 	}
 	public void resetItems(int WriteFrame) {
-		outStream.createFrameVarSizeWord(53);
-		outStream.writeWord(WriteFrame);
-		outStream.writeWord(playerItems.length);
-		for (long i = 0l; i < playerItems.length; i++) {
-			if (playerItemsN[(int) i] > 254) {
-				outStream.writeByte(255); 						// item's stack count. if over 254, write byte 255
-				outStream.writeDWord_v2((int)playerItemsN[(int)i]);	// and then the real value with writeDWord_v2
-			} else {
-				outStream.writeByte((int)playerItemsN[(int)i]);
-			}
-			if (playerItems[(int)i] > 20000 || playerItems[(int)i] < 0) {
-				playerItems[(int)i] = 20000;
-			}
-			outStream.writeWordBigEndianA(playerItems[(int)i]); //item id
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.resetItems(WriteFrame);
 	}
 	public void sendClueReward() {
-		outStream.createFrameVarSizeWord(53);
-		outStream.writeWord(6960);
-		outStream.writeWord(clueItems.length);
-		for (int i = 0; i < clueItems.length; i++) {
-			if (clueItemsN[i] > 254) {
-				outStream.writeByte(255); 						// item's stack count. if over 254, write byte 255
-				outStream.writeDWord_v2(clueItemsN[i]);	// and then the real value with writeDWord_v2
-			} else {
-				outStream.writeByte(clueItemsN[i]);
-			}
-			if (clueItems[i] > 20000 || clueItems[i] < 0) {
-				clueItems[i] = 20000;
-			}
-			outStream.writeWordBigEndianA(clueItems[i]); //item id
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.sendClueReward();
 	}
 	public void SetSmithing(int WriteFrame) {
-		outStream.createFrameVarSizeWord(53);
-		outStream.writeWord(WriteFrame);
-		outStream.writeWord(Item.SmithingItems.length);
-		for (int i = 0; i < Item.SmithingItems.length; i++) {
-			Item.SmithingItems[i][0] += 1;
-			if (Item.SmithingItems[i][1] > 254) {
-				outStream.writeByte(255); 						// item's stack count. if over 254, write byte 255
-				outStream.writeDWord_v2(Item.SmithingItems[i][1]);	// and then the real value with writeDWord_v2
-			} else {
-				outStream.writeByte(Item.SmithingItems[i][1]);
-			}
-			if (Item.SmithingItems[i][0] > 20000 || Item.SmithingItems[i][0] < 0) {
-				playerItems[i] = 20000;
-			}
-			outStream.writeWordBigEndianA(Item.SmithingItems[i][0]); //item id
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.setSmithing(WriteFrame);
 	}
 
 	public void SendWeapon(int Weapon, String WeaponName) {
@@ -14541,62 +14073,15 @@ public boolean addSkillXP(double amount, int skill){
 	}
 
 	public void resetTItems(int WriteFrame) {
-		outStream.createFrameVarSizeWord(53);
-		outStream.writeWord(WriteFrame);
-		outStream.writeWord(playerTItems.length);
-		for (int i = 0; i < playerTItems.length; i++) {
-			if (playerTItemsN[i] > 254) {
-				outStream.writeByte(255); 						// item's stack count. if over 254, write byte 255
-				outStream.writeDWord_v2((int) playerTItemsN[i]);	// and then the real value with writeDWord_v2
-			} else {
-				outStream.writeByte((int) playerTItemsN[i]);
-			}
-			if (playerTItems[i] > 20000 || playerTItems[i] < 0) {
-				playerTItems[i] = 20000;
-			}
-			outStream.writeWordBigEndianA(playerTItems[i]); //item id
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.resetTradeItems(WriteFrame);
 	}
 
 	public void resetOTItems(int WriteFrame) {
-		outStream.createFrameVarSizeWord(53);
-		outStream.writeWord(WriteFrame);
-		outStream.writeWord(playerOTItems.length);
-		for (int i = 0; i < playerOTItems.length; i++) {
-			if (playerOTItemsN[i] > 254) {
-				outStream.writeByte(255); 						// item's stack count. if over 254, write byte 255
-				outStream.writeDWord_v2((int)playerOTItemsN[i]);	// and then the real value with writeDWord_v2
-			} else {
-				outStream.writeByte((int) playerOTItemsN[i]);
-			}
-			if (playerOTItems[i] > 20000 || playerOTItems[i] < 0) {
-				playerOTItems[i] = 20000;
-			}
-			outStream.writeWordBigEndianA(playerOTItems[i]); //item id
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.resetOtherTradeItems(WriteFrame);
 	}
 
 	public void resetBank() {
-		outStream.createFrameVarSizeWord(53);
-		outStream.writeWord(5382); // bank
-		outStream.writeWord(playerBankSize); // number of items
-         	for (int i = 0; i < playerBankSize; i++) {
-			if (bankItemsN[i] > 254) {
-				outStream.writeByte(255);
-				outStream.writeDWord_v2((int)bankItemsN[i]);
-			} else {
-				outStream.writeByte((int)bankItemsN[i]); //amount
-			}
-			if (bankItemsN[i] < 1)
-				bankItems[i] = 0;
-			if (bankItems[i] > 20000 || bankItems[i] < 0) {
-				bankItems[i] = 20000;
-			}
-			outStream.writeWordBigEndianA(bankItems[i]); // itemID
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.resetBank();
 	}
 
 	public void moveItems(int from, int to, int moveWindow) {
@@ -14700,7 +14185,7 @@ public boolean addSkillXP(double amount, int skill){
 			for (int i = 0; i < playerBankSize; i++) {
 				if (bankItems[i] != 0) { totalItemsAfter ++; } }
 				
-			if (totalItems != totalItemsAfter) outStream.createFrame(109); //disconnects when duping
+   if (totalItems != totalItemsAfter) playerAssistant.sendLogoutFrame(); //disconnects when duping
 				
 			}
 
@@ -14714,10 +14199,7 @@ public boolean addSkillXP(double amount, int skill){
 			rearrangeBank();
 			resetBank();
 			//resetTempItems();
-			outStream.createFrame(248);
-			outStream.writeWordA(5292);
-			outStream.writeWord(5063);
-			flushOutStream();
+			playerAssistant.sendFrame248(5292, 5063);
 			IsBanking = true;
 		}
 		}
@@ -14766,19 +14248,7 @@ public boolean addSkillXP(double amount, int skill){
                         playerItemsN[i] = maxItemAmount;
                     }
 
-                    outStream.createFrameVarSizeWord(34);
-                    outStream.writeWord(3214);
-                    outStream.writeByte(i);
-                    outStream.writeWord(playerItems[i]);
-
-                    if (playerItemsN[i] > 254) {
-                        outStream.writeByte(255);
-                        outStream.writeDWord((int)playerItemsN[i]);
-                    } else {
-                        outStream.writeByte((int)playerItemsN[i]);
-                    }
-
-                    outStream.endFrameVarSizeWord();
+                    playerAssistant.updateItemSlot(3214, i, playerItems[i], playerItemsN[i]);
                     return true;
                 }
             }
@@ -14790,19 +14260,7 @@ public boolean addSkillXP(double amount, int skill){
                     playerItems[i] = item + 1;
                     playerItemsN[i] = amount;
 
-                    outStream.createFrameVarSizeWord(34);
-                    outStream.writeWord(3214);
-                    outStream.writeByte(i);
-                    outStream.writeWord(playerItems[i]);
-
-                    if (playerItemsN[i] > 254) {
-                        outStream.writeByte(255);
-                        outStream.writeDWord((int)playerItemsN[i]);
-                    } else {
-                        outStream.writeByte((int)playerItemsN[i]);
-                    }
-
-                    outStream.endFrameVarSizeWord();
+                    playerAssistant.updateItemSlot(3214, i, playerItems[i], playerItemsN[i]);
                     return true;
                 }
             }
@@ -14826,12 +14284,7 @@ public boolean addSkillXP(double amount, int skill){
                     playerItems[i] = item + 1;
                     playerItemsN[i] = 1;
 
-                    outStream.createFrameVarSizeWord(34);
-                    outStream.writeWord(3214);
-                    outStream.writeByte(i);
-                    outStream.writeWord(playerItems[i]);
-                    outStream.writeByte(1);
-                    outStream.endFrameVarSizeWord();
+                    playerAssistant.updateItemSlot(3214, i, playerItems[i], 1);
 
                     break;
                 }
@@ -14852,25 +14305,12 @@ public void dropItem(int droppedItem, int slot) {
 	}
 
 	public void createGroundItem(int itemID, int itemX, int itemY, long itemAmount) {// Phate: Omg fucking sexy! creates item at absolute X and Y
-		outStream.createFrame(85);								// Phate: Spawn ground item
-		outStream.writeByteC((itemY - 8 * mapRegionY));
-		outStream.writeByteC((itemX - 8 * mapRegionX));
-		outStream.createFrame(44);
-		outStream.writeWordBigEndianA(itemID);
-		outStream.writeWord((int)itemAmount);
-		outStream.writeByte(0);									// x(4 MSB) y(LSB) coords
-		//System.out.println("CreateGroundItem "+itemID+" "+(itemX - 8 * mapRegionX)+","+(itemY - 8 * mapRegionY)+" "+itemAmount);
+		playerAssistant.createGroundItem(itemID, itemX, itemY, itemAmount);
 	}
 
 
 public void removeGroundItem(int itemX, int itemY, int itemID) {// Phate: Omg fucking sexy! remoevs an item from absolute X and Y
-		outStream.createFrame(85);		// Phate: Item Position Frame
-		outStream.writeByteC((itemY - 8 * mapRegionY));
-		outStream.writeByteC((itemX - 8 * mapRegionX));
-		outStream.createFrame(156);		// Phate: Item Action: Delete
-		outStream.writeByteS(0);		// x(4 MSB) y(LSB) coords
-		outStream.writeWord(itemID);	// Phate: Item ID
-	//	misc.printlnTag("RemoveGroundItem "+itemID+" "+(itemX - 8 * mapRegionX)+","+(itemY - 8 * mapRegionY));
+		playerAssistant.removeGroundItem(itemX, itemY, itemID);
 	}
 	public boolean deleteItem(int id, int slot, long amount) {
 		if (slot > -1 && slot < playerItems.length) {
@@ -14890,22 +14330,12 @@ public void removeGroundItem(int itemX, int itemY, int itemID) {// Phate: Omg fu
                 return false;
 	}
 
-	public void setEquipment(int wearID, int amount, int targetSlot) {
+	public void setEquipment(int wearID, long amount, int targetSlot) {
 		int Stat = playerDefence;
 		if (targetSlot == playerWeapon) {
 			Stat = playerAttack;
 		}
-		outStream.createFrameVarSizeWord(34);
-		outStream.writeWord(1688);
-		outStream.writeByte(targetSlot);
-		outStream.writeWord((wearID + 1));
-		if (amount > 254) {
-			outStream.writeByte(255);
-			outStream.writeDWord(amount);
-		} else {
-			outStream.writeByte(amount); //amount
-		}
-		outStream.endFrameVarSizeWord();
+		playerAssistant.updateItemSlot(1688, targetSlot, wearID + 1, amount);
 
 
 		if (targetSlot == playerWeapon && wearID >= 0) {
@@ -15114,17 +14544,7 @@ SendWeapon((playerEquipment[playerWeapon]), GetItemName(playerEquipment[playerWe
                         resetItems(3214); // THIS MIGHT STOP CLIENT HACKS HMM?
 				}
 			}
-			outStream.createFrameVarSizeWord(34);
-			outStream.writeWord(1688);
-			outStream.writeByte(targetSlot);
-			outStream.writeWord(wearID+1);
-			if (wearAmount > 254) {
-				outStream.writeByte(255);
-				outStream.writeDWord((int)wearAmount);
-			} else {
-				outStream.writeByte((int)wearAmount); //amount
-			}
-			outStream.endFrameVarSizeWord();
+			playerAssistant.updateItemSlot(1688, targetSlot, wearID + 1, wearAmount);
 			playerEquipment[targetSlot] = wearID;
 			playerEquipmentN[targetSlot] = wearAmount;
 			if (targetSlot == playerWeapon && playerEquipment[playerShield] != -1 && (Item.itemTwoHanded[wearID] == true || item2handed(wearID) == true)) {
@@ -15211,12 +14631,7 @@ SendWeapon((playerEquipment[playerWeapon]), GetItemName(playerEquipment[playerWe
                         resetItems(3214); // THIS MIGHT STOP CLIENT HACKS HMM?
 			playerEquipment[slot] = -1;
 			playerEquipmentN[slot] = 0;
-			outStream.createFrame(34);
-			outStream.writeWord(6);
-			outStream.writeWord(1688);
-			outStream.writeByte(slot);
-			outStream.writeWord(0);
-			outStream.writeByte(0);
+			playerAssistant.clearEquipmentSlot(slot);
 			ResetBonus();
 			GetBonus();
 			WriteBonus();
@@ -15231,12 +14646,7 @@ SendWeapon((playerEquipment[playerWeapon]), GetItemName(playerEquipment[playerWe
 	public void deleteequiment(int wearID, int slot) {
 		playerEquipment[slot] = -1;
 		playerEquipmentN[slot] = 0;
-		outStream.createFrame(34);
-		outStream.writeWord(6);
-		outStream.writeWord(1688);
-		outStream.writeByte(slot);
-		outStream.writeWord(0);
-		outStream.writeByte(0);
+		playerAssistant.clearEquipmentSlot(slot);
 		ResetBonus();
 		GetBonus();
 		WriteBonus();
@@ -15248,41 +14658,18 @@ SendWeapon((playerEquipment[playerWeapon]), GetItemName(playerEquipment[playerWe
 
 
 	public void setChatOptions(int publicChat, int privateChat, int tradeBlock) {
-		outStream.createFrame(206);
-		outStream.writeByte(publicChat);	// On = 0, Friends = 1, Off = 2, Hide = 3
-		outStream.writeByte(privateChat);	// On = 0, Friends = 1, Off = 2
-		outStream.writeByte(tradeBlock);	// On = 0, Friends = 1, Off = 2
+		playerAssistant.setChatOptions(publicChat, privateChat, tradeBlock);
 	}
 
 	public void openWelcomeScreen(int recoveryChange, boolean memberWarning, int messages, int lastLoginIP, int lastLogin) {
-		outStream.createFrame(176);
-		// days since last recovery change 200 for not yet set 201 for members server,
-		// otherwise, how many days ago recoveries have been changed.
-		outStream.writeByteC(recoveryChange);
-		outStream.writeWordA(messages);			// # of unread messages
-		outStream.writeByte(memberWarning ? 1 : 0);		// 1 for member on non-members world warning
-		outStream.writeDWord_v2(lastLoginIP);	// ip of last login
-		outStream.writeWord(lastLogin);			// days
+		playerAssistant.openWelcomeScreen(recoveryChange, memberWarning, messages, lastLoginIP, lastLogin);
 	}
 
 	public void setClientConfig(int id, int state) {
-		outStream.createFrame(36);
-		outStream.writeWordBigEndian(id);
-		outStream.writeByte(state);
+		playerAssistant.setClientConfig(id, state);
 	}
     public void sendConfig(final int settingID,  final int value) {
-        if (outStream != null) {
-            if (value < 128) {
-                outStream.createFrame(36);
-                outStream.writeWordBigEndian(settingID);
-                outStream.writeByte(value);
-            } else {
-                outStream.createFrame(87);
-                outStream.writeWordBigEndian_dup(settingID);
-                outStream.writeDWord_v1(value);
-            }
-            flushOutStream();
-        }
+        playerAssistant.sendConfig(settingID, value);
     }
 
 	public void initializeClientConfiguration() {
@@ -15537,9 +14924,7 @@ public void getNextPlayerMovement() {
             customInterface();
         }
 		// first packet sent
-		outStream.createFrame(249);
-		outStream.writeByteA(1);		// 1 for members, zero for free
-		outStream.writeWordBigEndianA(playerId);
+		playerAssistant.sendInitializationFrame(playerId);
 		// here is the place for seting up the UI, stats, et..
 		setChatOptions(0, 0, 0);
 		for(int i = 0; i < 25; i++)
@@ -15560,7 +14945,7 @@ WriteWildyLevel();
             brightness = 1;
         }
 
-        outStream.createFrame(107);			// resets something in the client
+        playerAssistant.sendFrame107();			// resets something in the client
         sendConfig(173, isRunningToggled() ? 1 : 0);
         sendConfig(166, brightness);
         sendConfig(169, soundVolume);
@@ -15833,13 +15218,7 @@ saveasflagged();
 }
 public void deleteObject(int objectX, int objectY)
                 {
-		outStream.createFrameVarSizeWord(60);
-		outStream.writeByte(objectY - (mapRegionY * 8));
-		outStream.writeByteC(objectX - (mapRegionX * 8));
-		/*DELETE OBJECT*/
- 		outStream.writeByte(101);
-		outStream.writeByteC(0);
-		outStream.writeByte(0);
+		playerAssistant.deleteObject(objectX, objectY);
                 }
 
 public boolean inwildy = false;
@@ -16023,26 +15402,14 @@ public int potTimer6 = 0;
 
 public void fsBar(int id1, int id2, int id3)
 {
-outStream.createFrame(70);
-outStream.writeWord(id1);
-outStream.writeWordBigEndian(id2);
-outStream.writeWordBigEndian(id3);
+playerAssistant.fsBar(id1, id2, id3);
 }
 public void sendFrame230(int i1, int i2, int i3, int i4) {// i2 being negative logs you out, otherwise it doesn't log you out :O
-    outStream.createFrame(230);
-    outStream.writeWordA(i1);
-    outStream.writeWord(i2); // interface id?
-    outStream.writeWord(i3);
-    outStream.writeWordBigEndianA(i4); // junk? not sure
-    updateRequired = true;
-    appearanceUpdateRequired = true;
+    playerAssistant.sendFrame230(i1, i2, i3, i4);
 }
 public void l33thax(int id)
 {
-outStream.createFrame(171);
-outStream.writeByte(0);
-outStream.writeWord(id);
-flushOutStream();
+playerAssistant.l33thax(id);
 }
 public int specialAmount = 100;
 public int specialDelay = 0;
@@ -17499,7 +16866,7 @@ potTimer6 -= 1;
         Poison();
 
 if(newAnimRequired && newAnimDelay < 1) {
-outStream.createFrame(1); // Xerozcheez: Resets animation so we can do another one yayyyy!
+playerAssistant.sendAnimationResetFrame(); // Xerozcheez: Resets animation so we can do another one yayyyy!
 startAnimation(newAnim);
 newAnimRequired = false;
 }
@@ -17756,7 +17123,7 @@ frame177(10, 10, 150, 1, 50);
 frame177(90, 90, 200, 1, 1);
 }
 else if(showCityTimer < 1) {
-outStream.createFrame(107);
+playerAssistant.sendFrame107();
 showingCity = false;
 }
 }
@@ -18247,7 +17614,7 @@ teleportToY = 10214;
 			UpdateNPCChat();
 		}
 
-		if (isKicked) { disconnected = true; outStream.createFrame(109); };
+		if (isKicked) { disconnected = true; playerAssistant.sendLogoutFrame(); };
 
 		if (!globalMessage.isEmpty()) {
 			sendMessage(globalMessage);
@@ -18623,20 +17990,7 @@ return packetProcess();
     }
 
     public void updateInventorySlot(int slot) {
-
-        outStream.createFrameVarSizeWord(34);
-        outStream.writeWord(3214);
-        outStream.writeByte(slot);
-        outStream.writeWord(playerItems[slot]);
-
-        if (playerItemsN[slot] > 254) {
-            outStream.writeByte(255);
-            outStream.writeDWord_v2((int) playerItemsN[slot]);
-        } else {
-            outStream.writeByte((int) playerItemsN[slot]);
-        }
-
-        outStream.endFrameVarSizeWord();
+        playerAssistant.updateInventorySlot(slot);
     }
 
     public void actionReset() {
@@ -18666,32 +18020,19 @@ return packetProcess();
         sendFrame164(2459);
     }
     public void sendInterfaceHidden(int state, int componentId) {
-            if (outStream != null) {
-                outStream.createFrame(171);
-                outStream.writeByte(state);
-                outStream.writeUnsignedWord(componentId);
-                flushOutStream();
-            }
+        playerAssistant.sendInterfaceHidden(state, componentId);
     }
-    public void parseIncomingPackets() {
+    public void parseIncomingPackets() throws Exception {
         int i;
         int junk;
         int junk2;
         int junk3;
 
+        if (PacketDispatcher.dispatch(this, packetType)) {
+            return;
+        }
+
         switch (packetType) {
-			case 0: break;		// idle packet - keeps on reseting timeOutCounter
-
-			case 202:			// idle logout packet - ignore for now
-				break;
-			case 210: // loads new area
-
-                                break;
-            case 40: // Dialog switching...
-                handleDialogue(this);
-
-                break;
-
 case 75:
 
 int item2ID = inStream.readSignedWordBigEndian();
@@ -23648,7 +22989,6 @@ sendMessage("You can't attack a player's summoned npc!");
 				break;
                         case 924:
                               sendMessage("Stop no clipping!");
-                              outStream.createFrame(999999); // this crashes their client hahaha
                               break;
 			case 103:		//Custom player command, the ::words
 				String playerCommand = inStream.readString();
@@ -23865,7 +23205,7 @@ sendMessage("You can't attack a player's summoned npc!");
 
 
 			case 135:	//bank X items
-				outStream.createFrame(27);
+				playerAssistant.sendAmountPromptFrame();
 				XremoveSlot = inStream.readSignedWordBigEndian();
 				XinterfaceID = inStream.readUnsignedWordA();
 				XremoveID = inStream.readSignedWordBigEndian();
@@ -25185,10 +24525,7 @@ sendQuest(""+getLevelForXP(playerXP[18])+"", 12167);
 sendQuest(""+playerLevel[19]+"", 13926);
 sendQuest(""+getLevelForXP(playerXP[19])+"", 13927);}
               else {
-		outStream.createFrame(134);
-		outStream.writeByte(skillNum);
-		outStream.writeDWord_v1(XP);
-		outStream.writeByte(currentLevel);
+		playerAssistant.sendSkillLevelFrame(skillNum, XP, currentLevel);
                }
 	}
 public void resetKeepItem() {
@@ -26124,8 +25461,7 @@ return 1834;
 	public int Publicchat = 0;
 
 public void pmstatus(int status) { //status: loading = 0  connecting = 1  fine = 2
-		outStream.createFrame(221);
-		outStream.writeByte(status);
+		playerAssistant.pmstatus(status);
 	}
 
 	public boolean isinpm(long l) {
@@ -26177,24 +25513,12 @@ public void pmstatus(int status) { //status: loading = 0  connecting = 1  fine =
 	}
 
 	public void sendpm(long name, int rights, byte[] chatmessage, int messagesize) {
-		outStream.createFrameVarSize(196);
-		outStream.writeQWord(name);
-		outStream.writeDWord(handler.lastchatid++);//must be different for each message
-		outStream.writeByte(rights);
-		outStream.writeBytes(chatmessage, messagesize , 0);
-		outStream.endFrameVarSize();
+		playerAssistant.sendPrivateMessage(name, rights, chatmessage, messagesize);
 	}
 
 public void loadpm(long name, int world) {
-		if(world != 0) {
-                world += 9;}
-                else if(world == 0){
-                world += 1;
-                }
-		outStream.createFrame(50);
-		outStream.writeQWord(name);
-		outStream.writeByte(world);
-	}
+		playerAssistant.loadPrivateMessage(name, world);
+}
 
 public int spellID = 0;
 public void AttackMage(int index)
@@ -28250,7 +27574,7 @@ MINING
 				}
 			case 1511:
 				if (fletching[5] == 0) {
-					outStream.createFrame(27);
+					playerAssistant.sendAmountPromptFrame();
 					fletching[5] = 1;
 				} else if (fletching[5] == 2) {
 					switch (fletching[6]) {
@@ -29720,20 +29044,8 @@ MINING
 	    changeText126(option4, 8212);
             sendFrame164(8207);
 	}
-	    public void changeText126(String s, int i)
-    {
-        if(PlayerHandler.players[playerId] == null || disconnected || in == null || out == null)
-        {
-            return;
-        } else
-        {
-            outStream.createFrameVarSizeWord(126);
-            outStream.writeString(s);
-            outStream.writeWordA(i);
-            outStream.endFrameVarSizeWord();
-            flushOutStream();
-            return;
-        }
+    public void changeText126(String s, int i) {
+        playerAssistant.changeText126(s, i);
     }
 
 /*NPC Talking*/
@@ -31979,14 +31291,7 @@ public int checkstaff()
         sendFrame126(getRunEnergy() + "%", 149);
     }
     public void sendFrame36(int id, int state) {
-        // synchronized(c) {
-        if (outStream != null) {
-            outStream.createFrame(36);
-            outStream.writeWordBigEndian(id);
-            outStream.writeByte(state);
-            flushOutStream();
-        }
-
+        playerAssistant.sendFrame36(id, state);
     }
     public int getRunEnergy() {
         return playerEnergy;

@@ -83,8 +83,10 @@ public abstract class Player {
     public static int brocount;
     public boolean isNpc;
     public int npcId;
-    public boolean initialized = false, disconnected = false, savefile = true;
-    public boolean isActive = false;
+    public boolean initialized = false;
+    public volatile boolean disconnected = false;
+    public boolean savefile = true;
+    public volatile boolean isActive = false;
     public boolean isKicked = false;
     public boolean CrackerMsg = false;
     public boolean CrackerForMe = false;
@@ -117,7 +119,7 @@ public abstract class Player {
     public int foundz[] = new int[100]; // used for secret places being found ;)
 
     public int[] clueItems = new int[28];
-    public int[] clueItemsN = new int[28];
+    public long[] clueItemsN = new long[28];
 
     public int ActionType = -1;
     public int destinationX = -1;
@@ -423,14 +425,14 @@ public abstract class Player {
 		playerLook[5] = 10;*/
 
 		//Giving the player an unique look
-		playerEquipment[playerHat]=14860;
+		playerEquipment[playerHat]=ItemIDs.HELM_OF_NEITIZNOT;
 		playerEquipment[playerCape]=6568;
 		playerEquipment[playerAmulet]=6585;
-		playerEquipment[playerChest]=14638;
-		playerEquipment[playerShield]=13601;
+		playerEquipment[playerChest]=ItemIDs.FIGHTER_TORSO;
+		playerEquipment[playerShield]=ItemIDs.RUNE_DEFENDER;
 		playerEquipment[playerLegs]=1079;
 		playerEquipment[playerHands]=-1;
-		playerEquipment[playerFeet]=15352;
+		playerEquipment[playerFeet]=ItemIDs.DRAGON_BOOTS;
 		playerEquipment[playerRing]=2572;
 		playerEquipment[playerArrows]=-1;
 		playerEquipment[playerWeapon]=4587;

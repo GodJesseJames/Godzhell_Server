@@ -42,9 +42,7 @@ catch (IOException ioe)
 public void closeListener()
 {
 		try {
-			server.shutdownClientHandler = true;
-			if(server.clientListener != null) server.clientListener.close();
-			server.clientListener = null;
+			server.shutdownListener();
 		} 
 catch(java.lang.Exception __ex) 
 {

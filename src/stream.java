@@ -167,6 +167,35 @@ public class stream {
 		buffer[currentOffset++] = (byte) (i >> 8);
 	}
 
+	public void writeWidgetQuantity(long amount) {
+		if (amount < 0) {
+			throw new IllegalArgumentException("Item quantity must be nonnegative");
+		}
+		if (amount <= 254) {
+			writeByte((int) amount);
+		} else {
+			writeByte(0xff);
+			if (amount <= 0xfffffffeL) {
+				writeDWord_v2((int) amount);
+			} else {
+				writeDWord_v2(-1);
+				writeQWord(amount);
+			}
+		}
+	}
+
+	public void writeGroundItemQuantity(long amount) {
+		if (amount < 0) {
+			throw new IllegalArgumentException("Item quantity must be nonnegative");
+		}
+		if (amount <= 65534) {
+			writeWord((int) amount);
+		} else {
+			writeWord(0xffff);
+			writeQWord(amount);
+		}
+	}
+
 	public void readBytes_reverse(byte abyte0[], int i, int j) {
 		for(int k = (j + i) - 1; k >= j; k--) {
 			abyte0[k] = buffer[currentOffset++];

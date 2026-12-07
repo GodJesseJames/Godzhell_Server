@@ -47,7 +47,7 @@ class ShopHandler internal constructor() {
     }
     private fun processShops(
         items: Array<IntArray>,
-        amounts: Array<IntArray>,
+        amounts: Array<LongArray>,
         delays: Array<IntArray>,
         restock: Array<LongArray>,
         standard: IntArray
@@ -195,7 +195,7 @@ class ShopHandler internal constructor() {
                         else -> throw RuntimeException("Item must have 'id' or 'name' in shop $shopId")
                     }
 
-                    val amount = obj.getInt("amount")
+                    val amount = obj.getLong("amount")
 
                     ShopItems[shopId][i] = itemId + 1
                     ShopItemsN[shopId][i] = amount
@@ -270,7 +270,7 @@ class ShopHandler internal constructor() {
         var ShopItems = Array(MaxShops) { IntArray(MaxShopItems) }
 
         @JvmField
-        var ShopItemsN = Array(MaxShops) { IntArray(MaxShopItems) }
+        var ShopItemsN = Array(MaxShops) { LongArray(MaxShopItems) }
 
         @JvmField
         var IronmanShopItems = Array(MaxShops) { IntArray(MaxShopItems) }
@@ -278,16 +278,16 @@ class ShopHandler internal constructor() {
         @JvmField
         var IronmanShopItemsDelay = Array(MaxShops) { IntArray(MaxShopItems) }
 
-        var IronmanShopItemsSN = Array(MaxShops) { IntArray(MaxShopItems) }
+        var IronmanShopItemsSN = Array(MaxShops) { LongArray(MaxShopItems) }
 
         var ironmanShopItemsRestock = Array(MaxShops) { LongArray(MaxShopItems) }
 
         @JvmField
-        var IronmanShopItemsN = Array(MaxShops) { IntArray(MaxShopItems) }
+        var IronmanShopItemsN = Array(MaxShops) { LongArray(MaxShopItems) }
 
         @JvmField
         var ShopItemsDelay = Array(MaxShops) { IntArray(MaxShopItems) }
-        var ShopItemsSN = Array(MaxShops) { IntArray(MaxShopItems) }
+        var ShopItemsSN = Array(MaxShops) { LongArray(MaxShopItems) }
 
         @JvmField
         var ShopItemsStandard = IntArray(MaxShops)
