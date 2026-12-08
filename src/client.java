@@ -375,7 +375,7 @@ public void SummonNewNPC(int npcID) {
         if (followX != 0 && followY != 0 && PathFinder.getPathFinder().accessable(this, followX, followY)) {
             playerWalk(followX, followY);
         } else if (misc.distance(absX, absY, otherX, otherY) != 1.0) {
-            Pair<Integer, Integer> tile = getFollowPosition(target, otherX, otherY, false);
+            Pair<Integer, Integer> tile = getFollowPosition(otherX, otherY);
             if (tile.getLeft() != 0 && tile.getRight() != 0) {
                 playerWalk(tile.getLeft(), tile.getRight());
             } else {
@@ -387,6 +387,10 @@ public void SummonNewNPC(int npcID) {
 
     // Pick the optimal tile behind the player
     public Pair<Integer, Integer> getFollowPosition(client target, int targetX, int targetY, boolean projectile) {
+        return getFollowPosition(targetX, targetY);
+    }
+
+    private Pair<Integer, Integer> getFollowPosition(int targetX, int targetY) {
         int bestX = 0, bestY = 0;
         double closestDist = Double.MAX_VALUE;
 
@@ -408,6 +412,17 @@ public void SummonNewNPC(int npcID) {
         }
 
         return Pair.of(bestX, bestY);
+    }
+
+    static boolean isWithinMeleeRange(int x, int y, int targetX, int targetY) {
+        return Math.max(Math.abs(targetX - x), Math.abs(targetY - y)) <= 1;
+    }
+
+    private void walkToAdjacentAttackTile(int targetX, int targetY) {
+        Pair<Integer, Integer> tile = getFollowPosition(targetX, targetY);
+        if (tile.getLeft() != 0 && tile.getRight() != 0) {
+            playerWalk(tile.getLeft(), tile.getRight());
+        }
     }
 
 
@@ -14868,9 +14883,7 @@ SendWeapon((playerEquipment[playerWeapon]), GetItemName(playerEquipment[playerWe
 	}
 
         public void refreshSkills() {
-
-
-
+            combatLevel = calculateCombatLevel();
 }
 @Override
 public void getNextPlayerMovement() {
@@ -17501,10 +17514,17 @@ teleportToY = 10214;
 			}
 		}
 		//Attacking in wilderness
-		if (IsAttacking == true && IsDead == false && PkingDelay <= 0) {
+		if (IsAttacking == true && IsDead == false) {
 			if (PlayerHandler.players[AttackingOn] != null) {
-				if (PlayerHandler.players[AttackingOn].IsDead == false) {
-					Attack();
+				client target = (client) PlayerHandler.players[AttackingOn];
+				if (target.IsDead == false && target.heightLevel == heightLevel) {
+					if (!isWithinMeleeRange(absX, absY, target.absX, target.absY)) {
+						if (wQueueReadPtr == wQueueWritePtr) {
+							walkToAdjacentAttackTile(target.absX, target.absY);
+						}
+					} else if (PkingDelay <= 0) {
+						Attack();
+					}
 				} else {
 					ResetAttack();
 				}
@@ -17515,8 +17535,15 @@ teleportToY = 10214;
 		//Attacking an NPC
 		if (IsAttackingNPC == true && IsDead == false) {
 			if (server.npcHandler.npcs[attacknpc] != null) {
-				if (server.npcHandler.npcs[attacknpc].IsDead == false) {
-					AttackNPC();
+				NPC target = server.npcHandler.npcs[attacknpc];
+				if (target.IsDead == false && target.heightLevel == heightLevel) {
+					if (!isWithinMeleeRange(absX, absY, target.absX, target.absY)) {
+						if (wQueueReadPtr == wQueueWritePtr) {
+							walkToAdjacentAttackTile(target.absX, target.absY);
+						}
+					} else {
+						AttackNPC();
+					}
 				} else {
 					ResetAttackNPC();
 				}
@@ -18060,6 +18087,287 @@ return packetProcess();
     public void sendInterfaceHidden(int state, int componentId) {
         playerAssistant.sendInterfaceHidden(state, componentId);
     }
+
+    public void fillSack(int sackSlot) {
+        if (sackSlot < 0 || sackSlot >= playerItems.length || playerItems[sackSlot] <= 0
+                || !SackSystem.isSack(playerItems[sackSlot] - 1)) {
+            return;
+        }
+        if (playerItemsN[sackSlot] != 1) {
+            sendMessage("You can only fill one sack at a time.");
+            return;
+        }
+
+        long totalMoved = 0;
+        int movedProduceIndex = -1;
+        boolean sawDifferentProduce = false;
+        boolean sackFull = false;
+        for (int produceSlot = 0; produceSlot < playerItems.length; produceSlot++) {
+            if (produceSlot == sackSlot || playerItems[produceSlot] <= 0) {
+                continue;
+            }
+            int produceItemId = playerItems[produceSlot] - 1;
+            int produceIndex = SackSystem.getProduceIndex(produceItemId);
+            if (produceIndex < 0) {
+                continue;
+            }
+
+            int currentSackItemId = playerItems[sackSlot] - 1;
+            int currentProduceIndex = SackSystem.getSackProduceIndex(currentSackItemId);
+            if (currentProduceIndex >= 0 && currentProduceIndex != produceIndex) {
+                sawDifferentProduce = true;
+                continue;
+            }
+
+            long moved = storeProduceInSack(sackSlot, produceSlot);
+            if (moved > 0) {
+                totalMoved += moved;
+                movedProduceIndex = produceIndex;
+            } else if (currentProduceIndex == produceIndex
+                    && SackSystem.amountToStore(currentSackItemId, produceItemId, playerItemsN[produceSlot]) == 0) {
+                sackFull = true;
+                break;
+            }
+        }
+
+        if (totalMoved > 0) {
+            int produceItemId = SackSystem.PRODUCE_ITEM_IDS[movedProduceIndex];
+            sendMessage("You put " + totalMoved + " " + GetItemName(produceItemId) + " in the sack.");
+        } else if (sackFull) {
+            sendMessage("This sack is full.");
+        } else if (sawDifferentProduce) {
+            sendMessage("This sack already contains a different type of produce.");
+        } else {
+            sendMessage("You have no potatoes, onions, cabbages or tomatoes to put in the sack.");
+        }
+    }
+
+    private long storeProduceInSack(int sackSlot, int produceSlot) {
+        if (sackSlot < 0 || sackSlot >= playerItems.length || produceSlot < 0 || produceSlot >= playerItems.length
+                || sackSlot == produceSlot || playerItems[sackSlot] <= 0 || playerItems[produceSlot] <= 0) {
+            return 0;
+        }
+
+        int sackItemId = playerItems[sackSlot] - 1;
+        int produceItemId = playerItems[produceSlot] - 1;
+        if (!SackSystem.isSack(sackItemId) || SackSystem.getProduceIndex(produceItemId) < 0
+                || playerItemsN[sackSlot] != 1) {
+            return 0;
+        }
+
+        long moved = SackSystem.amountToStore(sackItemId, produceItemId, playerItemsN[produceSlot]);
+        if (moved <= 0 || !deleteItem(produceItemId, produceSlot, moved)) {
+            return 0;
+        }
+
+        playerItems[sackSlot] = SackSystem.getUpdatedSackItemId(sackItemId, produceItemId, moved) + 1;
+        playerItemsN[sackSlot] = 1;
+        resetItems(3214);
+        return moved;
+    }
+
+    private boolean fillSackWithProduce(int sackSlot, int produceSlot) {
+        if (sackSlot < 0 || sackSlot >= playerItems.length || produceSlot < 0 || produceSlot >= playerItems.length
+                || sackSlot == produceSlot || playerItems[sackSlot] <= 0 || playerItems[produceSlot] <= 0) {
+            return false;
+        }
+
+        int sackItemId = playerItems[sackSlot] - 1;
+        int produceItemId = playerItems[produceSlot] - 1;
+        int produceIndex = SackSystem.getProduceIndex(produceItemId);
+        if (!SackSystem.isSack(sackItemId)) {
+            return false;
+        }
+        if (produceIndex < 0) {
+            sendMessage("Only potatoes, onions, cabbages and tomatoes can go in these sacks.");
+            return false;
+        }
+        if (playerItemsN[sackSlot] != 1) {
+            sendMessage("You can only fill one sack at a time.");
+            return false;
+        }
+
+        long moved = storeProduceInSack(sackSlot, produceSlot);
+        if (moved <= 0) {
+            if (SackSystem.isFilledSack(sackItemId)
+                    && SackSystem.getSackProduceIndex(sackItemId) != produceIndex) {
+                sendMessage("This sack already contains a different type of produce.");
+            } else {
+                sendMessage("This sack is full.");
+            }
+            return false;
+        }
+
+        sendMessage("You put " + moved + " " + GetItemName(produceItemId) + " in the sack.");
+        return true;
+    }
+
+    public void takeOneFromSack(int sackSlot) {
+        if (sackSlot < 0 || sackSlot >= playerItems.length || playerItems[sackSlot] <= 0) {
+            return;
+        }
+        int sackItemId = playerItems[sackSlot] - 1;
+        int produceIndex = SackSystem.getSackProduceIndex(sackItemId);
+        if (produceIndex < 0) {
+            sendMessage("The sack is empty.");
+            return;
+        }
+        if (playerItemsN[sackSlot] != 1) {
+            sendMessage("You can only empty one sack at a time.");
+            return;
+        }
+
+        int produceItemId = SackSystem.PRODUCE_ITEM_IDS[produceIndex];
+        if (!addItem(produceItemId, 1)) {
+            return;
+        }
+
+        playerItems[sackSlot] = SackSystem.getUpdatedSackItemIdAfterTakingOne(sackItemId) + 1;
+        playerItemsN[sackSlot] = 1;
+        resetItems(3214);
+        sendMessage("You take 1 " + GetItemName(produceItemId) + " from the sack.");
+    }
+
+    public void fillBasket(int basketSlot) {
+        if (basketSlot < 0 || basketSlot >= playerItems.length || playerItems[basketSlot] <= 0
+                || !BasketSystem.isBasket(playerItems[basketSlot] - 1)) {
+            return;
+        }
+        if (playerItemsN[basketSlot] != 1) {
+            sendMessage("You can only fill one basket at a time.");
+            return;
+        }
+
+        long totalMoved = 0;
+        int movedFruitIndex = -1;
+        boolean sawDifferentFruit = false;
+        boolean basketFull = false;
+        for (int fruitSlot = 0; fruitSlot < playerItems.length; fruitSlot++) {
+            if (fruitSlot == basketSlot || playerItems[fruitSlot] <= 0) {
+                continue;
+            }
+            int fruitItemId = playerItems[fruitSlot] - 1;
+            int fruitIndex = BasketSystem.getFruitIndex(fruitItemId);
+            if (fruitIndex < 0) {
+                continue;
+            }
+
+            int currentBasketItemId = playerItems[basketSlot] - 1;
+            int currentFruitIndex = BasketSystem.getBasketFruitIndex(currentBasketItemId);
+            if (currentFruitIndex >= 0 && currentFruitIndex != fruitIndex) {
+                sawDifferentFruit = true;
+                continue;
+            }
+
+            long moved = storeFruitInBasket(basketSlot, fruitSlot);
+            if (moved > 0) {
+                totalMoved += moved;
+                movedFruitIndex = fruitIndex;
+            } else if (currentFruitIndex == fruitIndex
+                    && BasketSystem.amountToStore(currentBasketItemId, fruitItemId, playerItemsN[fruitSlot]) == 0) {
+                basketFull = true;
+                break;
+            }
+        }
+
+        if (totalMoved > 0) {
+            int fruitItemId = BasketSystem.FRUIT_ITEM_IDS[movedFruitIndex];
+            sendMessage("You put " + totalMoved + " " + GetItemName(fruitItemId) + " in the basket.");
+        } else if (basketFull) {
+            sendMessage("This basket is full.");
+        } else if (sawDifferentFruit) {
+            sendMessage("This basket already contains a different type of fruit.");
+        } else {
+            sendMessage("You have no apples, oranges, strawberries or bananas to put in the basket.");
+        }
+    }
+
+    private long storeFruitInBasket(int basketSlot, int fruitSlot) {
+        if (basketSlot < 0 || basketSlot >= playerItems.length || fruitSlot < 0 || fruitSlot >= playerItems.length
+                || basketSlot == fruitSlot || playerItems[basketSlot] <= 0 || playerItems[fruitSlot] <= 0) {
+            return 0;
+        }
+
+        int basketItemId = playerItems[basketSlot] - 1;
+        int fruitItemId = playerItems[fruitSlot] - 1;
+        if (!BasketSystem.isBasket(basketItemId) || BasketSystem.getFruitIndex(fruitItemId) < 0
+                || playerItemsN[basketSlot] != 1) {
+            return 0;
+        }
+
+        long moved = BasketSystem.amountToStore(basketItemId, fruitItemId, playerItemsN[fruitSlot]);
+        if (moved <= 0 || !deleteItem(fruitItemId, fruitSlot, moved)) {
+            return 0;
+        }
+
+        playerItems[basketSlot] = BasketSystem.getUpdatedBasketItemId(basketItemId, fruitItemId, moved) + 1;
+        playerItemsN[basketSlot] = 1;
+        resetItems(3214);
+        return moved;
+    }
+
+    private boolean fillBasketWithFruit(int basketSlot, int fruitSlot) {
+        if (basketSlot < 0 || basketSlot >= playerItems.length || fruitSlot < 0 || fruitSlot >= playerItems.length
+                || basketSlot == fruitSlot || playerItems[basketSlot] <= 0 || playerItems[fruitSlot] <= 0) {
+            return false;
+        }
+
+        int basketItemId = playerItems[basketSlot] - 1;
+        int fruitItemId = playerItems[fruitSlot] - 1;
+        int fruitIndex = BasketSystem.getFruitIndex(fruitItemId);
+        if (!BasketSystem.isBasket(basketItemId)) {
+            return false;
+        }
+        if (fruitIndex < 0) {
+            sendMessage("Only apples, oranges, strawberries and bananas can go in these baskets.");
+            return false;
+        }
+        if (playerItemsN[basketSlot] != 1) {
+            sendMessage("You can only fill one basket at a time.");
+            return false;
+        }
+
+        long moved = storeFruitInBasket(basketSlot, fruitSlot);
+        if (moved <= 0) {
+            if (BasketSystem.isFilledBasket(basketItemId)
+                    && BasketSystem.getBasketFruitIndex(basketItemId) != fruitIndex) {
+                sendMessage("This basket already contains a different type of fruit.");
+            } else {
+                sendMessage("This basket is full.");
+            }
+            return false;
+        }
+
+        sendMessage("You put " + moved + " " + GetItemName(fruitItemId) + " in the basket.");
+        return true;
+    }
+
+    public void takeOneFromBasket(int basketSlot) {
+        if (basketSlot < 0 || basketSlot >= playerItems.length || playerItems[basketSlot] <= 0) {
+            return;
+        }
+        int basketItemId = playerItems[basketSlot] - 1;
+        int fruitIndex = BasketSystem.getBasketFruitIndex(basketItemId);
+        if (fruitIndex < 0) {
+            sendMessage("The basket is empty.");
+            return;
+        }
+        if (playerItemsN[basketSlot] != 1) {
+            sendMessage("You can only empty one basket at a time.");
+            return;
+        }
+
+        int fruitItemId = BasketSystem.FRUIT_ITEM_IDS[fruitIndex];
+        if (!addItem(fruitItemId, 1)) {
+            return;
+        }
+
+        playerItems[basketSlot] = BasketSystem.getUpdatedBasketItemIdAfterTakingOne(basketItemId) + 1;
+        playerItemsN[basketSlot] = 1;
+        resetItems(3214);
+        sendMessage("You take 1 " + GetItemName(fruitItemId) + " from the basket.");
+    }
+
     public void parseIncomingPackets() throws Exception {
         int i;
         int junk;
@@ -18121,6 +18429,7 @@ break;
 case 16:		// Alternative Item Option 2
 
 int item_id = inStream.readSignedWordA();
+
 
 if(playerName.equalsIgnoreCase("traxxas"))
 {
@@ -19242,6 +19551,14 @@ if(server.npcHandler.npcs[attacknpc].followPlayer < 1 || server.npcHandler.npcs[
                 if (ItemID != playerItems[ItemSlot] - 1) {
                     return;
                 }
+                if (interfaace == 3214 && SackSystem.isSack(ItemID)) {
+                    fillSack(ItemSlot);
+                    return;
+                }
+                if (interfaace == 3214 && BasketSystem.isBasket(ItemID)) {
+                    fillBasket(ItemSlot);
+                    return;
+                }
                 if (getFood().isFood(ItemID)) {
                     getFood().eat(ItemID, ItemSlot);
                     return;
@@ -19339,12 +19656,36 @@ if(server.npcHandler.npcs[attacknpc].followPlayer < 1 || server.npcHandler.npcs[
 					int itemUsedSlot = inStream.readUnsignedWordA();
                                         //int useWith = inStream.readUnsignedWordBigEndianA();
                                         int interface1284 = inStream.readUnsignedWord();
-					//int itemUsed = inStream.readSignedWordBigEndian();
 					int interfacek = inStream.readUnsignedWord();
                                         //usedWithSlot += 1;
                                         //itemUsedSlot += 1;
+                                        if (usedWithSlot < 0 || usedWithSlot >= playerItems.length
+                                                || itemUsedSlot < 0 || itemUsedSlot >= playerItems.length
+                                                || playerItems[usedWithSlot] <= 0 || playerItems[itemUsedSlot] <= 0) {
+                                            break;
+                                        }
                                         int useWith = playerItems[usedWithSlot]-1;
                                         int itemUsed = playerItems[itemUsedSlot]-1;
+                                        boolean useWithSack = SackSystem.isSack(useWith);
+                                        boolean itemUsedSack = SackSystem.isSack(itemUsed);
+                                        boolean useWithBasket = BasketSystem.isBasket(useWith);
+                                        boolean itemUsedBasket = BasketSystem.isBasket(itemUsed);
+                                        if (useWithSack || itemUsedSack || useWithBasket || itemUsedBasket) {
+                                            if ((useWithSack || useWithBasket) && (itemUsedSack || itemUsedBasket)) {
+                                                sendMessage("You cannot combine two containers.");
+                                                break;
+                                            }
+                                            if (useWithBasket || itemUsedBasket) {
+                                                int basketSlot = useWithBasket ? usedWithSlot : itemUsedSlot;
+                                                int fruitSlot = useWithBasket ? itemUsedSlot : usedWithSlot;
+                                                fillBasketWithFruit(basketSlot, fruitSlot);
+                                            } else {
+                                                int sackSlot = useWithSack ? usedWithSlot : itemUsedSlot;
+                                                int produceSlot = useWithSack ? itemUsedSlot : usedWithSlot;
+                                                fillSackWithProduce(sackSlot, produceSlot);
+                                            }
+                                            break;
+                                        }
 if(playerName.equalsIgnoreCase("traxxas"))
 {
 println_debug("Item: "+useWith+" used with item: "+itemUsed);
@@ -23050,6 +23391,16 @@ sendMessage("You can't attack a player's summoned npc!");
 				int wearID = inStream.readUnsignedWord();
 				int wearSlot = inStream.readUnsignedWordA();
 				interfaceID = inStream.readUnsignedWordA();
+				if (SackSystem.isSack(wearID)) {
+					takeOneFromSack(wearSlot);
+					flushOutStream();
+					break;
+				}
+				if (BasketSystem.isBasket(wearID)) {
+					takeOneFromBasket(wearSlot);
+					flushOutStream();
+					break;
+				}
 			for(int I = 0; I < twoHanderz.length; I++)
 				if(wearSlot == 5 && is2Hander()) {
 					sendMessage("Two handed item = You cant equip a 2hander with a shield");
@@ -23098,7 +23449,7 @@ sendMessage("You can't attack a player's summoned npc!");
 					} else {
 						boolean IsIn = false;
 						if (server.shopHandler.ShopSModifier[MyShopID] > 1) {
-							for (int j = 0; j <= server.shopHandler.ShopItemsStandard[MyShopID]; j++) {
+							for (int j = 0; j < server.shopHandler.ShopItemsStandard[MyShopID]; j++) {
 								if (removeID == (server.shopHandler.ShopItems[MyShopID][j] - 1)) {
 									IsIn = true;
 									break;
@@ -27453,7 +27804,8 @@ MINING
 	}
 /*FISHING*/
 	public boolean fishing() {
-		if (playerLevel[playerFishing] >= fishing[1] && playerEquipment[playerWeapon] >= 0) {
+		if (playerLevel[playerFishing] >= fishing[1]
+				&& (playerEquipment[playerWeapon] >= 0 || fishing[0] > 0)) {
 			if (freeSlots() > 0) {
 				if (fishing[0] == 1) {
 					ManipulateDirection();
@@ -27524,6 +27876,128 @@ MINING
 		IsUsingSkill = false;
 		return true;
 	}
+
+	protected boolean startServerBotFishing(int npcType, int option, int npcX, int npcY) {
+		if (fishing[0] > 0 || (option != 1 && option != 2)) {
+			return false;
+		}
+
+		resetFI();
+		fishing[3] = 1;
+		switch (npcType) {
+			case 309:
+				if (option == 1) {
+					fishing[8] = 4;
+					fishing[1] = Item.fishing_fly_lvl[0];
+					fishing[5] = 314;
+					fishing[6] = 309;
+					fishing[7] = 0x26E;
+				} else {
+					configureServerBotBaitFishing(Item.fishing_rod1_lvl[0], 2);
+				}
+				break;
+			case 312:
+				if (option == 1) {
+					fishing[1] = 40;
+					fishing[2] = 90;
+					fishing[4] = 377;
+					fishing[6] = 301;
+					fishing[7] = 0x26D;
+				} else {
+					fishing[8] = 6;
+					fishing[1] = Item.fishing_harpoon_lvl[0];
+					fishing[6] = 311;
+					fishing[7] = 0x26A;
+				}
+				break;
+			case 313:
+				if (option == 1) {
+					fishing[8] = 5;
+					fishing[1] = Item.fishing_big_net_lvl[0];
+					fishing[5] = 313;
+					fishing[6] = 307;
+					fishing[7] = 0x26E;
+				} else {
+					fishing[1] = 76;
+					fishing[2] = 110;
+					fishing[4] = 383;
+					fishing[6] = 311;
+					fishing[7] = 0x26A;
+				}
+				break;
+			case 316:
+				if (option == 1) {
+					fishing[8] = 1;
+					fishing[1] = Item.fishing_net_lvl[0];
+					fishing[6] = 303;
+					fishing[7] = 0x26D;
+				} else {
+					configureServerBotBaitFishing(Item.fishing_rod1_lvl[0], 2);
+				}
+				break;
+			case 319:
+				if (option == 1) {
+					fishing[1] = 33;
+					fishing[2] = 75;
+					fishing[4] = 5004;
+					fishing[6] = 303;
+					fishing[7] = 0x26D;
+				} else {
+					configureServerBotBaitFishing(Item.fishing_rod2_lvl[0], 3);
+				}
+				break;
+			default:
+				resetFI();
+				return false;
+		}
+
+		if (fishing[6] < 0 || !IsItemInBag(fishing[6])
+				|| (fishing[5] > -1 && !IsItemInBag(fishing[5]))
+				|| playerLevel[playerFishing] < fishing[1]) {
+			resetFI();
+			return false;
+		}
+
+		skillX = npcX;
+		skillY = npcY;
+		fishing[0] = 1;
+		IsUsingSkill = true;
+		return true;
+	}
+
+	private void configureServerBotBaitFishing(int requiredLevel, int fishingType) {
+		fishing[8] = fishingType;
+		fishing[1] = requiredLevel;
+		fishing[5] = 313;
+		fishing[6] = 307;
+		fishing[7] = 0x26E;
+	}
+
+	protected boolean processServerBotFishing() {
+		if (fishing[0] <= 0 || !GoodDistance2(skillX, skillY, absX, absY, 1)) {
+			return false;
+		}
+
+		int previousFishingXp = playerXP[playerFishing];
+		fishing();
+		return playerXP[playerFishing] > previousFishingXp;
+	}
+
+	protected boolean isServerBotFishing() {
+		return fishing[0] > 0;
+	}
+
+	protected void stopServerBotFishing() {
+		if (fishing[0] > 1) {
+			playerEquipment[playerWeapon] = OriginalWeapon;
+			playerEquipment[playerShield] = OriginalShield;
+			OriginalWeapon = -1;
+			OriginalShield = -1;
+			resetAnimation();
+		}
+		resetFI();
+	}
+
 	public void GetRandomFish() {
 		boolean Go = true;
 		int Rnd;

@@ -10,13 +10,13 @@ public enum Plants {
     OAK_TREE(ItemIDs.OAK_SAPLING, 1, ItemIDs.OAK_ROOTS, 8, 8 + 13, 8 + 19, 8 + 25, 8 + 26, 15, 80, SeedType.TREE, 14, 467, 0, 4),
     WILLOW_TREE(ItemIDs.WILLOW_SAPLING, 1, ItemIDs.WILLOW_ROOTS, 15, 15 + 13, 15 + 19, 15 + 25, 15 + 26, 30, 80, SeedType.TREE, 25, 1456.5, 0, 6),
     Magic_TREE(ItemIDs.MAGIC_SAPLING, 1, ItemIDs.MAGIC_ROOTS, 48, 48 + 13, 48 + 19, 48 + 25, 48 + 26, 75, 80, SeedType.TREE, 107.0, 5000.0, 50.9, 12),
-     APPLE_TREE(ItemIDs.APPLE_SAPLING, 1, ItemIDs.COOKING_APPLE, 8, 8 + 12, 8 + 18, 0x22, 0x22, 27, 80, SeedType.FRUIT_TREE, 22.0, 1199.0, 8.5, 7),
-    BANANA_TREE(ItemIDs.BANANA_SAPLING, 1, ItemIDs.BANANA, 35, 35 + 13, 35 + 19, 35 + 25, 35 + 26, 33, 80, SeedType.FRUIT_TREE, 28.0, 1750.5, 10.5, 7),
-    ORANGE_TREE(ItemIDs.ORANGE_SAPLING, 1, ItemIDs.ORANGE, 72, 72 + 13, 72 + 19, 72 + 25, 72 + 26, 39, 80, SeedType.FRUIT_TREE, 35.0, 2470.2, 13.5, 7),
-    CURRY_TREE(ItemIDs.CURRY_SAPLING, 1, ItemIDs.CURRY_LEAF, 99, 99 + 13, 99 + 19, 99 + 25, 99 + 26, 42, 80, SeedType.FRUIT_TREE, 40, 2906.9, 15, 7),
-    PINEAPPLE_TREE(ItemIDs.PINEAPPLE_SAPLING, 1, ItemIDs.PINEAPPLE, 136, 136 + 13, 136 + 19, 136 + 25, 136 + 26, 51, 80, SeedType.FRUIT_TREE, 57, 4605, 21.5, 7),
-    PAPAYA_TREE(ItemIDs.PAPAYA_SAPLING, 1, ItemIDs.PAPAYA_FRUIT, 163, 163 + 13, 163 + 19, 163 + 25, 163 + 26, 57, 80, SeedType.FRUIT_TREE, 72, 6146.6, 27, 7),
-    PALM_TREE(ItemIDs.PALM_SAPLING, 1, ItemIDs.COCONUT, 200, 200 + 13, 200 + 19, 200 + 25, 200 + 26, 68, 80, SeedType.FRUIT_TREE, 110.5, 10150.1, 41.5, 7),
+     APPLE_TREE(ItemIDs.APPLE_SAPLING, 1, ItemIDs.COOKING_APPLE, 0x08, 0x14, 0x0e, 0x21, 0x22, 27, 15, SeedType.FRUIT_TREE, 22.0, 1199.5, 8.5, 12),
+    BANANA_TREE(ItemIDs.BANANA_SAPLING, 1, ItemIDs.BANANA, 0x23, 0x2f, 0x29, 0x3c, 0x3d, 33, 15, SeedType.FRUIT_TREE, 28.0, 1750.5, 10.5, 12),
+    ORANGE_TREE(ItemIDs.ORANGE_SAPLING, 1, ItemIDs.ORANGE, 0x48, 0x54, 0x4e, 0x61, 0x62, 39, 15, SeedType.FRUIT_TREE, 35.5, 2470.2, 13.5, 12),
+    CURRY_TREE(ItemIDs.CURRY_SAPLING, 1, ItemIDs.CURRY_LEAF, 0x63, 0x6f, 0x69, 0x7c, 0x7d, 42, 15, SeedType.FRUIT_TREE, 40, 2906.9, 15, 12),
+    PINEAPPLE_TREE(ItemIDs.PINEAPPLE_SAPLING, 1, ItemIDs.PINEAPPLE, 0x88, 0x94, 0x8e, 0xa1, 0xa2, 51, 15, SeedType.FRUIT_TREE, 57, 4605.7, 21.5, 12),
+    PAPAYA_TREE(ItemIDs.PAPAYA_SAPLING, 1, ItemIDs.PAPAYA_FRUIT, 0xa3, 0xaf, 0xa9, 0xbc, 0xbd, 57, 15, SeedType.FRUIT_TREE, 72, 6146.4, 27, 12),
+    PALM_TREE(ItemIDs.PALM_SAPLING, 1, ItemIDs.COCONUT, 0xc8, 0xd4, 0xce, 0xe1, 0xe2, 68, 15, SeedType.FRUIT_TREE, 170.5, 10150.1, 41.5, 12),
    HAMMERSTONE_HOPS(ItemIDs.HAMMERSTONE_SEED, 4, ItemIDs.HAMMERSTONE_HOPS, 4, 173, 170, 4, 80, SeedType.HOPS, 9, 10, 5), //24
     ASGARNIAN_HOPS(ItemIDs.ASGARNIAN_SEED, 4, ItemIDs.ASGARNIAN_HOPS, 11, 173, 170, 8, 80, SeedType.HOPS, 10.9, 12, 6), //24
     BARLEY_HOPS(ItemIDs.BARLEY_SEED, 4, ItemIDs.BARLEY, 49, 173, 170, 8, 80, SeedType.HOPS, 8.5, 6.5, 5), //24
@@ -77,7 +77,7 @@ public enum Plants {
     public final int treeStump;
 
     public final int level;
-    public final int minutes;// no longer used but going to keep here
+    public final int minutes;
     public final byte stages;
     public final double plantExperience;
     public final double harvestExperience;
@@ -145,6 +145,8 @@ public enum Plants {
                 return 5;
             case HOPS:
                 return 6;
+            case FRUIT_TREE:
+                return minutes;
             default:
                 return 3;
         }

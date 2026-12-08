@@ -4,6 +4,9 @@ import java.util.List;
 
 public class Plant {
 
+    static final int FRUIT_TREE_CHECK_HEALTH_OPTION = 2;
+    static final int FRUIT_TREE_PICK_FRUIT_OPTION = 1;
+
     public int patch;
     public int plant;
     public long time = 0;
@@ -16,6 +19,7 @@ public class Plant {
 
     public byte harvested = 0;
     boolean harvesting = false;
+    public boolean healthChecked = false;
 
     public Plant(int patchId, int plantId) {
         patch = patchId;
@@ -27,7 +31,7 @@ public class Plant {
             return;
         }
 
-        if (getPatch().seedType == SeedType.HERB) {
+        if (!requiresWatering(getPatch().seedType)) {
             player.sendMessage("This patch doesn't need watering.");
             return;
         }
@@ -58,6 +62,16 @@ public class Plant {
 
     public void click(client player, int option) {
         Plants plant = Plants.values()[this.plant];
+        if (plant.type == SeedType.FRUIT_TREE) {
+            if (!FruitTreeHarvestRules.isMature(stage, plant.stages)) {
+                statusMessage(player, plant);
+            } else if (option == FRUIT_TREE_CHECK_HEALTH_OPTION) {
+                checkFruitTreeHealth(player, plant);
+            } else if (option == FRUIT_TREE_PICK_FRUIT_OPTION) {
+                harvestFruitTree(player, plant);
+            }
+            return;
+        }
         if (option == 1) {
             if (stage == plant.stages) {
                 harvest(player);
@@ -67,6 +81,66 @@ public class Plant {
         } else if ((option == 2)) {
             statusMessage(player, plant);
         }
+    }
+
+    private void checkFruitTreeHealth(client player, Plants plant) {
+        if (dead) {
+            player.sendMessage("Oh dear, your plants have died!");
+        } else if (isDiseased()) {
+            player.sendMessage("Your plants are diseased!");
+        } else if (healthChecked) {
+            player.sendMessage("You have already checked this tree's health.");
+        } else {
+            player.sendMessage("You examine the tree for signs of disease and find that it's in perfect health.");
+            player.addSkillXP((int) plant.checkHealthExperience, Skill.FARMING.id);
+            healthChecked = true;
+            doConfig(player);
+        }
+    }
+
+    private void harvestFruitTree(final client player, final Plants plant) {
+        if (dead) {
+            player.sendMessage("Oh dear, your plants have died!");
+            return;
+        }
+        if (isDiseased()) {
+            player.sendMessage("Your plants are diseased!");
+            return;
+        }
+        if (!FruitTreeHarvestRules.canPick(stage, plant.stages, harvested)) {
+            player.sendMessage("This tree has no fruit ready to pick.");
+            return;
+        }
+        if (player.freeInventorySlots() <= 0) {
+            player.sendMessage("Not enough space in your inventory.");
+            return;
+        }
+
+        player.startAnimation(832);
+        player.setTickable((container, player1) -> {
+            if (container.getTicks() == 2) {
+                if (player.freeInventorySlots() <= 0) {
+                    player.sendMessage("Not enough space in your inventory.");
+                    container.stop();
+                    return;
+                }
+                if (!FruitTreeHarvestRules.canPick(stage, plant.stages, harvested)) {
+                    player.sendMessage("This tree has no fruit ready to pick.");
+                    container.stop();
+                    return;
+                }
+
+                player.sendMessage("You harvest the crop, and pick a fruit.");
+                player.addItem(plant.harvest, 1);
+                player.addSkillXP((int) plant.harvestExperience, Skill.FARMING.id);
+                harvested = (byte) FruitTreeHarvestRules.nextHarvestedCount(harvested);
+                if (harvested >= FruitTreeHarvestRules.FRUIT_CAPACITY) {
+                    setTime();
+                }
+                doConfig(player);
+                container.stop();
+            }
+        });
     }
 
     private void statusMessage(client player, Plants plant) {
@@ -79,7 +153,7 @@ public class Plant {
         } else {
             int stagesLeft = plant.stages - stage;
             String s = "Your plants are healthy";
-            if(!isWatered() && getPatch().seedType != SeedType.HERB)
+            if (!isWatered() && requiresWatering(getPatch().seedType))
                 s += " but need some water to survive.";
             else {
                 s += " and are currently growing (about " + (stagesLeft * (plant.getMinutes() / plant.stages)) + " minutes remain).";
@@ -185,13 +259,25 @@ public class Plant {
     }
 
     public void process(client player) {
-        if (dead || stage >= Plants.values()[plant].stages) {
+        Plants plant = Plants.values()[this.plant];
+        if (dead) {
+            return;
+        }
+
+        if (plant.type == SeedType.FRUIT_TREE && stage >= plant.stages) {
+            if (FruitTreeHarvestRules.shouldRegrow(stage, plant.stages, harvested, time, System.currentTimeMillis())) {
+                harvested = 0;
+                setTime();
+                player.getFarming().doConfig();
+            }
+            return;
+        }
+        if (stage >= plant.stages) {
             return;
         }
 
         long elapsed = (System.currentTimeMillis() - time) / 60_000;
 
-        Plants plant = Plants.values()[this.plant];
         int grow = plant.getMinutes() / plant.stages;
         if (grow == 0)
             grow = 1;
@@ -202,7 +288,7 @@ public class Plant {
 //		}
         if (elapsed >= grow) {
             for (int i = 0; i < elapsed / grow; i++) {
-                if(isWatered()  || getPatch().seedType == SeedType.HERB) {
+                if (isWatered() || !requiresWatering(getPatch().seedType)) {
                     stage++;
                     player.getFarming().doConfig();
                     if (stage >= plant.stages) {
@@ -222,6 +308,12 @@ public class Plant {
 
     public int getConfig() {
         Plants plants = Plants.values()[plant];
+        if (plants.type == SeedType.FRUIT_TREE) {
+            if (healthChecked && harvested == 0) {
+                return plants.checkHealth;
+            }
+            return FruitTreeHarvestRules.visibleState(stage, plants.stages, plants.healthy, plants.dead, harvested);
+        }
         return (plants.healthy + stage + (isWatered() && stage == 0 ? 64 : 0));
     }
 
@@ -235,5 +327,9 @@ public class Plant {
 
     public boolean isWatered() {
         return watered == -1;
+    }
+
+    static boolean requiresWatering(SeedType type) {
+        return type != SeedType.HERB && type != SeedType.FRUIT_TREE;
     }
 }

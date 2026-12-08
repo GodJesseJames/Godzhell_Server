@@ -1101,11 +1101,11 @@ npcs[NPCID].faceplayer(playerID);
 	}
 	private void processNpcAggression(int index, NPC npc) {
 
-		// NPC already has a target
-		if (npc.StartKilling > 0) {
+		if (!shouldCheckNpcAggression(npc.npcType, npc.StartKilling)) {
 			return;
 		}
 
+		int npcCombat = GetNpcCombatLevel(npc.npcType);
 		for (Player p : PlayerHandler.players) {
 
 			if (p == null) {
@@ -1118,35 +1118,25 @@ npcs[NPCID].faceplayer(playerID);
 				continue;
 			}
 
+			int distance = player.distanceToPoint(npc.absX, npc.absY);
+			if (distance > 20 || player.heightLevel != npc.heightLevel
+					|| player.combatLevel >= (npcCombat * 2)) {
+				continue;
+			}
+
 			// Another NPC is already attacking this player
 			if (isPlayerAlreadyUnderAttack(player.playerId)) {
 				continue;
 			}
 
-			int distance = player.distanceToPoint(npc.absX, npc.absY);
-
-			// -----------------------------
-			// Combat level aggression check
-			// -----------------------------
-			int npcCombat = GetNpcCombatLevel(npc.npcType); // or npc.combatLevel
-
-			// If player is 2x the NPC combat level,
-			// NPC will not attack
-			if (player.combatLevel >= (npcCombat * 2)) {
-				continue;
-			}
-
-			if (distance <= 20
-					&& player.heightLevel == npc.heightLevel
-					&& isAggressiveNpc(npc.npcType)) {
-
-				npc.StartKilling = player.playerId;
-				npc.RandomWalk = false;
-				npc.IsUnderAttack = true;
-
-				break;
-			}
+			npc.StartKilling = player.playerId;
+			npc.RandomWalk = false;
+			npc.IsUnderAttack = true;
+			break;
 		}
+	}
+	static boolean shouldCheckNpcAggression(int npcType, int startKilling) {
+		return startKilling <= 0 && isAggressiveNpc(npcType);
 	}
 	private boolean isPlayerAlreadyUnderAttack(int playerId) {
 
@@ -1167,7 +1157,7 @@ npcs[NPCID].faceplayer(playerID);
 
 		return false;
 	}
-	private boolean isAggressiveNpc(int npcType) {
+	private static boolean isAggressiveNpc(int npcType) {
 
 		switch (npcType) {
 

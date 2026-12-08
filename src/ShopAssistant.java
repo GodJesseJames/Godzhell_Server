@@ -37,7 +37,8 @@ public class ShopAssistant {
         c.outStream.writeWord(TotalItems);
         int TotalCount = 0;
         for (int i = 0; i < server.shopHandler.ShopItems.length; i++) {
-            if (server.shopHandler.ShopItems[ShopID][i] > 0 || i <= server.shopHandler.ShopItemsStandard[ShopID]) {
+            if (server.shopHandler.ShopItems[ShopID][i] > 0
+                    || ShopStockRules.isStandardSlot(i, server.shopHandler.ShopItemsStandard[ShopID])) {
                 c.outStream.writeWidgetQuantity(server.shopHandler.ShopItemsN[ShopID][i]);
                 if (server.shopHandler.ShopItems[ShopID][i] > 20000 || server.shopHandler.ShopItems[ShopID][i] < 0) {
                     server.shopHandler.ShopItems[ShopID][i] = 20000;
@@ -55,7 +56,7 @@ public class ShopAssistant {
         if (amount > 0 && itemID == (c.playerItems[fromSlot] - 1)) {
             if (server.shopHandler.ShopSModifier[c.MyShopID] > 1) {
                 boolean IsIn = false;
-                for (int i = 0; i <= server.shopHandler.ShopItemsStandard[c.MyShopID]; i++) {
+                for (int i = 0; i < server.shopHandler.ShopItemsStandard[c.MyShopID]; i++) {
                     if (itemID == (server.shopHandler.ShopItems[c.MyShopID][i] - 1)) {
                         IsIn = true;
                         break;
@@ -128,7 +129,8 @@ public class ShopAssistant {
                         c.addItem(itemID, 1);
                         server.shopHandler.ShopItemsN[c.MyShopID][fromSlot] -= 1;
                         server.shopHandler.ShopItemsDelay[c.MyShopID][fromSlot] = 0;
-                        if ((fromSlot + 1) > server.shopHandler.ShopItemsStandard[c.MyShopID]) {
+                        if (!ShopStockRules.isStandardSlot(fromSlot,
+                                server.shopHandler.ShopItemsStandard[c.MyShopID])) {
                             server.shopHandler.ShopItems[c.MyShopID][fromSlot] = 0;
                         }
                     } else {

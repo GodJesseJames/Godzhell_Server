@@ -4,6 +4,12 @@ import java.io.*;
 
 public class Farming {
 
+    public static final int MAIN_TREE_CONFIG = 502;
+    public static final int FALADOR_AND_CATHERBY_CONFIG = 504;
+    public static final int ARDOUGNE_AND_PHASMATYS_CONFIG = 505;
+    public static final int FLOWER_PATCH_CONFIG = 508;
+    public static final int HERB_PATCH_CONFIG = 515;
+
     public static final int HARVEST_ANIMATION = 2275;
 
     /**
@@ -84,29 +90,6 @@ public class Farming {
     }
 
     public void doConfig() {
-        FarmingPatches[] patches = {
-                FarmingPatches.FALADOR_HERB,
-                FarmingPatches.FALADOR_FLOWER,
-                FarmingPatches.FALADOR_ALLOTMENT_SOUTH,
-                FarmingPatches.CATHERBY_HERB,
-                FarmingPatches.CATHERBY_FLOWER,
-                FarmingPatches.CATHERBY_ALLOTMENT_SOUTH,
-                FarmingPatches.ARDOUGNE_HERB,
-                FarmingPatches.PHAS_HERB,
-                FarmingPatches.CATHERBY_FRUIT_TREE,
-                FarmingPatches.BRIMHAVEN_FRUIT_TREE,
-                FarmingPatches.STRONGHOLD_FRUIT_TREE,
-                FarmingPatches.MAZE_FRUIT_TREE,
-                FarmingPatches.LLETYA_FRUIT_TREE,
-
-                FarmingPatches.LUMBRIDGE_TREE,
-                FarmingPatches.RIMMINGTON_BUSH,
-                FarmingPatches.ARDOUGNE_BUSH,
-                FarmingPatches.Champions_BUSH,
-                FarmingPatches.LUMBRIDGE_HOPS,
-                FarmingPatches.CAMELOT_HOPS,
-        };
-
         int x, y;
         if (player.absX == -1) {
             x = player.teleportToX;
@@ -116,155 +99,105 @@ public class Farming {
             y = player.getY();
         }
 
-        FarmingPatches closest = null;
-        int lowest = 0;
-        for (FarmingPatches patch : patches) {
-            int dist = (int) misc.distance(x, y, patch.bottomLeft.getX(), patch.bottomLeft.getY());
-            if (closest == null || dist < lowest) {
-                closest = patch;
-                lowest = dist;
-            }
+        FarmingPatches closest = closestPatch(x, y);
+        if (closest == null) {
+            return;
         }
+
+        player.sendConfig(FALADOR_AND_CATHERBY_CONFIG, allotmentConfigValue(
+                config(FarmingPatches.CATHERBY_ALLOTMENT_NORTH),
+                config(FarmingPatches.CATHERBY_ALLOTMENT_SOUTH),
+                config(FarmingPatches.FALADOR_ALLOTMENT_NORTH),
+                config(FarmingPatches.FALADOR_ALLOTMENT_SOUTH)));
+        player.sendConfig(ARDOUGNE_AND_PHASMATYS_CONFIG, phasmatysArdougneConfigValue(
+                config(FarmingPatches.PHAS_ALLOTMENT_WEST),
+                config(FarmingPatches.PHAS_ALLOTMENT_EAST),
+                config(FarmingPatches.ARDOUGNE_ALLOTMENT_NORTH),
+                config(FarmingPatches.ARDOUGNE_ALLOTMENT_SOUTH)));
+        player.sendConfig(HERB_PATCH_CONFIG, sharedPatchConfigValue(
+                config(FarmingPatches.CATHERBY_HERB), config(FarmingPatches.FALADOR_HERB),
+                config(FarmingPatches.ARDOUGNE_HERB), config(FarmingPatches.PHAS_HERB)));
+        player.sendConfig(FLOWER_PATCH_CONFIG, sharedPatchConfigValue(
+                config(FarmingPatches.CATHERBY_FLOWER), config(FarmingPatches.FALADOR_FLOWER),
+                config(FarmingPatches.ARDOUGNE_FLOWER), config(FarmingPatches.PHAS_FLOWER)));
+        player.sendConfig(MAIN_TREE_CONFIG, treeConfigValue(
+                config(FarmingPatches.VARROCK_TREE), config(FarmingPatches.LUMBRIDGE_TREE),
+                config(FarmingPatches.TAVERLY_TREE), config(FarmingPatches.FALADOR_TREE)));
 
         int config = 0;
-        int configv2 = 0;
 
         switch (closest) {
-            case FALADOR_HERB:
-            case FALADOR_FLOWER:
-            case FALADOR_ALLOTMENT_SOUTH:
-                // Herb config
-                config = config(FarmingPatches.FALADOR_HERB);
-                configv2 = 515;
-                player.sendConfig(configv2, config);
-
-                // Flower config
-                config = config(FarmingPatches.FALADOR_FLOWER);
-                configv2 = 508;
-                player.sendConfig(configv2, config);
-
-                // Allotment config
-                config = (config(FarmingPatches.FALADOR_HERB) << 16)
-                        | (config(FarmingPatches.FALADOR_FLOWER) << 24)
-                        | config(FarmingPatches.FALADOR_ALLOTMENT_NORTH)
-                        | (config(FarmingPatches.FALADOR_ALLOTMENT_SOUTH) << 8);
-                configv2 = 504;
-                player.sendConfig(configv2, config);
+            case ARDOUGNE_HERB:
+            case ARDOUGNE_FLOWER:
+            case ARDOUGNE_ALLOTMENT_NORTH:
+            case ARDOUGNE_ALLOTMENT_SOUTH:
+            case PHAS_HERB:
+            case PHAS_FLOWER:
+            case PHAS_ALLOTMENT_WEST:
+            case PHAS_ALLOTMENT_EAST:
                 break;
-            case CATHERBY_HERB:
-            case CATHERBY_FLOWER:
-            case CATHERBY_ALLOTMENT_SOUTH:
-                config = config(FarmingPatches.CATHERBY_HERB);
-                configv2 = 515;
-                player.sendConfig(configv2, config);
-
-                // Flower config
-                config = config(FarmingPatches.CATHERBY_FLOWER);
-                configv2 = 508;
-                player.sendConfig(configv2, config);
-
-                // Allotment config
-                config = (config(FarmingPatches.CATHERBY_HERB) << 16)
-                        | (config(FarmingPatches.CATHERBY_FLOWER) << 24)
-                        | config(FarmingPatches.CATHERBY_ALLOTMENT_NORTH)
-                        | (config(FarmingPatches.CATHERBY_ALLOTMENT_SOUTH) << 8);
-                configv2 = 504;
-                player.sendConfig(configv2, config);
+            case CATHERBY_FRUIT_TREE:
+            case BRIMHAVEN_FRUIT_TREE:
+            case STRONGHOLD_FRUIT_TREE:
+            case MAZE_FRUIT_TREE:
+            case LLETYA_FRUIT_TREE:
+                config = fruitTreeConfigValue(
+                        config(FarmingPatches.BRIMHAVEN_FRUIT_TREE),
+                        config(FarmingPatches.CATHERBY_FRUIT_TREE),
+                        config(FarmingPatches.STRONGHOLD_FRUIT_TREE),
+                        config(FarmingPatches.MAZE_FRUIT_TREE));
+                player.sendConfig(503, config);
                 break;
-//            case ARDOUGNE_HERB:
-//                config = (config(FarmingPatches.ARDOUGNE_HERB) << 24)
-//                        + (config(FarmingPatches.ARDOUGNE_FLOWER) << 16)
-//                        + (config(FarmingPatches.ARDOUGNE_ALLOTMENT_SOUTH) << 8)
-//                        + (config(FarmingPatches.ARDOUGNE_ALLOTMENT_NORTH));
-//                configv2 = 504;
-//                break;
-//            case PHAS_HERB:
-//                config = (config(FarmingPatches.PHAS_HERB) << 24)
-//                        + (config(FarmingPatches.PHAS_FLOWER) << 16)
-//                        + (config(FarmingPatches.PHAS_ALLOTMENT_EAST) << 8)
-//                        + (config(FarmingPatches.PHAS_ALLOTMENT_WEST));
-//                configv2 = 504;
-//                break;
-//            case CATHERBY_FRUIT_TREE:
-//                config = (config(FarmingPatches.CATHERBY_FRUIT_TREE));
-//                configv2 = 504;
-//                break;
-//            case BRIMHAVEN_FRUIT_TREE:
-//                config = (config(FarmingPatches.BRIMHAVEN_FRUIT_TREE));
-//                configv2 = 504;
-//                break;
-//            case STRONGHOLD_FRUIT_TREE:
-//                config = (config(FarmingPatches.STRONGHOLD_FRUIT_TREE));
-//                configv2 = 504;
-//                break;
-//            case MAZE_FRUIT_TREE:
-//                config = (config(FarmingPatches.MAZE_FRUIT_TREE));
-//                configv2 = 504;
-//                break;
-//            case LLETYA_FRUIT_TREE:
-//                config = (config(FarmingPatches.LLETYA_FRUIT_TREE));
-//                configv2 = 504;
-//                break;
-//            case VARROCK_TREE:
-//                config = (config(FarmingPatches.VARROCK_TREE));
-//                configv2 = 504;
-//                break;
-//            case FALADOR_TREE:
-//                config = (config(FarmingPatches.FALADOR_TREE));
-//                configv2 = 504;
-//                break;
-//            case TAVERLY_TREE:
-//                config = (config(FarmingPatches.TAVERLY_TREE));
-//                configv2 = 504;
-//                break;
-//            case STRONGHOLD_TREE:
-//                config = (config(FarmingPatches.STRONGHOLD_TREE));
-//                configv2 = 504;
-//                break;
-//            case RIMMINGTON_BUSH:
-//                config = (config(FarmingPatches.RIMMINGTON_BUSH));
-//                configv2 = 504;
-//                player.sendConfig(configv2, config);
-//                break;
-//            case Champions_BUSH:
-//                config = (config(FarmingPatches.Champions_BUSH));
-//                configv2 = 504;
-//                player.sendConfig(configv2, config);
-//                break;
-//            case ARDOUGNE_BUSH:
-//                config = (config(FarmingPatches.ARDOUGNE_BUSH));
-//                configv2 = 504;
-//                player.sendConfig(configv2, config);
-//                break;
-//
-//            case LUMBRIDGE_HOPS:
-//                config = (config(FarmingPatches.LUMBRIDGE_HOPS));
-//                configv2 = 504;
-//                player.sendConfig(configv2, config);
-//                break;
-//            case CAMELOT_HOPS:
-//                config = (config(FarmingPatches.CAMELOT_HOPS));
-//                configv2 = 504;
-//                player.sendConfig(configv2, config);
-//                break;
-//            case VARAMORE_HERB:
-//                /**
-//                 * //		504(<<0) = Fruit Tree
-//                 * //		504(<<24) = Herb
-//                 * //		504(<<16) = Flower
-//                 * //		504(<<8) = South Allotment
-//                 * //		504(<<0) = North Allotment
-//                 * //		511(<<24) = Compost Bin
-//                 */
-//                config = (config(FarmingPatches.VARAMORE_HERB) << 24)
-//                        + (config(FarmingPatches.VARAMORE_FLOWER) << 16)
-//                        + (config(FarmingPatches.VARAMORE_ALLOTMENT_SOUTH) << 8)
-//                        + (config(FarmingPatches.VARAMORE_ALLOTMENT_NORTH));
-//                configv2 = 504;
-//                player.sendConfig(configv2, config);
-//                break;
+            case VARROCK_TREE:
+            case FALADOR_TREE:
+            case TAVERLY_TREE:
+            case LUMBRIDGE_TREE:
+                break;
+            case LUMBRIDGE_HOPS:
+            case CAMELOT_HOPS:
+            case RIMMINGTON_BUSH:
+            case ARDOUGNE_BUSH:
+            case ETCETRIA_BUSH:
+            case Champions_BUSH:
+                break;
         }
 
+    }
+
+    static int fruitTreeConfigValue(int brimhaven, int catherby, int stronghold, int village) {
+        return (brimhaven << 16) | (catherby << 24) | stronghold | (village << 8);
+    }
+
+    static int treeConfigValue(int varrock, int lumbridge, int taverly, int falador) {
+        return (varrock << 16) | (lumbridge << 24) | taverly | (falador << 8);
+    }
+
+    static int sharedPatchConfigValue(int catherbyState, int faladorState, int ardougneState, int phasmatysState) {
+        return (phasmatysState << 24) | (ardougneState << 16) | (catherbyState << 8) | faladorState;
+    }
+
+    static int allotmentConfigValue(int catherbyNorth, int catherbySouth, int faladorNorth, int faladorSouth) {
+        return (catherbySouth << 24) | (catherbyNorth << 16) | (faladorSouth << 8) | faladorNorth;
+    }
+
+    static int phasmatysArdougneConfigValue(int phasmatysNorthWest, int phasmatysSouthEast,
+                                           int ardougneNorth, int ardougneSouth) {
+        return (phasmatysSouthEast << 24) | (phasmatysNorthWest << 16) | (ardougneSouth << 8) | ardougneNorth;
+    }
+
+    static FarmingPatches closestPatch(int x, int y) {
+        FarmingPatches closest = null;
+        long closestDistance = Long.MAX_VALUE;
+        for (FarmingPatches patch : FarmingPatches.values()) {
+            long deltaX = (long) x - patch.bottomLeft.getX();
+            long deltaY = (long) y - patch.bottomLeft.getY();
+            long distance = deltaX * deltaX + deltaY * deltaY;
+            if (distance < closestDistance) {
+                closest = patch;
+                closestDistance = distance;
+            }
+        }
+        return closest;
     }
 
     public boolean fillWateringCans(int item, int objectId, int x, int y) {
@@ -532,6 +465,8 @@ public class Farming {
                     writer.newLine();
                     writer.write("harvested: "+plants[i].harvested);
                     writer.newLine();
+                    writer.write("healthChecked: "+plants[i].healthChecked);
+                    writer.newLine();
                     writer.write("magicCan: "+plants[i].magicCan);
                     writer.newLine();
                     writer.write("time: "+plants[i].time);
@@ -554,6 +489,7 @@ public class Farming {
             BufferedReader r = new BufferedReader(new FileReader(getFile()));
             int stage = -1, patch = -1, plant = -1, watered = -1, harvested = -1;
             boolean magicCan = false;
+            boolean healthChecked = false;
             long time = -1;
             while(true) {
                 String line = r.readLine();
@@ -572,6 +508,8 @@ public class Farming {
                     watered = Integer.valueOf(line.substring(line.indexOf(":")+2));
                 else if(line.startsWith("harvested"))
                     harvested = Integer.valueOf(line.substring(line.indexOf(":")+2));
+                else if(line.startsWith("healthChecked"))
+                    healthChecked = Boolean.valueOf(line.substring(line.indexOf(":")+2));
                 else if(line.startsWith("magicCan"))
                     magicCan = Boolean.valueOf(line.substring(line.indexOf(":")+2));
                 else if(line.startsWith("time"))
@@ -588,6 +526,8 @@ public class Farming {
                     plants[patch].harvested = (byte) harvested;
                     plants[patch].time = time;
                     plants[patch].magicCan = magicCan;
+                    plants[patch].healthChecked = healthChecked;
+                    healthChecked = false;
                     patch = -1;
                 }
             }

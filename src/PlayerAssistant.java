@@ -885,7 +885,7 @@ public class PlayerAssistant {
 
     public void sendConfig(int settingId, int value) {
         if (c.outStream != null) {
-            if (value < 128) {
+            if (usesSmallConfigPacket(value)) {
                 c.outStream.createFrame(36);
                 c.outStream.writeWordBigEndian(settingId);
                 c.outStream.writeByte(value);
@@ -896,6 +896,10 @@ public class PlayerAssistant {
             }
             c.flushOutStream();
         }
+    }
+
+    static boolean usesSmallConfigPacket(int value) {
+        return value >= 0 && value < 128;
     }
 
     public void sendLogoutFrame() {

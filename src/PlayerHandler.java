@@ -681,6 +681,13 @@ public class PlayerHandler {
         }
 
         int copyNearbyIndices(int height, int x, int y, int[] destination) {
+            return copyNearbyIndices(height, x, y, destination, destination.length);
+        }
+
+        int copyNearbyIndices(int height, int x, int y, int[] destination, int maxCount) {
+            if (maxCount <= 0) {
+                return 0;
+            }
             HashMap<Long, IndexBucket> buckets = bucketsByHeight.get(height);
             if (buckets == null) {
                 return 0;
@@ -698,6 +705,9 @@ public class PlayerHandler {
                         continue;
                     }
                     for (int i = 0; i < bucket.size; i++) {
+                        if (count >= maxCount || count >= destination.length) {
+                            return count;
+                        }
                         destination[count++] = bucket.indices[i];
                     }
                 }
@@ -1064,7 +1074,9 @@ public class PlayerHandler {
             Player listedPlayer = plr.playerList[i];
             // this update packet does not support teleporting of other players directly
             // instead we're going to remove this player here and readd it right away below
-            if (listedPlayer != null && !plr.didTeleport && !listedPlayer.didTeleport && plr.withinDistance(listedPlayer) && listedPlayer.isActive) {
+            if (listedPlayer != null && plr.playerListSize < Player.MAX_VISIBLE_PLAYERS
+                    && !plr.didTeleport && !listedPlayer.didTeleport
+                    && plr.withinDistance(listedPlayer) && listedPlayer.isActive) {
 
                 listedPlayer.updatePlayerMovement(str);
                 listedPlayer.appendPlayerUpdateBlock(plr.updateBlock);
@@ -1082,34 +1094,37 @@ public class PlayerHandler {
             plr.playerList[k] = null;
         }
         // iterate through active players to check whether there's new players to add
-        int nearbyPlayerCount = playerSpatialIndex.copyNearbyIndices(
-                plr.heightLevel, plr.absX, plr.absY, nearbyPlayerIdx);
-        for (int n = 0; n < nearbyPlayerCount; n++) {
-            int i = nearbyPlayerIdx[n];
+        if (plr.playerListSize < Player.MAX_VISIBLE_PLAYERS) {
+            int nearbyPlayerCount = playerSpatialIndex.copyNearbyIndices(
+                    plr.heightLevel, plr.absX, plr.absY, nearbyPlayerIdx,
+                    Player.MAX_VISIBLE_PLAYERS + 1);
+            for (int n = 0; n < nearbyPlayerCount; n++) {
+                int i = nearbyPlayerIdx[n];
 
-            if (plr.playerListSize >= Player.MAX_PLAYER_LIST) {
-                break;
+                if (plr.playerListSize >= Player.MAX_VISIBLE_PLAYERS) {
+                    break;
+                }
+
+                if (players[i] == null || !players[i].isActive || players[i] == plr) {
+                    continue;
+                }
+
+                int id = players[i].playerId;
+
+                // already in local list
+                if (!plr.didTeleport &&
+                        (plr.playerInListBitmap[id >> 3] & (1 << (id & 7))) != 0) {
+                    continue;
+                }
+
+                // out of viewing distance
+                if (!plr.withinDistance(players[i])) {
+                    continue;
+                }
+
+                // add new player
+                plr.addNewPlayer(players[i], str, plr.updateBlock);
             }
-
-            if (players[i] == null || !players[i].isActive || players[i] == plr) {
-                continue;
-            }
-
-            int id = players[i].playerId;
-
-            // already in local list
-            if (!plr.didTeleport &&
-                    (plr.playerInListBitmap[id >> 3] & (1 << (id & 7))) != 0) {
-                continue;
-            }
-
-            // out of viewing distance
-            if (!plr.withinDistance(players[i])) {
-                continue;
-            }
-
-            // add new player
-            plr.addNewPlayer(players[i], str, plr.updateBlock);
         }
 
         if (plr.updateBlock.currentOffset > 0) {

@@ -370,7 +370,6 @@ public abstract class Player {
 		for (int i = 0; i<playerItemsN.length; i++) { //Setting Item amounts
 			playerItemsN[i] = 0;
 		}
-
 		for (int i=0; i<playerLevel.length; i++) { //Setting Levels
 			if (i == 3) {
 				playerLevel[i] = 99;
@@ -604,6 +603,7 @@ public abstract class Player {
 
 	}
 	public static final int MAX_PLAYER_LIST = 254;
+	public static final int MAX_VISIBLE_PLAYERS = 60;
 
 	public void updateVisiblePlayers()
 	{
@@ -614,7 +614,7 @@ public abstract class Player {
 		for(int n = 0; n < activePlayerCount; n++)
 		{
 			// HARD LIMIT
-			if(addPlayerSize >= MAX_PLAYER_LIST)
+			if(addPlayerSize >= MAX_VISIBLE_PLAYERS)
 				break;
 
 			int i = handler.activePlayerIndexAt(n);
@@ -637,7 +637,7 @@ public abstract class Player {
 			addPlayerSize++;
 
 			// optional reciprocal visibility
-			if(other.addPlayerSize < MAX_PLAYER_LIST)
+			if(other.addPlayerSize < MAX_VISIBLE_PLAYERS)
 			{
 				other.addPlayerList.add(playerId);
 				other.addPlayerSize++;
@@ -928,33 +928,6 @@ public abstract class Player {
 
 		playerProps.writeQWord(misc.playerNameToInt64(playerName));
 
-		//Stat fix, combat decreases when your hp or any of these skills get lowerd, this fixes that problem.
-		/*int att = (int)((double)(getLevelForXP(playerXP[0])) * 0.325);
-		int def = (int)((double)(getLevelForXP(playerXP[1])) * 0.25);
-		int str = (int)((double)(getLevelForXP(playerXP[2])) * 0.325);
-		int hit = (int)((double)(getLevelForXP(playerXP[3])) * 0.25);
-		int mag = (int)((double)(getLevelForXP(playerXP[4])) * 0.4875);
-		int pra = (int)((double)(getLevelForXP(playerXP[5])) * 0.125);
-		int ran = (int)((double)(getLevelForXP(playerXP[6])) * 0.4875);*/
-
-		/*int mag = (int)((double)(getLevelForXP(playerXP[4])) * 1.5);
-		int ran = (int)((double)(getLevelForXP(playerXP[6])) * 1.5);
-		int attstr = (int)((double)(getLevelForXP(playerXP[0])) + (double)(getLevelForXP(playerXP[2])));
-
-		int combatLevel = 0;
-		if (ran > attstr) {
-			combatLevel = (int)(((double)(getLevelForXP(playerXP[1])) * 0.25) + ((double)(getLevelForXP(playerXP[3])) * 0.25) + ((double)(getLevelForXP(playerXP[5])) * 0.125) + ((double)(getLevelForXP(playerXP[6])) * 0.4875));
-		} else if (mag > attstr) {
-			combatLevel = (int)(((double)(getLevelForXP(playerXP[1])) * 0.25) + ((double)(getLevelForXP(playerXP[3])) * 0.25) + ((double)(getLevelForXP(playerXP[5])) * 0.125) + ((double)(getLevelForXP(playerXP[4])) * 0.4875));
-		} else {
-			combatLevel = (int)(((double)(getLevelForXP(playerXP[1])) * 0.25) + ((double)(getLevelForXP(playerXP[3])) * 0.25) + ((double)(getLevelForXP(playerXP[5])) * 0.125) + ((double)(getLevelForXP(playerXP[0])) * 0.325) + ((double)(getLevelForXP(playerXP[2])) * 0.325));
-		}
-		playerProps.writeByte(combatLevel);		// combat level
-		playerProps.writeWord(0);			// incase != 0, writes skill-%d
-
-		str.writeByteC(playerProps.currentOffset);		// size of player appearance block
-		str.writeBytes(playerProps.buffer, playerProps.currentOffset, 0);
- 	}*/
 
 
 

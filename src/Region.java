@@ -427,6 +427,9 @@ public class Region {
         return clips[height][x - regionAbsX][y - regionAbsY];
     }
     public static Region get(int regionId) {
+        if (regionArray == null) {
+            return null;
+        }
         for (Region r : regionArray) {
             if (r.id == regionId) {
                 return r;
@@ -434,6 +437,27 @@ public class Region {
         }
         return null;
     }
+
+    public static int[] getRandomWalkableTile(Random random, int height) {
+        if (random == null || regionArray == null || regionArray.length == 0) {
+            return null;
+        }
+        int plane = Math.max(0, Math.min(3, height));
+        for (int attempt = 0; attempt < 128; attempt++) {
+            Region region = regionArray[random.nextInt(regionArray.length)];
+            if (region == null) {
+                continue;
+            }
+            int x = (region.id >> 8) * 64 + random.nextInt(64);
+            int y = (region.id & 0xff) * 64 + random.nextInt(64);
+            if (x >= 0 && x <= 16383 && y >= 0 && y <= 16383
+                    && (region.getClip(x, y, plane) & 0x200000) == 0) {
+                return new int[] {x, y};
+            }
+        }
+        return null;
+    }
+
     public static Region getRegion(int x, int y) {
         int regionX = x >> 3;
         int regionY = y >> 3;

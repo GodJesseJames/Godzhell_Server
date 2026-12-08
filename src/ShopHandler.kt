@@ -62,7 +62,7 @@ class ShopHandler internal constructor() {
 
                     if (delays[i][j] >= MaxShowDelay) {
 
-                        if (j <= standard[i] && amounts[i][j] <= ShopItemsSN[i][j]) {
+                        if (ShopStockRules.isStandardSlot(j, standard[i]) && amounts[i][j] <= ShopItemsSN[i][j]) {
 
                             if (amounts[i][j] < ShopItemsSN[i][j] &&
                                 System.currentTimeMillis() - restock[i][j] > restockTimeItem(items[i][j])) {
@@ -75,7 +75,7 @@ class ShopHandler internal constructor() {
 
                         } else {
                             amounts[i][j]--
-                            if (amounts[i][j] <= 0) {
+                            if (ShopStockRules.shouldClearItemId(j, standard[i], amounts[i][j])) {
                                 items[i][j] = 0
                             }
                             delays[i][j] = 0

@@ -38,7 +38,11 @@ public class NPCCacheDefinition {
         npcDef.type = i;
         if(i < totalNpcs)
             npcDef.readValues(npcData);
-
+    switch(i){
+        case 944:
+            npcDef.combatLevel = 0;
+            break;
+    }
         return npcDef;
     }
 

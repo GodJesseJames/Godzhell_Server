@@ -124,12 +124,12 @@ boolean faceUp = false;
 		//}
 
 		// now writing the various update blocks itself - note that their order crucial
+		if (animUpdateRequired) appendAnimUpdate(str);
+		if (dirUpdateRequired) appendDirUpdate(str);
 		if(textUpdateRequired) {
 			str.writeString(textUpdate);
 		}
-		if (animUpdateRequired) appendAnimUpdate(str);
 		if (hitUpdateRequired) appendHitUpdate(str);
-		if (dirUpdateRequired) appendDirUpdate(str);
 	    if(turnUpdateRequired) appendSetFocusDestination(str);	
                 if (faceToUpdateRequired) appendFaceToUpdate(str);
 		if (faceUpdateRequired && faceUp) updateface(str);
