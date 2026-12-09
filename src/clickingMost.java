@@ -202,69 +202,63 @@ client c = (client) server.playerHandler.players[a];
 				}
 				break;
 		case 33206:
-			c.sendFrame126("@dre@Attack", 8716);
-					for(int i = 8720;i<8799;i++) {
-						c.sendFrame126("",i);
-					}
-					c.sendFrame126("1",8720);
-					c.sendFrame126("Bronze",8760);
-					c.sendFrame126("1",8721);
-					c.sendFrame126("Iron", 8761);
-					c.sendFrame126("5",8722);
-					c.sendFrame126("Steel",8762);
-					c.sendFrame126("10",8723);
-					c.sendFrame126("Black", 8763);
-					c.sendFrame126("20",8724);
-					c.sendFrame126("Mithril", 8764);
-					c.sendFrame126("30",8725);
-					c.sendFrame126("Adamant",8765);
-					c.sendFrame126("40",8726);
-					c.sendFrame126("Rune", 8766);
-					c.sendFrame126("60",8727);
-					c.sendFrame126("Dragon", 8767);
-					c.sendFrame126("70", 8728);
-					c.sendFrame126("Barrows", 8768);
-					c.sendFrame126("70",8729);
-					c.sendFrame126("Abyssal",8769);
-					c.sendFrame126("70",8730);
-					c.sendFrame126("Saradomin sword",8770);
-					c.sendFrame126("75",8731);
-					c.sendFrame126("Godswords",8771);
-					c.sendFrame126("99",8732);
-					c.sendFrame126("Skill Cape",8772);
-					c.sendFrame126("120",8733);
-					c.sendFrame126("Master Skill cape",8773);
-					c.sendFrame126("",8823);
-					c.sendFrame126("",8824);
-					c.sendFrame126("",8859);
-					c.sendFrame126("",8862);
-					c.sendFrame126("",8865);
-					c.sendFrame126("",15303);
-					c.sendFrame126("",15306);
-					c.sendFrame126("",15309);
-					c.sendFrame126("",8849);// members only skill
-					c.sendFrame126("",8827);//steel
-					c.sendFrame126("",8837);//mithril
-					c.sendFrame126("",8840);
-					c.sendFrame126("",8843);
-					c.sendFrame126("",8846); //the first choose thing
-					
-					c.sendFrame34(8847,1205,0,1);
-					c.sendFrame34(8847,1203,1,1);
-					c.sendFrame34(8847,1207,2,1);
-					c.sendFrame34(8847,1217,3,1);
-					c.sendFrame34(8847,1209,4,1);
-					c.sendFrame34(8847,1211,5,1);
-					c.sendFrame34(8847,1213,6,1);
-					c.sendFrame34(8847,1215,7,1);
-					c.sendFrame34(8847,4718,8,1);
-					c.sendFrame34(8847,4151,9,1);
-					c.sendFrame34(8847,15351,10,1);
-					c.sendFrame34(8847,15333,11,1);
-					c.sendFrame34(8847,14073,12,1);
-					c.showInterface(8714);
+			c.getSI().attackComplex(1);
+			c.getSI().selected = 0;
 			break;
+			case 54104:
+				c.getSI().farmingComplex(1);
+				c.getSI().selected = 20;
+				break;
+			case 34142: // tab 1
+				c.getSI().menuCompilation(1);
+				break;
 
+			case 34119: // tab 2
+				c.getSI().menuCompilation(2);
+				break;
+
+			case 34120: // tab 3
+				c.getSI().menuCompilation(3);
+				break;
+
+			case 34123: // tab 4
+				c.getSI().menuCompilation(4);
+				break;
+
+			case 34133: // tab 5
+				c.getSI().menuCompilation(5);
+				break;
+
+			case 34136: // tab 6
+				c.getSI().menuCompilation(6);
+				break;
+
+			case 34139: // tab 7
+				c.getSI().menuCompilation(7);
+				break;
+
+			case 34155: // tab 8
+				c.getSI().menuCompilation(8);
+				break;
+
+			case 34158: // tab 9
+				c.getSI().menuCompilation(9);
+				break;
+
+			case 34161: // tab 10
+				c.getSI().menuCompilation(10);
+				break;
+
+			case 59199: // tab 11
+				c.getSI().menuCompilation(11);
+				break;
+
+			case 59202: // tab 12
+				c.getSI().menuCompilation(12);
+				break;
+			case 59203: // tab 13
+				c.getSI().menuCompilation(13);
+				break;
 		case 58074:
 			c.getBankPin().close();
 			break;

@@ -36,6 +36,10 @@ public class client extends Player {
     public Farming getFarming() {
         return farming;
     }
+    private final SkillInterfaces skillInterfaces = new SkillInterfaces(this);
+    public SkillInterfaces getSI() {
+        return skillInterfaces;
+    }
 
     private final SaplingSystem saplingSystem = new SaplingSystem(this);
     public SaplingSystem getSaplingSystem() {
@@ -5921,16 +5925,16 @@ case 7: //Cooking
 	    }
             break;
          case 19: //Farming
-            //sendFrame164(4261);
-            //sendFrame126("Congratulations, you just advanced a farming level!", 6207);
-            //sendFrame126("Your farming level is now "+playerLevel[19]+" .", 6208);
+            sendFrame164(18839);
+            sendFrame126("Congratulations, you just advanced a farming level!", 18840);
+            sendFrame126("Your farming level is now "+playerLevel[19]+" .", 18841);
             sendMessage("Congratulations, you just advanced a farming level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[19] == 99) {
-	    addItem(ItemIDs.FARMING_CAPE, 1);
+            addItem(ItemIDs.FARMING_CAPE, 1);
             addItem(ItemIDs.FARMING_HOOD, 1);
+        }
             break;
-            }
          case 20: //Runecrafting
             //sendFrame164(4267);
             //sendFrame126("Congratulations, you just advanced a runecrafting level!", 4268);
@@ -18599,6 +18603,27 @@ println_debug("atObjectID: "+atObjectID+" atObjectY: "+atObjectY+" itemSlot: "+i
                     case 2783:
                         getSmithingInt().showSmithInterface(useItemID);
                         break;
+                    case ObjectIDs.SINK:
+                    case ObjectIDs.SINK_2:
+                    case ObjectIDs.SINK_3:
+                    case ObjectIDs.SINK_4:
+                    case ObjectIDs.SINK_5:
+                    case ObjectIDs.SINK_6:
+                    case ObjectIDs.SINK_7:
+                    case ObjectIDs.SINK_8:
+                    case ObjectIDs.SINK_9:
+                    case ObjectIDs.SINK_10:
+                    case ObjectIDs.SINK_11:
+                    case ObjectIDs.SINK_12:
+                    case ObjectIDs.SINK_13:
+                    case ObjectIDs.SINK_14:
+
+                    case ObjectIDs.WATER_BARREL:
+                    case ObjectIDs.WATER_BARREL_2:
+                    case ObjectIDs.WATER_BARREL_3:
+                    case ObjectIDs.WATER_BARREL_4:
+                            Fillables.fillTheItem(this, useItemID, atObjectID);
+                        break;
                 }
                                 if (useItemID == useItemID && atObjectID == 884)
                                 {
@@ -21010,7 +21035,7 @@ teleportToX = absX;
 teleportToY = absY;
 sendMessage("A magical force stops you from moving!");
 }
-
+                fillingWater = false;
 		IsAttackingNPC = false;
 		attacknpc = -1;
 
@@ -23491,12 +23516,21 @@ sendMessage("You can't attack a player's summoned npc!");
 					flushOutStream();
 					break;
 				}
-			for(int I = 0; I < twoHanderz.length; I++)
-				if(wearSlot == 5 && is2Hander()) {
+				boolean cannotEquipWithTwoHander = wearSlot == 5 && is2Hander();
+				if (cannotEquipWithTwoHander) {
 					sendMessage("Two handed item = You cant equip a 2hander with a shield");
-				} else if(playerEquipment[playerShield] != -1 && wearID == twoHanderz[I]) {
-				sendMessage("You cant equip a 2hander with a shield");
-				} else {
+				} else if (playerEquipment[playerShield] != -1) {
+					for (int I = 0; I < twoHanderz.length; I++) {
+						if (wearID == twoHanderz[I]) {
+							cannotEquipWithTwoHander = true;
+							break;
+						}
+					}
+					if (cannotEquipWithTwoHander) {
+						sendMessage("You cant equip a 2hander with a shield");
+					}
+				}
+				if (!cannotEquipWithTwoHander) {
 					wear(wearID, wearSlot);
 				}
 				flushOutStream();
@@ -25006,6 +25040,7 @@ sendQuest(""+getLevelForXP(playerXP[19])+"", 13927);}
               else {
 		playerAssistant.sendSkillLevelFrame(skillNum, XP, currentLevel);
                }
+		refreshSkill(skillNum);
 	}
 public void resetKeepItem() {
 keepItem = 0;
@@ -29963,8 +29998,8 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLRuneCrafting(int ItemID) {
 switch (ItemID)
         {
-		case ItemIDs.RUNECRAFTING_CAPE:
-		case ItemIDs.RUNECRAFTING_CAPET:
+		case ItemIDs.RUNECRAFT_CAPE:
+		case ItemIDs.RUNECRAFT_CAPET:
 		case ItemIDs.RUNECRAFTING_HOOD:
 		return 99;
 
@@ -30007,12 +30042,15 @@ switch (ItemID)
 		case ItemIDs.ATTACK_HOOD:
 		return 99;
 		
-		
+            case ItemIDs.ZAMORAKIAN_SPEAR:
+            case ItemIDs.SARADOMIN_SWORD:
+                return 70;
+
 		case ItemIDs.BANDOS_GODSWORD:
 		case ItemIDs.SARADOMIN_GODSWORD:
 		case ItemIDs.ZAMORAK_GODSWORD:
-		case 15337:
-		return 80;
+		case ItemIDs.ARMADYL_GODSWORD:
+		return 75;
 		
 
 		case 7158:
@@ -30113,7 +30151,7 @@ switch (ItemID)
 switch (ItemID)
         {
 		case ItemIDs.WOODCUTTING_CAPE:
-		case ItemIDs.WOODCUTTING_CAPET:
+		case ItemIDs.WOODCUT_CAPET:
 		case ItemIDs.WOODCUTTING_HOOD:
 		return 99;
 }

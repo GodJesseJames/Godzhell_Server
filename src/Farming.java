@@ -5,6 +5,7 @@ import java.io.*;
 public class Farming {
 
     public static final int MAIN_TREE_CONFIG = 502;
+    public static final int MAIN_HOPS_CONFIG = 506;
     public static final int FALADOR_AND_CATHERBY_CONFIG = 504;
     public static final int ARDOUGNE_AND_PHASMATYS_CONFIG = 505;
     public static final int FLOWER_PATCH_CONFIG = 508;
@@ -123,6 +124,8 @@ public class Farming {
         player.sendConfig(MAIN_TREE_CONFIG, treeConfigValue(
                 config(FarmingPatches.VARROCK_TREE), config(FarmingPatches.LUMBRIDGE_TREE),
                 config(FarmingPatches.TAVERLY_TREE), config(FarmingPatches.FALADOR_TREE)));
+        player.sendConfig(MAIN_HOPS_CONFIG, hopsConfigValue(
+                config(FarmingPatches.LUMBRIDGE_HOPS), config(FarmingPatches.CAMELOT_HOPS), 0, 0));
 
         int config = 0;
 
@@ -170,6 +173,10 @@ public class Farming {
 
     static int treeConfigValue(int varrock, int lumbridge, int taverly, int falador) {
         return (varrock << 16) | (lumbridge << 24) | taverly | (falador << 8);
+    }
+
+    static int hopsConfigValue(int lumbridge, int mcGrubor, int yanille, int entrana) {
+        return (lumbridge << 16) | (mcGrubor << 24) | yanille | (entrana << 8);
     }
 
     static int sharedPatchConfigValue(int catherbyState, int faladorState, int ardougneState, int phasmatysState) {

@@ -97,7 +97,7 @@ public class Plant {
             player.sendMessage("You have already checked this tree's health.");
         } else {
             player.sendMessage("You examine the tree for signs of disease and find that it's in perfect health.");
-            player.addSkillXP((int) plant.checkHealthExperience, Skill.FARMING.id);
+            player.addSkillXP((int) plant.checkHealthExperience*player.expRate, Skill.FARMING.id);
             healthChecked = true;
             doConfig(player);
         }
@@ -137,7 +137,7 @@ public class Plant {
 
                 player.sendMessage("You harvest the crop, and pick a fruit.");
                 player.addItem(plant.harvest, 1);
-                player.addSkillXP((int) plant.harvestExperience, Skill.FARMING.id);
+                player.addSkillXP((int) plant.harvestExperience*player.expRate, Skill.FARMING.id);
                 harvested = (byte) FruitTreeHarvestRules.nextHarvestedCount(harvested);
                 if (harvested >= FruitTreeHarvestRules.FRUIT_CAPACITY) {
                     setTime();
@@ -196,7 +196,7 @@ public class Plant {
                     if (name.endsWith("s"))
                         name = name.substring(0, name.length() - 1);
                     player.sendMessage("You harvest " + misc.anOrA(name) + " " + name + ".");
-                    player.addSkillXP((int) Plants.values()[plant].harvestExperience * (1 + (Farming.getFarmingPieces(player) * 0.12)), Skill.FARMING.id);
+                    player.addSkillXP((int) Plants.values()[plant].harvestExperience * (1 + (Farming.getFarmingPieces(player) * 0.12))*player.expRate, Skill.FARMING.id);
 
                     harvested++;
 

@@ -13,8 +13,9 @@ public abstract class Player {
 	public long lastTeleport;
 	public boolean teleporting;
 	public int attackTimer;
+    public boolean fillingWater;
 
-	public void println_debug(String str)
+    public void println_debug(String str)
 	{
 		System.out.println("[player-"+playerId+"]: "+str);
 	}
@@ -1385,4 +1386,31 @@ public abstract class Player {
 	public void stopMovement() {
 		resetWalkingQueue();
 	}
+
+	/**
+	 * Trimmed and untrimmed skillcapes.
+	 */
+	public int[][] skillcapes = { { 9747, 9748, 3033 }, // Attack
+			{ 9753, 9754, 3034 }, // Defence
+			{ 9750, 9751, 3035 }, // Strength
+			{ 9768, 9769, 3036 }, // Hitpoints
+			{ 9756, 9757, 3037 }, // Range
+			{ 9759, 9760, 3038 }, // Prayer
+			{ 9762, 9763, 3039 }, // Magic
+			{ 9801, 9802, 3040 }, // Cooking
+			{ 9807, 9808, 3041 }, // Woodcutting
+			{ 9783, 9784, 3042 }, // Fletching
+			{ 9798, 9799, 3043 }, // Fishing
+			{ 9804, 9805, 3044 }, // Firemaking
+			{ 9780, 9781, 3045 }, // Crafting
+			{ 9795, 9796, 3046 }, // Smithing
+			{ 9792, 9793, 3047 }, // Mining
+			{ 9774, 9775, 3048 }, // Herblore
+			{ 9771, 9772, 3049 }, // Agility
+			{ 9777, 9778, 3050 }, // Thieving
+			{ 9786, 9787, 3051 }, // Slayer
+			{ 9810, 9811, 3052 }, // Farming
+			{ 9765, 9766, 3053 } // Runecraft
+	};
+
 }
