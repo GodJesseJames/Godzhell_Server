@@ -11,6 +11,12 @@ client c = (client) server.playerHandler.players[a];
 	BlastFurnace.clickButton(c, c.actionButtonId);
 	c.getSmithing().getBar(c, c.actionButtonId);
 		switch(c.actionButtonId) {
+			case 73146:
+				c.depositInventory();
+				break;
+			case 73148:
+				c.depositEquipment();
+				break;
 			case 28165:
 				DesertTreasureQuestLog.showInformation(c);
 				break;

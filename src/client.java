@@ -5678,16 +5678,16 @@ sendFrame126("Your attack level is now "+playerLevel[0]+" .", 6249);
 sendMessage("Congratulations, you just advanced an attack level.");
 NpcDialogueSend = true;
 if (playerLevel[0] == 99) {
-addItem(14073, 1);
-addItem(14075, 1);
+addItem(ItemIDs.ATTACK_CAPE, 1);
+addItem(ItemIDs.ATTACK_HOOD, 1);
 sendMessage("Congratulations, you just recived the Attack skill cape and hood!");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[0] +" attack!");
 }
-if (playerLevel[0] == 120) {
-addItem(16074, 1);
-sendMessage("Congratulations, you just recived the Attack Master Cape!");
-PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[0] +" attack!");
-}
+//if (playerLevel[0] == 120) {
+//addItem(16074, 1);
+//sendMessage("Congratulations, you just recived the Attack Master Cape!");
+//PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[0] +" attack!");
+//}
 break;
 case 1: // Strength
 sendFrame164(6206);
@@ -5697,8 +5697,8 @@ sendFrame126("Your strength level is now "+playerLevel[2]+" .", 6208);
 sendMessage("Congratulations, you just advanced a strength level.");
 NpcDialogueSend = true;
 if (playerLevel[2] == 99) {
-addItem(14076, 1);
-addItem(14078, 1);
+addItem(ItemIDs.STRENGTH_CAPE, 1);
+addItem(ItemIDs.STRENGTH_HOOD, 1);
 sendMessage("Congratulations, you just recived the Strength skill cape and hood!");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[2] +" strength!");
 }
@@ -5711,8 +5711,8 @@ sendFrame126("Your defence level is now "+playerLevel[1]+" .", 6255);
 sendMessage("Congratulations, you just advanced a defence level.");
 NpcDialogueSend = true;
 if (playerLevel[1] == 99) {
-addItem(14079, 1);
-addItem(14081, 1);
+addItem(ItemIDs.DEFENCE_CAPE, 1);
+addItem(ItemIDs.DEFENCE_HOOD, 1);
 sendMessage("Congratulations, you just recived the Defence skill cape and hood!");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[2] +" defence!");
 }
@@ -5725,8 +5725,8 @@ sendFrame126("Your hitpoints level is now "+playerLevel[3]+" .", 6218);
 sendMessage("Congratulations, you just advanced a hitpoints level.");
 NpcDialogueSend = true;
 if (playerLevel[3] == 99) {
-addItem(14096, 1);
-addItem(14094, 1);
+addItem(ItemIDs.HITPOINTS_CAPE, 1);
+addItem(ItemIDs.HITPOINTS_HOOD, 1);
 sendMessage("Congratulations, you just recived the Hitpoints skill cape and hood!");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[3] +" hitpoints!");
 }
@@ -5739,8 +5739,8 @@ sendFrame126("Your ranged level is now "+playerLevel[4]+" .", 4445);
 sendMessage("Congratulations, you just advanced a ranging level.");
 NpcDialogueSend = true;
 if (playerLevel[4] == 99) {
-addItem(14082, 1);
-addItem(14084, 1);
+addItem(ItemIDs.RANGING_CAPE, 1);
+addItem(ItemIDs.RANGING_HOOD, 1);
 sendMessage("Congratulations, you just recived the Range skill cape and hood!");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[4] +" ranged!");
 }
@@ -5753,8 +5753,8 @@ sendFrame126("Your prayer level is now "+playerLevel[5]+" .", 6244);
 sendMessage("Congratulations, you just advanced a prayer level.");
 NpcDialogueSend = true;
 if (playerLevel[5] == 99) {
-addItem(14085, 1);
-addItem(14087, 1);
+addItem(ItemIDs.PRAYER_CAPE, 1);
+addItem(ItemIDs.PRAYER_HOOD, 1);
 sendMessage("Congratulations, you just recived the Prayer skill cape and hood!");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[5] +" prayer!");
 }
@@ -5767,9 +5767,9 @@ sendFrame126("Your magic level is now "+playerLevel[6]+" .", 6213);
 sendMessage("Congratulations, you just advanced a magic level.");
 NpcDialogueSend = true;
 if (playerLevel[6] == 99) {
-addItem(14088, 1);
-addItem(14090, 1);
-sendMessage("Congratulations, you just recived the Mage skill cape");
+addItem(ItemIDs.MAGIC_CAPE, 1);
+addItem(ItemIDs.MAGIC_HOOD, 1);
+sendMessage("Congratulations, you just recived the magic skill cape");
 PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[6] +" magic!");
 }
 break;
@@ -5780,8 +5780,8 @@ case 7: //Cooking
     		     sendMessage("Congratulations, you just advanced a cooking level.");
        //     NpcDialogueSend = true;
 	    if (playerLevel[7] == 99) {
-            addItem(14127, 1);
-            addItem(14129, 1);
+            addItem(ItemIDs.COOKING_CAPE, 1);
+            addItem(ItemIDs.COOKING_HOOD, 1);
             sendMessage("Congratulations, you just recived the cooking skill cape and hood!");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[7] +" cooking!");
             }
@@ -5793,8 +5793,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a woodcutting level.");
             //NpcDialogueSend = true;
            if (playerLevel[8] == 99) {
-           addItem(14133, 1);
-           addItem(14135, 1);
+           addItem(ItemIDs.WOODCUTTING_CAPE, 1);
+           addItem(ItemIDs.WOODCUTTING_HOOD, 1);
            sendMessage("Congratulations, you just recived the woodcutting skill cape and hood!");
            PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[8] +" woodcutting!");
            }
@@ -5806,8 +5806,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a fletching level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[9] == 99) {
-            addItem(14109, 1);
-            addItem(14111, 1);
+            addItem(ItemIDs.FLETCHING_CAPE, 1);
+            addItem(ItemIDs.FLETCHING_HOOD, 1);
             sendMessage("Congratulations, you just recived the fletching skill cape and hood!");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[10] +" fletching!");
             }
@@ -5819,8 +5819,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a fishing level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[10] == 99) {
-            addItem(14124, 1);
-            addItem(14126, 1);
+            addItem(ItemIDs.FISHING_CAPE, 1);
+            addItem(ItemIDs.FISHING_HOOD, 1);
             sendMessage("Congratulations, you just recived the fishing skill cape and hood!");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[10] +" fishing!");
             }
@@ -5832,8 +5832,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a fire making level.");
             //NpcDialogueSend = true;
            if (playerLevel[11] == 99) {
-           addItem(14130, 1);
-           addItem(14132, 1);
+           addItem(ItemIDs.FIREMAKING_CAPE, 1);
+           addItem(ItemIDs.FIREMAKING_HOOD, 1);
            sendMessage("Congratulations, you just recived the firemaking skill cape and hood!");
            PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[8] +" firemaking!");
            }
@@ -5845,8 +5845,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a crafting level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[12] == 99) {
-            addItem(14107, 1);
-            addItem(14108, 1);
+            addItem(ItemIDs.CRAFTING_CAPE, 1);
+            addItem(ItemIDs.CRAFTING_HOOD, 1);
             sendMessage("Congratulations, you just recived the crafting skill cape and hood!");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[10] +" crafting!");
             }
@@ -5858,8 +5858,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a smithing level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[13] == 99) {
-            addItem(10752, 1);
-            addItem(10754, 1);
+            addItem(ItemIDs.SMITHING_CAPE, 1);
+            addItem(ItemIDs.SMITHING_HOOD, 1);
             sendMessage("Congratulations, you just recived the smithing skill cape and hood!");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[10] +" smithing!");
             }
@@ -5878,8 +5878,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a herblore level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[15] == 99) {
-            addItem(14101, 1);
-            addItem(14102, 1);
+            addItem(ItemIDs.HERBLORE_CAPE, 1);
+            addItem(ItemIDs.HERBLORE_HOOD, 1);
             break;
             }
          case 16: //Agility
@@ -5889,7 +5889,7 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced an agility level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[16] == 99) {
-            addItem(1007, 1);
+            addItem(ItemIDs.AGILITY_CAPE, 1);
             sendMessage("Congratulations, you just recived the agility skill cape");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[10] +" agility!");
             }
@@ -5901,8 +5901,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a thieving level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[17] == 99) {
-	    addItem(14103, 1);
-            addItem(14105, 1);
+	    addItem(ItemIDs.THIEVING_CAPE, 1);
+            addItem(ItemIDs.THIEVING_HOOD, 1);
 	    sendMessage("Congratulations, you just recived the Thieveing skill cape and hood!");
 	    PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[17] +" thieveing!");
 	    }
@@ -5914,8 +5914,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a slayer level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[18] == 99) {
-	    addItem(14112, 1);
-            addItem(14114, 1);
+	    addItem(ItemIDs.SLAYER_CAPE, 1);
+            addItem(ItemIDs.SLAYER_HOOD, 1);
 	    sendMessage("Congratulations, you just recived the Slayer skill cape and hood!");
 	    PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[18] +" Slayer!");
 	    }
@@ -5927,8 +5927,8 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a farming level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[19] == 99) {
-	    addItem(14137, 1);
-            addItem(14138, 1);
+	    addItem(ItemIDs.FARMING_CAPE, 1);
+            addItem(ItemIDs.FARMING_HOOD, 1);
             break;
             }
          case 20: //Runecrafting
@@ -5938,7 +5938,7 @@ case 7: //Cooking
             sendMessage("Congratulations, you just advanced a runecrafting level.");
             //NpcDialogueSend = true;
 	    if (playerLevel[20] == 99) {
-            addItem(3761, 1);
+            addItem(ItemIDs.RUNECRAFT_CAPE, 1);
             sendMessage("Congratulations, you just recived the runecrafting skill cape");
             PlayerHandler.messageToAll = (playerName +" has just gotten "+ playerLevel[20] +" runecrafting!");
             }
@@ -13704,6 +13704,83 @@ public boolean addSkillXP(double amount, int skill){
 
 	}
 
+	public boolean depositInventory() {
+		if (!IsBanking) {
+			return false;
+		}
+
+		boolean deposited = false;
+		for (int slot = 0; slot < playerItems.length; slot++) {
+			if (playerItems[slot] <= 0 || playerItemsN[slot] <= 0) {
+				continue;
+			}
+
+			int itemId = playerItems[slot] - 1;
+			if (itemId < 0 || itemId >= Item.itemIsNote.length || itemId >= Item.itemStackable.length) {
+				continue;
+			}
+			deposited |= bankItem(itemId, slot, playerItemsN[slot]);
+		}
+		return deposited;
+	}
+
+	public boolean depositEquipment() {
+		if (!IsBanking) {
+			return false;
+		}
+
+		boolean deposited = false;
+		for (int slot = 0; slot < playerEquipment.length; slot++) {
+			int itemId = playerEquipment[slot];
+			if (itemId < 0 || itemId >= Item.itemIsNote.length || itemId >= Item.itemStackable.length) {
+				continue;
+			}
+
+			long amount = playerEquipmentN[slot] > 0 ? playerEquipmentN[slot] : 1;
+			if (bankEquippedItem(itemId, amount)) {
+				deleteequiment(itemId, slot);
+				deposited = true;
+			}
+		}
+		if (deposited) {
+			resetBank();
+		}
+		return deposited;
+	}
+
+	private boolean bankEquippedItem(int itemId, long amount) {
+		int bankItemId = itemId + 1;
+		int firstEmptySlot = -1;
+		int bankSlot = -1;
+		for (int slot = 0; slot < playerBankSize; slot++) {
+			if (bankItems[slot] == bankItemId) {
+				bankSlot = slot;
+				break;
+			}
+			if (bankItems[slot] <= 0 && firstEmptySlot < 0) {
+				firstEmptySlot = slot;
+			}
+		}
+
+		if (bankSlot < 0) {
+			bankSlot = firstEmptySlot;
+		}
+		if (bankSlot < 0) {
+			sendMessage("Bank full!");
+			return false;
+		}
+
+		long currentAmount = bankItems[bankSlot] == bankItemId ? bankItemsN[bankSlot] : 0;
+		if (currentAmount < 0 || amount <= 0 || amount > maxItemAmount - currentAmount) {
+			sendMessage("Bank full!");
+			return false;
+		}
+
+		bankItems[bankSlot] = bankItemId;
+		bankItemsN[bankSlot] = currentAmount + amount;
+		return true;
+	}
+
 	public boolean bankItem(int itemID, int fromSlot, long amount) {
 		if (playerItemsN[fromSlot] <= 0) {
 			return false;
@@ -14555,6 +14632,10 @@ SendWeapon((playerEquipment[playerWeapon]), GetItemName(playerEquipment[playerWe
 				sendMessage("You need " + CLHitpoints + " " + statName[playerHitpoints] + " to equip this item.");
 				GoFalse = true;
 			}
+            if (playerLevel[playerAttack] - CLAttack < 0) {
+                sendMessage("You need " + CLAttack + " " + statName[playerAttack] + " to equip this item.");
+                GoFalse = true;
+            }
 			if (playerLevel[playerAgility] - CLAgility < 0) {
 				sendMessage("You need " + CLAgility + " " + statName[playerAgility] + " to equip this item.");
 				GoFalse = true;
@@ -29795,15 +29876,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLFireMaking(int ItemID) {
 	        switch (ItemID)
         {
-		case 14130:
-		case 14131:
-		case 14132:
+		case ItemIDs.FIREMAKING_CAPE:
+		case ItemIDs.FIREMAKING_CAPET:
+		case ItemIDs.FIREMAKING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		}
 		if (ItemID == -1) {
 			return 1;
@@ -29813,15 +29890,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLCrafting(int ItemID) {
 		switch (ItemID)
         {
-		case 14106:
-		case 14107:
-		case 14108:
+		case ItemIDs.CRAFTING_CAPE:
+		case ItemIDs.CRAFTING_CAPET:
+		case ItemIDs.CRAFTING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		
 		}
 		if (ItemID == -1) {
@@ -29832,15 +29905,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLSmithing(int ItemID) {
 	switch (ItemID)
         {
-		case 14121:
-		case 14122:
-		case 14123:
+		case ItemIDs.SMITHING_CAPE:
+		case ItemIDs.SMITHING_CAPET:
+		case ItemIDs.SMITHING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		}
 		if (ItemID == -1) {
 			return 1;
@@ -29850,15 +29919,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLMining(int ItemID) {
 	switch (ItemID)
         {
-		case 14118:
-		case 14119:
-		case 14120:
+		case ItemIDs.MINING_CAPE:
+		case ItemIDs.MINING_CAPET:
+		case ItemIDs.MINING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		
 		}
 		if (ItemID == -1) {
@@ -29869,15 +29934,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLherblore(int ItemID) {
 	switch (ItemID)
         {
-		case 14100:
-		case 14101:
-		case 14102:
+            case ItemIDs.HERBLORE_CAPE:
+		case ItemIDs.HERBLORE_CAPET:
+		case ItemIDs.HERBLORE_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		}
 		if (ItemID == -1) {
 			return 1;
@@ -29887,15 +29948,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLFarming(int ItemID) {
 	switch (ItemID)
         {
-		case 14136:
-		case 14137:
-		case 14138:
+		case ItemIDs.FARMING_CAPE:
+		case ItemIDs.FARMING_CAPET:
+		case ItemIDs.FARMING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		
 		}
 		if (ItemID == -1) {
@@ -29906,15 +29963,11 @@ talk2(591, "yes..thats fine...", "Ill ask the next non coward", 664);
 	public int GetCLRuneCrafting(int ItemID) {
 switch (ItemID)
         {
-		case 14091:
-		case 14092:
-		case 14093:
+		case ItemIDs.RUNECRAFTING_CAPE:
+		case ItemIDs.RUNECRAFTING_CAPET:
+		case ItemIDs.RUNECRAFTING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		
 }
 		if (ItemID == -1) {
@@ -29949,9 +30002,9 @@ switch (ItemID)
 	public int GetCLAttack(int ItemID) {
 	switch (ItemID)
         {
-		case 14074:
-		case 14075:
-		case 14076:
+		case ItemIDs.ATTACK_CAPE:
+		case ItemIDs.ATTACK_CAPET:
+		case ItemIDs.ATTACK_HOOD:
 		return 99;
 		
 		
@@ -29961,8 +30014,7 @@ switch (ItemID)
 		case 15337:
 		return 80;
 		
-		
-		case 14915:
+
 		case 7158:
 		return 60;
 		
@@ -29970,11 +30022,7 @@ switch (ItemID)
 		case 3203:
 		case 3101:
 		return 40;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		}
 		if (ItemID == -1) {
 			return 0;
@@ -30032,9 +30080,9 @@ switch (ItemID)
 	public int GetCLPrayer(int ItemID) {
 	switch (ItemID)
         {
-		case 14085:
-		case 14086:
-		case 14087:
+		case ItemIDs.PRAYER_CAPE:
+		case ItemIDs.PRAYER_CAPET:
+		case ItemIDs.PRAYER_HOOD:
 		return 99;
 		
 				case 16573:
@@ -30051,15 +30099,10 @@ switch (ItemID)
 	public int GetCLFletching(int ItemID) {
 switch (ItemID)
         {
-		case 14109:
-		case 14110:
-		case 14111:
+		case ItemIDs.FLETCHING_CAPE:
+		case ItemIDs.FLETCHING_CAPET:
+		case ItemIDs.FLETCHING_HOOD:
 		return 99;
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
-		
 }
 		if (ItemID == -1) {
 			return 0;
@@ -30069,13 +30112,9 @@ switch (ItemID)
 	public int GetCLWoodcutting(int ItemID) {
 switch (ItemID)
         {
-		case 14134:
-		case 14135:
-		case 14136:
-		return 99;
-				case 16573:
-		return 99;
-		case 16572:
+		case ItemIDs.WOODCUTTING_CAPE:
+		case ItemIDs.WOODCUTTING_CAPET:
+		case ItemIDs.WOODCUTTING_HOOD:
 		return 99;
 }
 		if (ItemID == -1) {
@@ -30086,22 +30125,11 @@ switch (ItemID)
 	public int GetCLCooking(int ItemID) {
 	switch (ItemID)
         {
-		case 14127:
-		case 14128:
-		case 14129:
+		case ItemIDs.COOKING_CAPE:
+		case ItemIDs.COOKING_CAPET:
+		case ItemIDs.COOKING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
-		
-		case 1949:
-		return 90;
-		
-		
-		case 1005:
-		return 80;
+
 		
 		}
 		if (ItemID == -1) {
@@ -30112,15 +30140,11 @@ switch (ItemID)
 	public int GetCLFishing(int ItemID) {
 	switch (ItemID)
         {
-		case 14124:
-		case 14125:
-		case 14126:
+		case ItemIDs.FISHING_CAPE:
+		case ItemIDs.FISHING_CAPET:
+		case ItemIDs.FISHING_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		}
 		if (ItemID == -1) {
 			return 0;
@@ -30130,15 +30154,11 @@ switch (ItemID)
 	public int GetCLThieving(int ItemID) {
 	switch (ItemID)
         {
-		case 14103:
-		case 14104:
-		case 14105:
+		case ItemIDs.THIEVING_CAPE:
+		case ItemIDs.THIEVING_CAPET:
+		case ItemIDs.THIEVING_HOOD:
 			return 99;
-			
-					case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 			
 		}
 		if (ItemID == -1) {
@@ -30149,15 +30169,11 @@ switch (ItemID)
 	public int GetCLHitpoints(int ItemID) {
 		switch (ItemID)
         {
-		case 14094:
-		case 14095:
-		case 14096:
+            case ItemIDs.HITPOINTS_CAPE:
+		case ItemIDs.HITPOINTS_CAPET:
+		case ItemIDs.HITPOINTS_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		}
 		if (ItemID == -1) {
 			return 1;
@@ -30167,14 +30183,11 @@ switch (ItemID)
 	public int GetCLAgility(int ItemID) {
 		switch (ItemID)
 		{
-					case 16573:
-		return 99;
-		case 16572:
+            case ItemIDs.AGILITY_CAPE:
+            case ItemIDs.AGILITY_CAPET:
+            case ItemIDs.AGILITY_HOOD:
 		return 99;
 		}
-		/*				if (ItemID == 14728|| ItemID ==  || ItemID == ) {
-			return 100;
-}*/
 		if (ItemID == -1) {
 			return 0;
 		}
@@ -30183,31 +30196,11 @@ switch (ItemID)
 	public int GetCLSlayer(int ItemID) {
 	switch (ItemID)
         {
-		case 14113:
-		case 14114:
-		case 14115:
-		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
+		case ItemIDs.SLAYER_CAPE:
+		case ItemIDs.SLAYER_CAPET:
+		case ItemIDs.SLAYER_HOOD:
 		return 99;
 
-		case 4170:
-		return 80;
-		
-		
-		case 4156:
-		case 7053:
-		return 60;
-		
-		
-		case 4164:
-		return 55;
-		
-		
-		case 4166:
-		return 70;
 		
 		}
 		if (ItemID == -1) {
@@ -30218,18 +30211,11 @@ switch (ItemID)
 	public int GetCLDefence(int ItemID) {
 	switch (ItemID)
         {
-		case 14079:
-		case 14080:
-		case 14081:
+		case ItemIDs.DEFENCE_CAPE:
+		case ItemIDs.DEFENCE_CAPET:
+		case ItemIDs.DEFENCE_HOOD:
 		return 99;
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
-		
-		case 11154:
-		case 10232:
+
 		case 2503:
 		case 1135:
 		case 2501:
@@ -30242,21 +30228,7 @@ switch (ItemID)
 		case 4131:
 		return 40;
 		
-		
-		case 10228:
-		return 5;
-		
-		
-		case 10229:
-		return 10;
-		
-		
-		case 10230:
-		return 20;
-		
-		
-		case 10231:
-		return 30;
+
 		
 		
 		case 4176:
@@ -30264,16 +30236,8 @@ switch (ItemID)
 		case 4722:
 		return 70;
 		
-		
-		case 11981:
-		case 11824:
-		return 60;
-		
-		
-		case 15349:
-		case 15350:
-		case 15348:
-		return 80;
+
+
 		
 		}
 
@@ -30373,16 +30337,12 @@ switch (ItemID)
 	public int GetCLStrength(int ItemID) {
 	switch (ItemID)
         {
-		case 14076:
-		case 14077:
-		case 14078:
+            case ItemIDs.STRENGTH_CAPE:
+		case ItemIDs.STRENGTH_CAPET:
+		case ItemIDs.STRENGTH_HOOD:
 		return 99;
 		
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		
 		case 6528:
 		return 60;
@@ -30404,16 +30364,12 @@ switch (ItemID)
 	public int GetCLMagic(int ItemID) {
 	switch (ItemID)
         {
-	case 14088:
-	case 14089:
-	case 14090:
+	case ItemIDs.MAGIC_CAPE:
+	case ItemIDs.MAGIC_CAPET:
+	case ItemIDs.MAGIC_HOOD:
 	return 99;
 	
-	
-			case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 	case 6918:
 	case 6916:
 	case 6924:
@@ -30447,26 +30403,19 @@ switch (ItemID)
 	public int GetCLRanged(int ItemID) {
 	switch (ItemID)
         {
-		case 14082:
-		case 14083:
-		case 14084:
+		case ItemIDs.RANGING_CAPE:
+		case ItemIDs.RANGING_CAPET:
+		case ItemIDs.RANGING_HOOD:
 		return 99;
 		
-		
-		case 11154:
-		case 11155:
-		return 80;
+
 		
 		
 		case 859:
 		case 861:
 		return 50;
 		
-		
-				case 16573:
-		return 99;
-		case 16572:
-		return 99;
+
 		
 		case 1135:
 		case 1099:
@@ -30481,17 +30430,12 @@ switch (ItemID)
 		return 60;
 		
 
-		case 10431:
-		return 65;
 		
 		
 		case 2489:
 		return 60;
 		
-		
-		case 11153:
-		case 15156:
-		return 80;
+
 		
 		
 		case 2497:
