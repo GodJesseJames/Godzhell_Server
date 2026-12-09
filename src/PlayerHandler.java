@@ -1376,6 +1376,9 @@ public class PlayerHandler {
                 }
             }
             characterfile.newLine();
+            if (plr instanceof client) {
+                ((client) plr).getSaplingSystem().writeSaveData(characterfile);
+            }
             /*BANK*/
             characterfile.write("[BANK]", 0, 6);
             characterfile.newLine();

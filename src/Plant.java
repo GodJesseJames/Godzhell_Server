@@ -41,16 +41,21 @@ public class Plant {
             return;
         }
 
-        if (item == 5331) {
+        int usedCan = wateringCanAfterUse(item);
+        if (usedCan == -1) {
             player.sendMessage("Your watering can is empty.");
             return;
         }
 
+        int canSlot = item == 25025 ? -1 : player.getItemSlot(item);
+        if (item != 25025 && !player.deleteItem(item, canSlot, 1)) {
+            return;
+        }
+        if (item != 25025) {
+            player.addItem(usedCan, 1);
+        }
+
         player.sendMessage("You water the plant.");
-//		if (item != 25025) {
-//			player.getItems().deleteItem(item, 1);
-//			player.getItems().addItem(item > 5333 ? (item - 1) : (item - 2), 1);
-//		}
         player.startAnimation(2293);
         watered = -1;
         doConfig(player);
@@ -218,7 +223,7 @@ public class Plant {
 
         } else {
             String name = player.getItemName(FarmingPatches.values()[patch].harvestItem);
-            player.sendMessage("You need " + name + " " + name + " to harvest these plants.");
+            player.sendMessage("You need " + misc.anOrA(name) + " " + name + " to harvest these plants.");
         }
     }
 
@@ -331,5 +336,9 @@ public class Plant {
 
     static boolean requiresWatering(SeedType type) {
         return type != SeedType.HERB && type != SeedType.FRUIT_TREE;
+    }
+
+    static int wateringCanAfterUse(int item) {
+        return item == 25025 ? item : SaplingSystem.wateringCanAfterUse(item);
     }
 }

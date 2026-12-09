@@ -229,6 +229,7 @@ public class PlayerSave {
                 }
             }
             characterfile.newLine();
+            c.getSaplingSystem().writeSaveData(characterfile);
             /*BANK*/
             characterfile.write("[BANK]", 0, 6);
             characterfile.newLine();
@@ -506,6 +507,11 @@ public class PlayerSave {
                             c.ignores[Integer.parseInt(token3[0])] = Long.parseLong(token3[1]);
                         }
                         break;
+                    case 10:
+                        if (token.equals("character-sapling-timer")) {
+                            c.getSaplingSystem().loadBankedSince(Integer.parseInt(token3[0]), Long.parseLong(token3[1]));
+                        }
+                        break;
                 }
             } else {
                 if (line.equals("[ACCOUNT]")) {		ReadMode = 1;
@@ -515,6 +521,7 @@ public class PlayerSave {
                 } else if (line.equals("[SKILLS]")) {		ReadMode = 5;
                 } else if (line.equals("[ITEMS]")) {		ReadMode = 6;
                 } else if (line.equals("[BANK]")) {		ReadMode = 7;
+                } else if (line.equals("[SAPLING_TIMERS]")) { ReadMode = 10;
                 } else if (line.equals("[FRIENDS]")) {		ReadMode = 8;
                 } else if (line.equals("[IGNORES]")) {		ReadMode = 9;
                 } else if (line.equals("[EOF]")) {		try { characterfile.close(); } catch(IOException ioexception) { } return LoginResult.SUCCESS;

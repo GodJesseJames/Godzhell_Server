@@ -37,6 +37,11 @@ public class client extends Player {
         return farming;
     }
 
+    private final SaplingSystem saplingSystem = new SaplingSystem(this);
+    public SaplingSystem getSaplingSystem() {
+        return saplingSystem;
+    }
+
     private final List<TickableContainer<client>> tickables = new ArrayList<>();
     private TickableContainer<client> tickable = null;
     public Dialogue getDialogue() {
@@ -15035,6 +15040,7 @@ WriteWildyLevel();
 		setSidebarInterface(13, 1);
 		setSidebarInterface(0, 2423);
         getFarming().handleLogin();
+        getSaplingSystem().handleLogin();
 		// add player commands...
 		/*outStream.createFrameVarSize(104);
 		outStream.writeByteC(3);		// command slot (does it matter which one?)
@@ -19666,6 +19672,9 @@ if(server.npcHandler.npcs[attacknpc].followPlayer < 1 || server.npcHandler.npcs[
                                         }
                                         int useWith = playerItems[usedWithSlot]-1;
                                         int itemUsed = playerItems[itemUsedSlot]-1;
+                                        if (saplingSystem.handleItemOnItem(itemUsed, itemUsedSlot, useWith, usedWithSlot)) {
+                                            break;
+                                        }
                                         boolean useWithSack = SackSystem.isSack(useWith);
                                         boolean itemUsedSack = SackSystem.isSack(itemUsed);
                                         boolean useWithBasket = BasketSystem.isBasket(useWith);

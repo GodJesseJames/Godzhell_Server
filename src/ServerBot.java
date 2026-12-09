@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Random;
 
 public final class ServerBot extends client {
-    public static final int COUNT = 1300;
+    public static final int COUNT = 0;
     private static final int ROAM_RADIUS = 40;
     private static final int NPC_SEARCH_RADIUS = 10;
     private static final int PVP_SEARCH_RADIUS = 1;
