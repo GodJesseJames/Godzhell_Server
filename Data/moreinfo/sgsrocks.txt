@@ -10,15 +10,15 @@ character-Druidkills =0
 character-Demonkills =0
 character-JDemonkills 0
 character-Generalkills0
-character-lastlogin = kubernetes.docker.internal
-character-lastlogintime = 20261106
+character-lastlogin = 127.0.0.1
+character-lastlogintime = 20261112
 character-reputation = 0
 character-ancients = 0
 character-hasegg = 0
 character-hasset = 0
-character-pkpoints = 0
-character-killcount = 0
-character-deathcount = 0
+character-pkpoints = 2
+character-killcount = 31324
+character-deathcount = 1
 character-mutedate = 0
 
 [QUESTS]
@@ -29,58 +29,58 @@ character-quest_3 = 0
 
 [LOOK]
 character-look = 0	0
-character-head = 1
+character-head = 3
 character-torso = 18
 character-arms = 26
 character-hands = 33
 character-legs = 36
 character-feet = 42
-character-beard = 8
+character-beard = 10
 
-character-look = 1	7
-character-head = 1
+character-look = 1	22
+character-head = 3
 character-torso = 18
 character-arms = 26
 character-hands = 33
 character-legs = 36
 character-feet = 42
-character-beard = 8
+character-beard = 10
 
-character-look = 2	8
-character-head = 1
+character-look = 2	0
+character-head = 3
 character-torso = 18
 character-arms = 26
 character-hands = 33
 character-legs = 36
 character-feet = 42
-character-beard = 8
+character-beard = 10
 
-character-look = 3	9
-character-head = 1
+character-look = 3	0
+character-head = 3
 character-torso = 18
 character-arms = 26
 character-hands = 33
 character-legs = 36
 character-feet = 42
-character-beard = 8
+character-beard = 10
 
-character-look = 4	5
-character-head = 1
+character-look = 4	0
+character-head = 3
 character-torso = 18
 character-arms = 26
 character-hands = 33
 character-legs = 36
 character-feet = 42
-character-beard = 8
+character-beard = 10
 
 character-look = 5	0
-character-head = 1
+character-head = 3
 character-torso = 18
 character-arms = 26
 character-hands = 33
 character-legs = 36
 character-feet = 42
-character-beard = 8
+character-beard = 10
 
 
 [FRIENDS]

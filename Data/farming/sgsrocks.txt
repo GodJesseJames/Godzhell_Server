@@ -1,97 +1,97 @@
 [PATCH]
 patch: 0
-stage: 0
-time: 1796230752527
+stage: 3
+time: 1796831387497
 END PATCH
 
 [PATCH]
 patch: 1
-stage: 0
-time: 1796229951121
+stage: 3
+time: 1796831358649
 END PATCH
 
 [PATCH]
 patch: 2
 stage: 0
-time: 1796230795845
+time: 1796788266218
 END PATCH
 
 [PATCH]
 patch: 3
 stage: 0
-time: 1796230769977
+time: 1796932564294
 END PATCH
 
 [PATCH]
 patch: 4
 stage: 3
-time: 1796401137400
+time: 1796831067703
 END PATCH
 
 [PATCH]
 patch: 5
 stage: 3
-time: 1796496567364
+time: 1796932240164
 END PATCH
 
 [PATCH]
 patch: 6
-stage: 0
-time: 1796497901086
+stage: 3
+time: 1796881952750
 END PATCH
 
 [PATCH]
 patch: 7
 stage: 3
-time: 1796496701453
+time: 1796881917856
 END PATCH
 
 [PATCH]
 patch: 8
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796758659156
 END PATCH
 
 [PATCH]
 patch: 9
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796758649047
 END PATCH
 
 [PATCH]
 patch: 10
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796757553531
 END PATCH
 
 [PATCH]
 patch: 11
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796757537901
 END PATCH
 
 [PATCH]
 patch: 12
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796758731920
 END PATCH
 
 [PATCH]
 patch: 13
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796759168250
 END PATCH
 
 [PATCH]
 patch: 14
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796855536505
 END PATCH
 
 [PATCH]
 patch: 15
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796855553992
 END PATCH
 
 [PATCH]
@@ -121,7 +121,7 @@ END PATCH
 [PATCH]
 patch: 20
 stage: 0
-time: 1796080189669
+time: 1796768857905
 END PATCH
 
 [PATCH]
@@ -133,7 +133,7 @@ END PATCH
 [PATCH]
 patch: 22
 stage: 0
-time: 1796080189669
+time: 1796854027093
 END PATCH
 
 [PATCH]
@@ -157,7 +157,7 @@ END PATCH
 [PATCH]
 patch: 26
 stage: 0
-time: 1796080189669
+time: 1796831620300
 END PATCH
 
 [PATCH]
@@ -180,8 +180,8 @@ END PATCH
 
 [PATCH]
 patch: 30
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796792293324
 END PATCH
 
 [PATCH]
@@ -192,8 +192,8 @@ END PATCH
 
 [PATCH]
 patch: 32
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796855425172
 END PATCH
 
 [PATCH]
@@ -210,37 +210,263 @@ END PATCH
 
 [PATCH]
 patch: 35
-stage: 0
-time: 1796080189669
+stage: 3
+time: 1796855334989
 END PATCH
 
 [PLANT]
-patch: 4
-plant: 25
-stage: 4
-watered: 0
-harvested: 6
-magicCan: false
-time: 1796401322071
-END PLANT
-
-[PLANT]
-patch: 5
-plant: 46
+patch: 0
+plant: 36
 stage: 4
 watered: -1
 harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
 magicCan: false
-time: 1796496750161
+time: 1796831568680
+END PLANT
+
+[PLANT]
+patch: 1
+plant: 36
+stage: 4
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796831541012
+END PLANT
+
+[PLANT]
+patch: 4
+plant: 21
+stage: 4
+watered: 0
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796831255847
+END PLANT
+
+[PLANT]
+patch: 6
+plant: 39
+stage: 6
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796882254091
 END PLANT
 
 [PLANT]
 patch: 7
-plant: 37
+plant: 39
+stage: 6
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796882230059
+END PLANT
+
+[PLANT]
+patch: 8
+plant: 24
+stage: 4
+watered: 0
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796758845336
+END PLANT
+
+[PLANT]
+patch: 9
+plant: 46
+stage: 0
+watered: 0
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1797098397841
+END PLANT
+
+[PLANT]
+patch: 10
+plant: 36
 stage: 4
 watered: -1
 harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
 magicCan: false
-time: 1796496884225
+time: 1796757736053
 END PLANT
+
+[PLANT]
+patch: 11
+plant: 36
+stage: 4
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796757719827
+END PLANT
+
+[PLANT]
+patch: 12
+plant: 24
+stage: 4
+watered: 0
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796758916296
+END PLANT
+
+[PLANT]
+patch: 13
+plant: 46
+stage: 4
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796759351037
+END PLANT
+
+[PLANT]
+patch: 14
+plant: 39
+stage: 6
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796855839640
+END PLANT
+
+[PLANT]
+patch: 15
+plant: 39
+stage: 6
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796855863254
+END PLANT
+
+[PLANT]
+patch: 30
+plant: 17
+stage: 5
+watered: -1
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796792540907
+END PLANT
+
+[PLANT]
+patch: 32
+plant: 0
+stage: 1
+watered: 0
+harvested: 0
+healthChecked: false
+disease: 0
+diseaseTime: 1796856085952
+dead: true
+magicCan: false
+time: 1796856085952
+END PLANT
+
+[PLANT]
+patch: 35
+plant: 0
+stage: 9
+watered: 0
+harvested: 0
+healthChecked: false
+disease: -1
+diseaseTime: 0
+dead: false
+magicCan: false
+time: 1796861396337
+END PLANT
+
+[COMPOST BIN]
+compostBin: 0
+compostState: 30
+compostItems: 15
+compostType: 1
+compostTimer: 0
+END COMPOST BIN
+
+[COMPOST BIN]
+compostBin: 1
+compostState: 100
+compostItems: 15
+compostType: 1
+compostTimer: 1796855486710
+END COMPOST BIN
+
+[COMPOST BIN]
+compostBin: 2
+compostState: 150
+compostItems: 3
+compostType: 1
+compostTimer: 1796851888699
+END COMPOST BIN
+
+[COMPOST BIN]
+compostBin: 3
+compostState: 150
+compostItems: 15
+compostType: 1
+compostTimer: 1796852065998
+END COMPOST BIN
 

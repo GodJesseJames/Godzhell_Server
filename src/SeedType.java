@@ -1,3 +1,0 @@
-public enum SeedType {
-    HERB, ALLOTMENT, FLOWER, TREE, FRUIT_TREE, BUSH, HOPS
-}
