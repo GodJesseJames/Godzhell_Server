@@ -1,0 +1,74 @@
+plugins {
+    id 'java'
+    id 'application'
+    id "org.jetbrains.kotlin.jvm" version '1.6.20'
+    id "org.jetbrains.kotlin.plugin.lombok" version '1.6.20'
+}
+
+group = 'godzhell'
+version = '1.0.0'
+
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_15
+    targetCompatibility = JavaVersion.VERSION_15
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src', 'src/main/java', 'src/main/kotlin']
+        }
+    }
+    test {
+        java {
+            srcDirs = ['src/test/java', 'src/test/kotlin']
+        }
+    }
+}
+
+
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation fileTree(dir: 'deps', include: ['*.jar'])
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+    compileOnly 'org.projectlombok:lombok:1.18.32'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test:1.6.20'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test'
+}
+
+application {
+    mainClass = 'server'
+    applicationDefaultJvmArgs = ['-Xmx10240m']
+}
+
+tasks.named('run', JavaExec) {
+    workingDir = projectDir
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def legacyTestTasks = []
+fileTree('tests') {
+    include '**/*Test.java'
+    exclude '**/LocalGameLoadTest.java'
+}.files.sort().each { testSource ->
+    def testClassName = testSource.name.substring(0, testSource.name.length() - '.java'.length())
+    legacyTestTasks << tasks.register("run${testClassName}", JavaExec) {
+        group = 'verification'
+        description = "Runs ${testClassName}."
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = testClassName
+        workingDir = projectDir
+    }
+}
+
+tasks.named('test') {
+    dependsOn legacyTestTasks
+}
