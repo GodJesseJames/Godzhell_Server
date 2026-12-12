@@ -1,6 +1,8 @@
 import lombok.Getter;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.zip.*;
 
@@ -8,6 +10,8 @@ import java.util.zip.*;
 public class Region {
 
     public static final int FULL_NPC_TILE_FLAG = 0x100000;
+    private static final File CUSTOM_REGION_FILE = new File("./Data/world/custom_regions.txt");
+    private static volatile int[][] configuredRegionCopies = new int[0][];
     /**
      * A map containing each region as the key, and a Collection of real world
      * objects as the value.
@@ -438,6 +442,186 @@ public class Region {
         return null;
     }
 
+    static synchronized boolean registerDynamicRegion(int regionId) {
+        if (regionId < 0 || regionId > 0xffff) {
+            throw new IllegalArgumentException("Region ID must be between 0 and 65535: " + regionId);
+        }
+        if (get(regionId) != null) {
+            return false;
+        }
+        Region[] regions = regionArray == null ? new Region[0] : regionArray;
+        regionArray = Arrays.copyOf(regions, regions.length + 1);
+        regionArray[regions.length] = new Region(regionId, false);
+        return true;
+    }
+
+    static synchronized void unregisterDynamicRegion(int regionId) {
+        if (regionArray == null) {
+            return;
+        }
+        Region[] remaining = Arrays.stream(regionArray)
+                .filter(region -> region != null && region.id != regionId)
+                .toArray(Region[]::new);
+        regionArray = remaining;
+        worldObjects.remove(regionId);
+    }
+
+    static void copyRegionContents(int sourceRegionId, int destinationRegionId) {
+        Region source = get(sourceRegionId);
+        Region destination = get(destinationRegionId);
+        if (source == null || destination == null || source == destination) {
+            return;
+        }
+
+        for (int plane = 0; plane < source.clips.length; plane++) {
+            int[][] sourcePlane = source.clips[plane];
+            if (sourcePlane == null) {
+                destination.clips[plane] = null;
+                continue;
+            }
+            destination.clips[plane] = new int[sourcePlane.length][];
+            for (int x = 0; x < sourcePlane.length; x++) {
+                destination.clips[plane][x] = sourcePlane[x] == null ? null : sourcePlane[x].clone();
+            }
+        }
+
+        Collection<WorldObject2> sourceObjects = worldObjects.get(sourceRegionId);
+        if (sourceObjects == null) {
+            worldObjects.remove(destinationRegionId);
+            return;
+        }
+        int offsetX = RegionHelper.getRegionBaseX(destinationRegionId)
+                - RegionHelper.getRegionBaseX(sourceRegionId);
+        int offsetY = RegionHelper.getRegionBaseY(destinationRegionId)
+                - RegionHelper.getRegionBaseY(sourceRegionId);
+        ArrayList<WorldObject2> copiedObjects = new ArrayList<>(sourceObjects.size());
+        for (WorldObject2 object : sourceObjects) {
+            if (object != null) {
+                copiedObjects.add(new WorldObject2(object.getId(), object.getX() + offsetX,
+                        object.getY() + offsetY, object.getHeight(), object.getType(), object.getFace()));
+            }
+        }
+        worldObjects.put(destinationRegionId, copiedObjects);
+    }
+
+    /** Loads custom region IDs from the configured file, preserving their listed order. */
+    public static void init() {
+        List<String> lines = Collections.emptyList();
+        if (CUSTOM_REGION_FILE.isFile()) {
+            try {
+                lines = Files.readAllLines(CUSTOM_REGION_FILE.toPath(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                System.err.println("[Region] Unable to read custom regions from " + CUSTOM_REGION_FILE);
+                e.printStackTrace();
+            }
+        }
+        CustomRegionConfiguration configuration = parseCustomRegionConfiguration(lines);
+        configuredRegionCopies = configuration.getRegionCopies();
+        init(configuration.getRegionIds());
+    }
+
+    static CustomRegionConfiguration parseCustomRegionConfiguration(List<String> lines) {
+        List<Integer> customRegionIds = new ArrayList<>();
+        List<int[]> regionCopies = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String entry = lines.get(i).split("#", 2)[0].trim();
+            if (entry.isEmpty()) {
+                continue;
+            }
+            String[] ids = entry.split(",", -1);
+            try {
+                if (ids.length == 1) {
+                    customRegionIds.add(parseRegionId(ids[0]));
+                } else if (ids.length == 2) {
+                    int sourceRegionId = parseRegionId(ids[0]);
+                    int destinationRegionId = parseRegionId(ids[1]);
+                    if (sourceRegionId == destinationRegionId) {
+                        throw new NumberFormatException("source and destination must differ");
+                    }
+                    customRegionIds.add(sourceRegionId);
+                    customRegionIds.add(destinationRegionId);
+                    regionCopies.add(new int[] {sourceRegionId, destinationRegionId});
+                } else {
+                    throw new NumberFormatException("expected one ID or a source,destination pair");
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("[Region] Ignoring invalid custom region entry on line " + (i + 1) + ": " + entry);
+            }
+        }
+        return new CustomRegionConfiguration(customRegionIds.stream().mapToInt(Integer::intValue).toArray(),
+                regionCopies.toArray(new int[0][]));
+    }
+
+    private static int parseRegionId(String text) {
+        int regionId = Integer.parseInt(text.trim());
+        if (regionId < 0 || regionId > 0xffff) {
+            throw new NumberFormatException("outside 0..65535");
+        }
+        return regionId;
+    }
+
+    static int[][] getConfiguredRegionCopies() {
+        int[][] copies = configuredRegionCopies;
+        int[][] copy = new int[copies.length][];
+        for (int i = 0; i < copies.length; i++) {
+            copy[i] = copies[i].clone();
+        }
+        return copy;
+    }
+
+    static final class CustomRegionConfiguration {
+        private final int[] regionIds;
+        private final int[][] regionCopies;
+
+        private CustomRegionConfiguration(int[] regionIds, int[][] regionCopies) {
+            this.regionIds = regionIds;
+            this.regionCopies = regionCopies;
+        }
+
+        int[] getRegionIds() {
+            return regionIds.clone();
+        }
+
+        int[][] getRegionCopies() {
+            int[][] copies = new int[regionCopies.length][];
+            for (int i = 0; i < regionCopies.length; i++) {
+                copies[i] = regionCopies[i].clone();
+            }
+            return copies;
+        }
+    }
+
+    /** Registers the requested regions first in the specified order, then retains all loaded regions. */
+    public static void init(int... customRegionIds) {
+        if (customRegionIds == null) {
+            throw new IllegalArgumentException("Custom region IDs must not be null");
+        }
+
+        Map<Integer, Region> orderedRegions = new LinkedHashMap<>();
+        for (int regionId : customRegionIds) {
+            if (regionId < 0 || regionId > 0xffff) {
+                throw new IllegalArgumentException("Region ID must be between 0 and 65535: " + regionId);
+            }
+            Region region = get(regionId);
+            orderedRegions.putIfAbsent(regionId, region == null ? new Region(regionId, false) : region);
+        }
+        if (regionArray != null) {
+            for (Region region : regionArray) {
+                if (region != null) {
+                    orderedRegions.putIfAbsent(region.id, region);
+                }
+            }
+        }
+        regionArray = orderedRegions.values().toArray(new Region[0]);
+    }
+
+    static int[] getLoadedRegionIds() {
+        if (regionArray == null) {
+            return new int[0];
+        }
+        return Arrays.stream(regionArray).filter(region -> region != null).mapToInt(region -> region.id).toArray();
+    }
+
     public static int[] getRandomWalkableTile(Random random, int height) {
         if (random == null || regionArray == null || regionArray.length == 0) {
             return null;
@@ -842,6 +1026,7 @@ public class Region {
 
         }
 
+            init();
 
             Arrays.stream(data).forEach(Region::loadMap);
 

@@ -266,6 +266,11 @@ public final class ServerBot extends client {
             if (processBotDeath()) {
                 return;
             }
+            Dialogue dialogue = getDialogue();
+            if (dialogue instanceof TrainDialogue && dialogue.getNext() == 0) {
+                dialogue.clickButton(DialogueConstants.OPTIONS_3_1);
+                return;
+            }
             if (IsAttacking && processBotPlayerCombat()) {
                 return;
             }

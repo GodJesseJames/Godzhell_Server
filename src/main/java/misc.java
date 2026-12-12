@@ -7,12 +7,6 @@ import java.text.DecimalFormat;
 // a collection of misc methods
 public class misc {
 
-   public static final char playerNameXlateTable[] = {
-      '_', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i',
-      'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's',
-      't', 'u', 'v', 'w', 'x', 'y', 'z', '0', '1', '2',
-      '3', '4', '5', '6', '7', '8', '9'
-   };
 	/**
 	 * Returns the delta coordinates. Note that the returned com.Ghreborn.model.entity.Position is not an
 	 * actual position, instead it's values represent the delta values between
@@ -50,17 +44,32 @@ public class misc {
 			return "an";
 		return "a";
 	}
-   public static String longToPlayerName(long l) {
-      int i = 0;
-      char ac[] = new char[12];
-      while(l != 0L) {
-         long l1 = l;
-         l /= 37L;
-         ac[11 - i++] = playerNameXlateTable[(int)(l1 - l * 37L)];
-      }
-      return new String(ac, 12 - i, i);
-   }
+	public static final char playerNameXlateTable[] = {
+			'_', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
+			'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '0',
+			'1', '2', '3', '4', '5', '6', '7', '8', '9'
+	};
 
+	public static String longToPlayerName(long l) {
+		if (l < 0L) {
+			return "";
+		}
+
+		int i = 0;
+		char ac[] = new char[12];
+
+		while (l != 0L) {
+			if (i == ac.length) {
+				return "";
+			}
+
+			long l1 = l;
+
+			l /= 37L;
+			ac[11 - i++] = playerNameXlateTable[(int) (l1 - l * 37L)];
+		}
+		return new String(ac, 12 - i, i);
+	}
    public static long playerNameToLong(String s) {
       long l = 0L;
       for(int i = 0; i < s.length() && i < 12; i++){

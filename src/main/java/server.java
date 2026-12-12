@@ -62,6 +62,7 @@ public class server implements Runnable {
         textHandler = new TextHandler();
 		npcStatLoader.init();
 		npcHandler = new NPCHandler();
+		Region2.initializeConfiguredCopies(Region.getConfiguredRegionCopies());
 		itemHandler = new ItemHandler();
 		shopHandler = new ShopHandler();
                 antilag = new antilag();

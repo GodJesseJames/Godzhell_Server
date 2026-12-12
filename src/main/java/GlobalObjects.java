@@ -70,6 +70,14 @@ public class GlobalObjects {
         remove.add(object);
     }
 
+    public void removeImmediately(GlobalObject object) {
+        if (!objects.remove(object)) {
+            return;
+        }
+        remove.remove(object);
+        updateObject(object, -1);
+    }
+
     public void replace(client c, GlobalObject remove, GlobalObject add) {
         remove(remove);
         add(add);
@@ -117,6 +125,17 @@ public class GlobalObjects {
                 .findFirst();
         return obj.orElse(null);
 
+    }
+
+    public List<GlobalObject> getObjectsInRegion(int regionId) {
+        List<GlobalObject> regionObjects = new ArrayList<>();
+        for (GlobalObject object : objects) {
+            if (object != null && object.getObjectId() >= 0 && !remove.contains(object)
+                    && RegionHelper.getRegionId(object.getX(), object.getY()) == regionId) {
+                regionObjects.add(object);
+            }
+        }
+        return regionObjects;
     }
 
     /**

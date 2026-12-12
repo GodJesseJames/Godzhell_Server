@@ -14,6 +14,23 @@ public abstract class Player {
 	public boolean teleporting;
 	public int attackTimer;
     public boolean fillingWater;
+    public Rights rights;
+    /**
+     * Retrieves the rights for this player.
+     *
+     * @return the rights
+     */
+    public Rights getRights() {
+        return rights;
+    }
+
+    /**
+     * Updates the rights for this player by comparing the players current rights to
+     * that of the available rights and assigning the first rank found.
+     */
+    public void setRights(Rights rights) {
+        this.rights = rights;
+    }
 
     public void println_debug(String str)
 	{
@@ -394,7 +411,7 @@ public abstract class Player {
 	public Player(int _playerId) {
 		playerId = _playerId;
 		//playerName = "player"+playerId;
-		playerRights = 0; //player rights
+        rights = Rights.PLAYER;
 
 		for (int i = 0; i < playerItems.length; i++) { //Setting player items
 			playerItems[i] = 0;
@@ -988,7 +1005,7 @@ public abstract class Player {
 	protected int chatTextEffects = 0, chatTextColor = 0;
 	protected void appendPlayerChatText(stream str) {
 		str.writeWordBigEndian(((chatTextColor&0xFF) << 8) + (chatTextEffects&0xFF));
-		str.writeByte(playerRights);
+		str.writeByte(rights.getValue());
 		str.writeByteC(chatTextSize);		// no more than 256 bytes!!!
 		str.writeBytes_reverse(chatText, chatTextSize, 0);
 	}
@@ -1454,5 +1471,10 @@ public abstract class Player {
 			{ 9810, 9811, 3052 }, // Farming
 			{ 9765, 9766, 3053 } // Runecraft
 	};
+
+    public void requestUpdates() {
+        updateRequired = true;
+        appearanceUpdateRequired = true;
+    }
 
 }

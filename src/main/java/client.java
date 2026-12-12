@@ -27,6 +27,7 @@ public class client extends Player {
 
     private static final BigInteger RSA_EXPONENT = new BigInteger("19408288029269960245909747106797296709907144818013219708961561620579324537791433142756309043702138709204783174698551681558346484637339505635509970250314299808673580315710691245152384107800314450983689823919029977366865264033736103414188966604284581390998348125582595707994579737765008796123095119948072651553");
     private Dialogue dialogue = null;
+    private boolean awaitingTrainInstanceOwnerName;
     int objectX;
     int objectID;
     int objectY;
@@ -59,6 +60,7 @@ public class client extends Player {
         this.dialogue = dialogue;
     }
     public void start(Dialogue dialogue) {
+        awaitingTrainInstanceOwnerName = false;
         this.dialogue = dialogue;
         if (dialogue != null) {
             RemoveAllWindows();
@@ -9820,10 +9822,23 @@ public void sendQuest(String s, int id) {
 		playerAssistant.sendFrame185(Frame);
 	}
 
+	public void requestTrainInstanceOwnerInput() {
+		awaitingTrainInstanceOwnerName = true;
+		playerAssistant.sendEnterString("Enter the name of the player whose instance you want to join:");
+	}
+
+	void handleTrainInstanceOwnerInput(String ownerName) {
+		if (!awaitingTrainInstanceOwnerName) {
+			return;
+		}
+		awaitingTrainInstanceOwnerName = false;
+		TrainInstanceManager.joinInstance(this, ownerName);
+	}
+
 	public void sendFrame171(int MainFrame, int SubFrame) {
 		playerAssistant.sendFrame171(MainFrame, SubFrame);
 	}
-
+    public StringInput stringInputHandler;
 	public void RemoveAllWindows() {
 		playerAssistant.removeAllWindows();
 	}
@@ -10681,11 +10696,9 @@ playerIsMember = 1;
             }
 			if(playerId == -1) out.write(7);		// "This world is full."
 			else out.write(returnCode);				// login response (1: wait 2seconds, 2=login successfull, 4=ban :-)
-if (playerRights == 3) {
-out.write(2); //Crown fixup
-} else {
-out.write(playerRights); // mod level
-}
+
+out.write(getRights().getValue()); // mod level
+
 
 
 							// no log
@@ -11476,10 +11489,7 @@ if (command.equalsIgnoreCase("fightpits"))
 }
 if (command.equalsIgnoreCase("train"))
 {
-	sendMessage("train.noob.");
-	teleportToX = 3117;
-	teleportToY = 9849;
-    heightLevel = 0;
+    start(new TrainDialogue());
 }
 
 if (command.equalsIgnoreCase("train2"))
@@ -12235,21 +12245,28 @@ if (command.startsWith("bank")) {
                 sendMessage("You do not have permission to use this command.");
             } else {
                 String[] args = command.trim().split("\\s+");
-                if (args.length != 3) {
-                    sendMessage("Wrong syntax! Use as ::copyregion sourceRegionId destinationRegionId");
+                if (args.length != 2 && args.length != 5) {
+                    sendMessage("Use ::copyregion sourceRegionId or ::copyregion minX minY maxX maxY");
                 } else {
                     try {
-                        int sourceRegionId = Integer.parseInt(args[1]);
-                        int destinationRegionId = Integer.parseInt(args[2]);
-                        Region2.Template template = Region2.copyRegion(sourceRegionId, destinationRegionId);
-                        Region2.enterRegion(this, template);
-                        teleportToX = RegionHelper.getRegionBaseX(destinationRegionId) + 32;
-                        teleportToY = RegionHelper.getRegionBaseY(destinationRegionId) + 32;
+                        Region2.AllocatedRegion clone;
+                        if (args.length == 2) {
+                            clone = Region2.copyRegion(Integer.parseInt(args[1]));
+                        } else {
+                            Boundary sourceBoundary = new Boundary(Integer.parseInt(args[1]), Integer.parseInt(args[2]),
+                                    Integer.parseInt(args[3]), Integer.parseInt(args[4]));
+                            clone = Region2.copyRegion(sourceBoundary);
+                        }
+                        Region2.enterRegion(this, clone);
+                        teleportToX = clone.getBoundary().getMinimumX() + 32;
+                        teleportToY = clone.getBoundary().getMinimumY() + 32;
                         heightLevel = 0;
-                        sendMessage("Copied region " + sourceRegionId + " to " + destinationRegionId + ".");
+                        sendMessage("Copied region to free region " + clone.getDestinationRegionId() + ".");
                     } catch (NumberFormatException e) {
-                        sendMessage("Region IDs must be numbers. Use ::copyregion sourceRegionId destinationRegionId");
+                        sendMessage("Region IDs and boundary coordinates must be numbers.");
                     } catch (IllegalArgumentException e) {
+                        sendMessage("Could not copy region: " + e.getMessage());
+                    } catch (IllegalStateException e) {
                         sendMessage("Could not copy region: " + e.getMessage());
                     }
                 }
@@ -23906,8 +23923,15 @@ sendMessage("You can't attack a player's summoned npc!");
 				break;
 
 			case 60:	//Enter Name?
-			        String name = inStream.readString(); // Xerozcheez: I don't know if this is right method, because in the client it sends using method404 which I have not seen before
-
+                String owner = misc.longToPlayerName(inStream.readQWord())
+                        .replaceAll("_", " ");
+                if (stringInputHandler != null) {
+                    stringInputHandler.handle(this, owner);
+                    return;
+                }
+                if (owner != null && owner.length() > 0) {
+                    handleTrainInstanceOwnerInput(owner);
+                }
 				break;
 
                         case 79: // light item
@@ -31564,7 +31588,8 @@ public int loadcharbackup() {
 						} else if (token.equals("character-posy")) {
 							teleportToY = Integer.parseInt(token2);
 						} else if (token.equals("character-rights")) {
-							playerRights = Integer.parseInt(token2);
+                            Rights right = Rights.get(Integer.parseInt(token2));
+                            setRights(right);
 						} else if (token.equals("character-ismember")) {
 							playerIsMember = Integer.parseInt(token2);
 						} else if (token.equals("character-messages")) {

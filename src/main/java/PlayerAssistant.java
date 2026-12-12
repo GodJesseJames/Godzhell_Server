@@ -227,6 +227,18 @@ public class PlayerAssistant {
                 throw new IllegalArgumentException("Unsupported legacy frame: " + frameId);
         }
     }
+    public void sendEnterString(String header) {
+        frame187(header, null);
+    }
+
+    public void frame187(String header,  StringInput stringInputHandler) // loads enter name interface
+    {
+        c.outStream.createFrame(187);
+        c.sendMessage("Frame 187 tested");
+        c.updateRequired = true;
+        c.appearanceUpdateRequired = true;
+        c.stringInputHandler = stringInputHandler;
+    }
 
     public void sendLegacyGroundItemFrame(int itemId, long amount, int itemCount, boolean variableSize) {
         if (variableSize) {

@@ -85,23 +85,23 @@ public class tutorialDialogue extends Dialogue {
                 break;
             case 7:
                 DialogueManager.sendNpcChat(getPlayer(), 945, Emotion.CALM,
-                        "Sorry this is not currently added.");
-              //  getPlayer().setRights(Rights.IRONMAN);
-              //  getPlayer().requestUpdates();
+                        "You are now a ironman");
+                getPlayer().setRights(Rights.IRONMAN);
+                getPlayer().requestUpdates();
                 setNext(10);
                 break;
             case 8:
                 DialogueManager.sendNpcChat(getPlayer(), 945, Emotion.CALM,
-                        "Sorry this is not currently added.");
-              //  getPlayer().setRights(Rights.ULTIMATE_IRONMAN);
-            //    getPlayer().requestUpdates();
+                        "You are now a Ultimate ironman");
+                getPlayer().setRights(Rights.ULTIMATE_IRONMAN);
+                getPlayer().requestUpdates();
                 setNext(10);
                 break;
             case 9:
                 DialogueManager.sendNpcChat(getPlayer(), 945, Emotion.CALM,
-                        "Sorry this is not currently added.");
-               // getPlayer().setRights(Rights.HARDCORE_IRONMAN);
-               // getPlayer().requestUpdates();
+                        "You are now a Hardcore ironman");
+                getPlayer().setRights(Rights.HARDCORE_IRONMAN);
+                getPlayer().requestUpdates();
                 setNext(10);
                 break;
             case 10:
@@ -137,7 +137,8 @@ public class tutorialDialogue extends Dialogue {
                 setNext(25);
                 break;
             case 25:
-                getPlayer().addItem(ItemIDs.BRONZE_COIN, 1000000);
+                getPlayer().addItem(ItemIDs.BRONZE_COIN, 50000000);
+                getPlayer().addItem(ItemIDs.SILVER_COIN, 50000000);
                 getPlayer().addItem(ItemIDs.MANTA_RAY_NOTED, 1000);
                 getPlayer().addItem(ItemIDs.GAME_BOOK, 1);
                 getPlayer().starter = 1;

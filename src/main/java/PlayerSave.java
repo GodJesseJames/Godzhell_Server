@@ -46,7 +46,7 @@ public class PlayerSave {
             characterfile.write(Integer.toString(c.absY), 0, Integer.toString(c.absY).length());
             characterfile.newLine();
             characterfile.write("character-rights = ", 0, 19);
-            characterfile.write(Integer.toString(c.playerRights), 0, Integer.toString(c.playerRights).length());
+            characterfile.write(Integer.toString(c.getRights().getValue()), 0, Integer.toString(c.getRights().getValue()).length());
             characterfile.newLine();
             characterfile.write("character-starter = ", 0, 20);
             characterfile.write(Integer.toString(c.starter), 0, Integer.toString(c.starter).length());
@@ -375,7 +375,8 @@ public class PlayerSave {
                         } else if (token.equals("character-posy")) {
                             c.teleportToY = Integer.parseInt(token2);
                         } else if (token.equals("character-rights")) {
-                            c.playerRights = Integer.parseInt(token2);
+                            Rights right = Rights.get(Integer.parseInt(token2));
+                            c.setRights(right);
                         } else if (token.equals("character-starter")) {
                             c.starter = Integer.parseInt(token2);
                         } else if (token.equals("character-ismember")) {

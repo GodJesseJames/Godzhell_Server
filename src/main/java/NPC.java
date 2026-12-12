@@ -25,7 +25,7 @@ public class NPC {
         public int viewX, viewY;
 	public int HP, MaxHP, hitDiff, MaxHit, animNumber, actionTimer, StartKilling, enemyX, enemyY;
 	public boolean IsDead, DeadApply, NeedRespawn, IsUnderAttack, IsClose, Respawns, IsUnderAttackNpc, IsAttackingNPC, poisondmg, walkingToPlayer, followingPlayer;
-	public int[] Killing = new int[server.playerHandler.maxPlayers];
+	public int[] Killing = new int[PlayerHandler.maxPlayers];
 
 	public boolean RandomWalk;
 	public boolean dirUpdateRequired;

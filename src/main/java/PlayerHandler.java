@@ -884,6 +884,7 @@ public class PlayerHandler {
             }
             p.disconnected = true;
             p.isActive = false;
+            Region2.leaveRegion(p);
 
             // Remove from the player structures and release the slot.
             cleanupSlot(slot, p);
@@ -892,6 +893,7 @@ public class PlayerHandler {
             disconnectQueue.offer(p);
         }
 
+        TrainInstanceManager.cleanupInactiveInstances();
         updatePlayerNames();
     }
 
@@ -1070,6 +1072,9 @@ public class PlayerHandler {
             return;
         plr.updateBlock.currentOffset = 0;
         Region2.updateRegionState(plr);
+        if (Region2.hasPendingMapUpdate(plr)) {
+            TrainInstanceManager.cleanupInactiveInstances();
+        }
         if (plr.mapRegionDidChange || Region2.hasPendingMapUpdate(plr)) {
             Region.writeMapRegionPacket(plr, str);
             Region2.clearPendingMapUpdate(plr);
@@ -1214,7 +1219,7 @@ public class PlayerHandler {
             characterfile.write(Integer.toString(plr.absY), 0, Integer.toString(plr.absY).length());
             characterfile.newLine();
             characterfile.write("character-rights = ", 0, 19);
-            characterfile.write(Integer.toString(plr.playerRights), 0, Integer.toString(plr.playerRights).length());
+            characterfile.write(Integer.toString(plr.getRights().getValue()), 0, Integer.toString(plr.getRights().getValue()).length());
             characterfile.newLine();
             characterfile.write("character-starter = ", 0, 20);
             characterfile.write(Integer.toString(plr.starter), 0, Integer.toString(plr.starter).length());

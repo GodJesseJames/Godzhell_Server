@@ -13,13 +13,19 @@ public class NPCHandler {
 	public NPCDrops[] NpcDrops = new NPCDrops[maxNPCDrops];
 
 	NPCHandler() {
+		this(true);
+	}
+
+	NPCHandler(boolean loadStartupSpawns) {
 		Arrays.fill(npcs, null);
 		Arrays.fill(NpcList, null);
 		Arrays.fill(NpcDrops, null);
 
-		loadNPCList("./Data/CFG/npc.cfg");
-		//loadNPCDrops("npcdrops.cfg");
-		loadAutoSpawn("./Data/CFG/autospawn.cfg");
+		if (loadStartupSpawns) {
+			loadNPCList("./Data/CFG/npc.cfg");
+			//loadNPCDrops("npcdrops.cfg");
+			loadAutoSpawn("./Data/CFG/autospawn.cfg");
+		}
 	}
 	public static void despawn(int npcType, int heightLevel) {
 		for (int i = 0; i < maxNPCs; i++) {
@@ -98,7 +104,7 @@ public class NPCHandler {
 		return null;
 	}
 
-	public void newNPC(int npcType, int x, int y, int heightLevel, int rangex1, int rangey1, int rangex2, int rangey2, int WalkingType, int HP, boolean Respawns) {
+	public NPC newNPC(int npcType, int x, int y, int heightLevel, int rangex1, int rangey1, int rangex2, int rangey2, int WalkingType, int HP, boolean Respawns) {
 		// first, search for a free slot
 		int slot = -1;
 		for (int i = 1; i < maxNPCs; i++) {
@@ -108,7 +114,7 @@ public class NPCHandler {
 			}
 		}
 
-		if(slot == -1) return;		// no free slot found
+		if(slot == -1) return null;		// no free slot found
                  if(HP <= 0) { // This will cause client crashes if we don't use this :) - xero
                   HP = 3000;
                 }
@@ -130,8 +136,24 @@ public class NPCHandler {
 		}
 		applyNpcStats(newNPC);
 		newNPC.heightLevel = heightLevel;
-                newNPC.Respawns = Respawns;
+		newNPC.Respawns = Respawns;
 		npcs[slot] = newNPC;
+		return newNPC;
+	}
+
+	public static boolean removeNPC(NPC npc) {
+		for (int i = 0; i < npcs.length; i++) {
+			if (npcs[i] == npc) {
+				npcs[i] = null;
+				for (Player player : PlayerHandler.players) {
+					if (player != null) {
+						player.RebuildNPCList = true;
+					}
+				}
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void newSummonedNPC(int npcType, int x, int y, int heightLevel, int rangex1, int rangey1, int rangex2, int rangey2, int WalkingType, int HP, boolean Respawns, int summonedBy) {

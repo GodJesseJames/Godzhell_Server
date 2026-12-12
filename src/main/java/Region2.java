@@ -1,7 +1,11 @@
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 public final class Region2 {
@@ -9,6 +13,9 @@ public final class Region2 {
     public static final int CHUNKS_PER_AXIS = 13;
     private static final Map<Player, ActiveRegion> ACTIVE_REGIONS = new WeakHashMap<>();
     private static final Map<String, Template> SESSION_TEMPLATES = new HashMap<>();
+    private static final Map<Integer, AllocatedRegion> ALLOCATED_REGIONS = new HashMap<>();
+    private static final Set<Integer> RESERVED_REGION_IDS = new HashSet<>();
+    private static final Map<Integer, ConfiguredRegion> CONFIGURED_REGIONS = new HashMap<>();
 
     private Region2() {
     }
@@ -41,6 +48,209 @@ public final class Region2 {
         return new Template(destinationRegionX * 8, destinationRegionY * 8, chunks);
     }
 
+    /** Creates the configured source-to-destination clones once during server startup. */
+    public static void initializeConfiguredCopies(int[][] regionCopies) {
+        if (regionCopies == null) {
+            return;
+        }
+        synchronized (CONFIGURED_REGIONS) {
+            for (int[] regionCopy : regionCopies) {
+                if (regionCopy == null || regionCopy.length != 2) {
+                    throw new IllegalArgumentException("Each configured region copy must contain a source and destination");
+                }
+                int sourceRegionId = regionCopy[0];
+                int destinationRegionId = regionCopy[1];
+                validateRegionId(sourceRegionId);
+                validateRegionId(destinationRegionId);
+                if (sourceRegionId == destinationRegionId) {
+                    throw new IllegalArgumentException("Source and destination regions must differ");
+                }
+
+                ConfiguredRegion existing = CONFIGURED_REGIONS.get(destinationRegionId);
+                if (existing != null) {
+                    if (existing.sourceRegionId != sourceRegionId) {
+                        throw new IllegalArgumentException("Destination region " + destinationRegionId
+                                + " is already configured from source region " + existing.sourceRegionId);
+                    }
+                    continue;
+                }
+
+                Template template = copyRegion(sourceRegionId, destinationRegionId);
+                template.validateSourceRegions();
+                Region.registerDynamicRegion(destinationRegionId);
+                Region.copyRegionContents(sourceRegionId, destinationRegionId);
+                int sourceBaseX = RegionHelper.getRegionBaseX(sourceRegionId);
+                int sourceBaseY = RegionHelper.getRegionBaseY(sourceRegionId);
+                int destinationBaseX = RegionHelper.getRegionBaseX(destinationRegionId);
+                int destinationBaseY = RegionHelper.getRegionBaseY(destinationRegionId);
+                cloneGlobalObjects(sourceRegionId, sourceBaseX, sourceBaseY, destinationBaseX, destinationBaseY);
+                cloneNpcs(sourceRegionId, sourceBaseX, sourceBaseY, destinationBaseX, destinationBaseY);
+                CONFIGURED_REGIONS.put(destinationRegionId,
+                        new ConfiguredRegion(sourceRegionId, template));
+                System.out.println("[Region2] Cloned region " + sourceRegionId + " to configured region "
+                        + destinationRegionId + ".");
+            }
+        }
+    }
+
+    private static void validateRegionId(int regionId) {
+        if (regionId < 0 || regionId > 0xffff) {
+            throw new IllegalArgumentException("Region ID must be between 0 and 65535: " + regionId);
+        }
+    }
+
+    static Template getConfiguredTemplate(int destinationRegionId) {
+        synchronized (CONFIGURED_REGIONS) {
+            ConfiguredRegion configuredRegion = CONFIGURED_REGIONS.get(destinationRegionId);
+            return configuredRegion == null ? null : configuredRegion.template;
+        }
+    }
+
+    /** Clones the region containing the supplied boundary into an automatically selected free region. */
+    public static AllocatedRegion copyRegion(Boundary sourceBoundary) {
+        Objects.requireNonNull(sourceBoundary, "sourceBoundary");
+        int minX = sourceBoundary.getMinimumX();
+        int minY = sourceBoundary.getMinimumY();
+        int maxX = sourceBoundary.getMaximumX();
+        int maxY = sourceBoundary.getMaximumY();
+        if (minX < 0 || minY < 0 || maxX < minX || maxY < minY || maxX > 0x3fff || maxY > 0x3fff) {
+            throw new IllegalArgumentException("Source boundary must be within valid world coordinates");
+        }
+
+        int sourceRegionId = RegionHelper.getRegionId(minX, minY);
+        if (RegionHelper.getRegionId(maxX, maxY) != sourceRegionId) {
+            throw new IllegalArgumentException("Source boundary must fit inside one 64x64 region");
+        }
+        return copyRegion(sourceRegionId);
+    }
+
+    /** Clones a source region into the next free destination and returns its boundary and map template. */
+    public static AllocatedRegion copyRegion(int sourceRegionId) {
+        synchronized (ALLOCATED_REGIONS) {
+            int destinationRegionId = findFreeRegionId();
+            Template template = copyRegion(sourceRegionId, destinationRegionId);
+            template.validateSourceRegions();
+            int destinationBaseX = RegionHelper.getRegionBaseX(destinationRegionId);
+            int destinationBaseY = RegionHelper.getRegionBaseY(destinationRegionId);
+            int sourceBaseX = RegionHelper.getRegionBaseX(sourceRegionId);
+            int sourceBaseY = RegionHelper.getRegionBaseY(sourceRegionId);
+            boolean registeredRegion = Region.registerDynamicRegion(destinationRegionId);
+            Region.copyRegionContents(sourceRegionId, destinationRegionId);
+            List<GlobalObject> clonedObjects = cloneGlobalObjects(sourceRegionId, sourceBaseX, sourceBaseY,
+                    destinationBaseX, destinationBaseY);
+            List<NPC> clonedNpcs = cloneNpcs(sourceRegionId, sourceBaseX, sourceBaseY,
+                    destinationBaseX, destinationBaseY);
+            Boundary boundary = new Boundary(destinationBaseX, destinationBaseY,
+                    destinationBaseX + 63, destinationBaseY + 63);
+            AllocatedRegion allocatedRegion = new AllocatedRegion(destinationRegionId, boundary, template,
+                    registeredRegion, clonedObjects, clonedNpcs);
+            ALLOCATED_REGIONS.put(destinationRegionId, allocatedRegion);
+            RESERVED_REGION_IDS.add(destinationRegionId);
+            return allocatedRegion;
+        }
+    }
+
+    private static List<GlobalObject> cloneGlobalObjects(int sourceRegionId, int sourceBaseX, int sourceBaseY,
+                                                          int destinationBaseX, int destinationBaseY) {
+        List<GlobalObject> clonedObjects = new ArrayList<>();
+        GlobalObjects globalObjects = server.getGlobalObjects();
+        int offsetX = destinationBaseX - sourceBaseX;
+        int offsetY = destinationBaseY - sourceBaseY;
+        for (GlobalObject object : globalObjects.getObjectsInRegion(sourceRegionId)) {
+            GlobalObject clone = new GlobalObject(object.getObjectId(), object.getX() + offsetX,
+                    object.getY() + offsetY, object.getHeight(), object.getFace(), object.getType(),
+                    object.getTicksRemaining(), object.getRestoreId());
+            globalObjects.add(clone);
+            clonedObjects.add(clone);
+        }
+        return clonedObjects;
+    }
+
+    private static List<NPC> cloneNpcs(int sourceRegionId, int sourceBaseX, int sourceBaseY,
+                                       int destinationBaseX, int destinationBaseY) {
+        List<NPC> clonedNpcs = new ArrayList<>();
+        NPCHandler npcHandler = server.npcHandler;
+        if (npcHandler == null) {
+            return clonedNpcs;
+        }
+
+        int offsetX = destinationBaseX - sourceBaseX;
+        int offsetY = destinationBaseY - sourceBaseY;
+        for (NPC npc : NPCHandler.npcs) {
+            if (npc == null || npc.followingPlayer || npc.npcType == NPCHandler.MINI_ME_NPC_ID
+                    || RegionHelper.getRegionId(npc.makeX, npc.makeY) != sourceRegionId) {
+                continue;
+            }
+
+            int rangeX1 = translateNpcRange(npc.moverangeX1, offsetX, destinationBaseX, destinationBaseX + 63);
+            int rangeY1 = translateNpcRange(npc.moverangeY1, offsetY, destinationBaseY, destinationBaseY + 63);
+            int rangeX2 = translateNpcRange(npc.moverangeX2, offsetX, destinationBaseX, destinationBaseX + 63);
+            int rangeY2 = translateNpcRange(npc.moverangeY2, offsetY, destinationBaseY, destinationBaseY + 63);
+            NPC clone = npcHandler.newNPC(npc.npcType, npc.makeX + offsetX, npc.makeY + offsetY,
+                    npc.heightLevel, rangeX1, rangeY1, rangeX2, rangeY2,
+                    npc.walkingType, npc.MaxHP, npc.Respawns);
+            if (clone != null) {
+                clonedNpcs.add(clone);
+            }
+        }
+        return clonedNpcs;
+    }
+
+    private static int translateNpcRange(int coordinate, int offset, int minimum, int maximum) {
+        if (coordinate <= 0) {
+            return coordinate;
+        }
+        return Math.max(minimum, Math.min(maximum, coordinate + offset));
+    }
+
+    private static int findFreeRegionId() {
+        Set<Integer> occupiedRegionIds = new HashSet<>();
+        for (int regionId : Region.getLoadedRegionIds()) {
+            occupiedRegionIds.add(regionId);
+        }
+        occupiedRegionIds.addAll(RESERVED_REGION_IDS);
+
+        for (int regionX = 0xff; regionX >= 0; regionX--) {
+            for (int regionY = 0xff; regionY >= 0; regionY--) {
+                int regionId = (regionX << 8) | regionY;
+                if (!occupiedRegionIds.contains(regionId)) {
+                    return regionId;
+                }
+            }
+        }
+        throw new IllegalStateException("No free region is available for a custom clone");
+    }
+
+    /** Releases a destination region so a later clone can reuse it. */
+    public static boolean releaseRegion(AllocatedRegion allocatedRegion) {
+        Objects.requireNonNull(allocatedRegion, "allocatedRegion");
+        synchronized (ALLOCATED_REGIONS) {
+            if (ALLOCATED_REGIONS.get(allocatedRegion.destinationRegionId) != allocatedRegion) {
+                return false;
+            }
+            synchronized (ACTIVE_REGIONS) {
+                for (ActiveRegion activeRegion : ACTIVE_REGIONS.values()) {
+                    if (activeRegion.template == allocatedRegion.template) {
+                        return false;
+                    }
+                }
+                SESSION_TEMPLATES.entrySet().removeIf(entry -> entry.getValue() == allocatedRegion.template);
+            }
+            for (GlobalObject object : allocatedRegion.clonedObjects) {
+                server.getGlobalObjects().removeImmediately(object);
+            }
+            for (NPC npc : allocatedRegion.clonedNpcs) {
+                NPCHandler.removeNPC(npc);
+            }
+            if (allocatedRegion.registeredRegion) {
+                Region.unregisterDynamicRegion(allocatedRegion.destinationRegionId);
+            }
+            ALLOCATED_REGIONS.remove(allocatedRegion.destinationRegionId);
+            RESERVED_REGION_IDS.remove(allocatedRegion.destinationRegionId);
+            return true;
+        }
+    }
+
     public static void enterRegion(Player player, Template template) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(template, "template");
@@ -55,6 +265,16 @@ public final class Region2 {
         }
     }
 
+    public static void enterRegion(Player player, AllocatedRegion allocatedRegion) {
+        Objects.requireNonNull(allocatedRegion, "allocatedRegion");
+        synchronized (ALLOCATED_REGIONS) {
+            if (ALLOCATED_REGIONS.get(allocatedRegion.destinationRegionId) != allocatedRegion) {
+                throw new IllegalStateException("The allocated region has already been released");
+            }
+            enterRegion(player, allocatedRegion.template);
+        }
+    }
+
     public static void leaveRegion(Player player) {
         Objects.requireNonNull(player, "player");
         synchronized (ACTIVE_REGIONS) {
@@ -64,8 +284,17 @@ public final class Region2 {
 
     public static void updateRegionState(Player player) {
         Objects.requireNonNull(player, "player");
+        Template configuredTemplate = getConfiguredTemplateAt(player.absX, player.absY);
         synchronized (ACTIVE_REGIONS) {
             ActiveRegion activeRegion = ACTIVE_REGIONS.get(player);
+            if (configuredTemplate != null) {
+                if (activeRegion == null || activeRegion.template != configuredTemplate) {
+                    ACTIVE_REGIONS.put(player, new ActiveRegion(configuredTemplate, true));
+                } else {
+                    activeRegion.hasEnteredTemplate = true;
+                }
+                return;
+            }
             if (activeRegion == null || activeRegion.template == null) {
                 Template rememberedTemplate = SESSION_TEMPLATES.get(getPlayerKey(player));
                 if (rememberedTemplate == null || !rememberedTemplate.containsTile(player.absX, player.absY)) {
@@ -82,15 +311,31 @@ public final class Region2 {
         }
     }
 
+    private static Template getConfiguredTemplateAt(int x, int y) {
+        synchronized (CONFIGURED_REGIONS) {
+            for (ConfiguredRegion configuredRegion : CONFIGURED_REGIONS.values()) {
+                if (configuredRegion.template.containsTile(x, y)) {
+                    return configuredRegion.template;
+                }
+            }
+        }
+        return null;
+    }
+
     private static String getPlayerKey(Player player) {
         return player.playerName == null ? null : player.playerName.toLowerCase(Locale.ROOT);
     }
 
     static Template getActiveTemplate(Player player) {
+        Template template;
         synchronized (ACTIVE_REGIONS) {
             ActiveRegion activeRegion = ACTIVE_REGIONS.get(player);
-            return activeRegion == null ? null : activeRegion.template;
+            template = activeRegion == null ? null : activeRegion.template;
         }
+        if (template != null) {
+            return template;
+        }
+        return getConfiguredTemplateAt(player.absX, player.absY);
     }
 
     public static boolean hasPendingMapUpdate(Player player) {
@@ -158,6 +403,47 @@ public final class Region2 {
         private ActiveRegion(Template template, boolean hasEnteredTemplate) {
             this.template = template;
             this.hasEnteredTemplate = hasEnteredTemplate;
+        }
+    }
+
+    private static final class ConfiguredRegion {
+        private final int sourceRegionId;
+        private final Template template;
+
+        private ConfiguredRegion(int sourceRegionId, Template template) {
+            this.sourceRegionId = sourceRegionId;
+            this.template = template;
+        }
+    }
+
+    public static final class AllocatedRegion {
+        private final int destinationRegionId;
+        private final Boundary boundary;
+        private final Template template;
+        private final boolean registeredRegion;
+        private final List<GlobalObject> clonedObjects;
+        private final List<NPC> clonedNpcs;
+
+        private AllocatedRegion(int destinationRegionId, Boundary boundary, Template template,
+                                boolean registeredRegion, List<GlobalObject> clonedObjects, List<NPC> clonedNpcs) {
+            this.destinationRegionId = destinationRegionId;
+            this.boundary = boundary;
+            this.template = template;
+            this.registeredRegion = registeredRegion;
+            this.clonedObjects = clonedObjects;
+            this.clonedNpcs = clonedNpcs;
+        }
+
+        public int getDestinationRegionId() {
+            return destinationRegionId;
+        }
+
+        public Boundary getBoundary() {
+            return boundary;
+        }
+
+        public Template getTemplate() {
+            return template;
         }
     }
 

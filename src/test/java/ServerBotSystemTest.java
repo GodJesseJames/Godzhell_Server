@@ -415,9 +415,13 @@ public final class ServerBotSystemTest {
         assertTrue(bot.executeCommand("::home"), "home command is accepted");
         assertEquals(3015, bot.teleportToX, "home command uses the server home X");
         assertEquals(3452, bot.teleportToY, "home command uses the server home Y");
+        bot.teleportToX = bot.teleportToY = -1;
         assertTrue(bot.executeCommand("::train"), "train command is accepted");
+        assertTrue(bot.getDialogue() instanceof TrainDialogue, "train command opens the train options");
+        bot.process();
         assertEquals(3117, bot.teleportToX, "train command uses the train X");
         assertEquals(9849, bot.teleportToY, "train command uses the train Y");
+        testTrainInstanceUsesTrainRoomEntry(bot);
         assertTrue(bot.executeCommand("::skills"), "skills alias is accepted");
         assertEquals(3254, bot.teleportToX, "skills alias uses the skills-area X");
         assertEquals(3287, bot.teleportToY, "skills alias uses the skills-area Y");
@@ -452,6 +456,26 @@ public final class ServerBotSystemTest {
         assertTrue(selected == nearest, "bot attacks combat NPCs without relying on manual allowlists");
 
         testNpcRetaliatesAgainstBot(bot);
+    }
+
+    private static void testTrainInstanceUsesTrainRoomEntry(ServerBot bot) {
+        bot.absX = 12000;
+        bot.absY = 9000;
+        bot.heightLevel = 2;
+        TrainDialogue dialogue = new TrainDialogue();
+        dialogue.setPlayer(bot);
+
+        assertTrue(dialogue.clickButton(DialogueConstants.OPTIONS_2_2),
+                "train instance option is handled");
+        int destinationRegionId = RegionHelper.getRegionId(bot.teleportToX, bot.teleportToY);
+        assertEquals(45, bot.teleportToX - RegionHelper.getRegionBaseX(destinationRegionId),
+                "train instance preserves the room entrance X");
+        assertEquals(57, bot.teleportToY - RegionHelper.getRegionBaseY(destinationRegionId),
+                "train instance preserves the room entrance Y");
+        assertEquals(0, bot.heightLevel, "train instance enters on the ground level");
+
+        Region2.leaveRegion(bot);
+        bot.teleportToX = bot.teleportToY = -1;
     }
 
     private static void testNpcRetaliatesAgainstBot(ServerBot bot) {
