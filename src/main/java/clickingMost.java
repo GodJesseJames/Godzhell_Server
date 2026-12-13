@@ -1,16 +1,23 @@
-public class clickingMost { 
-	
-public void clicking(int a){
-client c = (client) server.playerHandler.players[a];
-	if(c.playerName.equalsIgnoreCase("traxxas")) {
-		c.println_debug("Case 185: " + c.actionButtonId);
+public class clickingMost implements PacketType {
+	static int readActionButtonId(stream input) {
+		return input.readUnsignedWord();
 	}
-	if (c.getDialogue() != null && c.getDialogue().clickButton(c.actionButtonId)) {
+
+	@Override
+	public void processPacket (client c, int packetType, int packetSize) {
+		int actionButtonId = readActionButtonId(c.inStream);
+		if (c.debugMessages) {
+			c.sendMessage("actionbutton: " + actionButtonId + "");
+		}
+	if (c.getDialogue() != null && c.getDialogue().clickButton(actionButtonId)) {
 		return;
 	}
-	BlastFurnace.clickButton(c, c.actionButtonId);
-	c.getSmithing().getBar(c, c.actionButtonId);
-		switch(c.actionButtonId) {
+	if (c.getSmithing().handleMakeInterfaceQuantityButton(actionButtonId)) {
+		return;
+	}
+	BlastFurnace.clickButton(c, actionButtonId);
+	c.getSmithing().getBar(c, actionButtonId);
+		switch(actionButtonId) {
 			case 73146:
 				c.depositInventory();
 				break;
@@ -273,7 +280,7 @@ client c = (client) server.playerHandler.players[a];
 		case 58032:
 		case 58033:
 		case 58034:
-			c.getBankPin().pinEnter(c.actionButtonId);
+			c.getBankPin().pinEnter(actionButtonId);
 			break;
 
 			case 29063://axes
@@ -942,7 +949,7 @@ client c = (client) server.playerHandler.players[a];
 				}
 				else
 				{
-					c.customCommand("tzar"); //made by Musicmad441
+					c.customCommand("train"); //made by Musicmad441
 				}
 				break;
 			case 164:
@@ -1151,8 +1158,10 @@ client c = (client) server.playerHandler.players[a];
 			default:
 				c.parseIncomingPackets2();
 				//System.out.println("Player stands in: X="+absX+" Y="+absY);
-				c.println_debug("Case 185: Action Button: "+c.actionButtonId);
+				c.println_debug("Case 185: Action Button: "+actionButtonId);
 				break;
 }
 }
+
+
 }

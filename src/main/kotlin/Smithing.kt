@@ -1,10 +1,14 @@
 @file:OptIn(ExperimentalStdlibApi::class)
 
 import org.python.compiler.ClassFile.fixName
-import java.util.*
 
 
 class Smithing(private val c: client) {
+
+    private var makeInterfaceQuantity = 1
+    private var awaitingMakeInterfaceCustomAmount = false
+    private var smeltCycleActive = false
+    private val smeltingEventId = SmeltingSelection.MAKE_INTERFACE_ID
 
 
     internal enum class BarData(
@@ -25,28 +29,27 @@ class Smithing(private val c: client) {
         ADAMANANT_BAR(5, 70, 37, 449, 453, 1, 6, 2361),
         RUNE_BAR(6, 85, 50, 451, 453, 1, 8, 2363),
         SILVER_BAR(7, 20, 13, 442, -1, 1, -1, 2355),
-        GOLD_BAR(8, 40, 22, 444, -1, 1, -1, 2357);
+        GOLD_BAR(8, 40, 22, 444, -1, 1, -1, 2357),
+        ELEMENTAL_BAR(9, 20, 18, 2892, 453, 1, 4, 2893),
+        DRAGNITE_BAR(10, 95, 50, 11966, 453, 1, 16, 11968);
 
         companion object {
-            fun forId(id: Int): BarData {
-                for (bar in values()) if (bar.index == id) return bar
-                return BRONZE_BAR
-            }
+            fun forId(id: Int): BarData? = values().firstOrNull { it.index == id }
         }
     }
 
     private val SMELT_BARS = intArrayOf(
         2349, 2351, 2355, 2353, 2357, 2359,
-        2361, 2363
+        2361, 2363, 11968
     )
     private val SMELT_FRAME = intArrayOf(
         2405, 2406, 2407, 2409, 2410, 2411,
         2412, 2413
     )
-    private val BAR_REQS = intArrayOf(1, 15, 20, 30, 40, 50, 70, 85)
-    private val ORE_1 = intArrayOf(438, 440, -1, 440, 444, 447, 449, 451)
-    private val ORE_2 = intArrayOf(436, -1, -1, -1, -1, -1, -1, -1)
-    private val SMELT_EXP = intArrayOf(6, 13, -1, 18, 23, 30, 38, 50)
+    private val BAR_REQS = intArrayOf(1, 15, 20, 30, 40, 50, 70, 85, 95)
+    private val ORE_1 = intArrayOf(438, 440, -1, 440, 444, 447, 449, 451, 11966)
+    private val ORE_2 = intArrayOf(436, -1, -1, -1, -1, -1, -1, -1, -1)
+    private val SMELT_EXP = intArrayOf(6, 13, -1, 18, 23, 30, 38, 50, 80)
     private var oreId2 = 0
     private var barId = 0
     fun canSmelt(barType: Int): Boolean {
@@ -101,79 +104,95 @@ class Smithing(private val c: client) {
         for (j in SMELT_FRAME.indices) {
             c.sendFrame246(SMELT_FRAME[j], 150, SMELT_BARS[j])
         }
-        c.sendFrame164(2400)
+        c.sendFrame164(SmeltingSelection.MAKE_INTERFACE_ID)
+        c.sendFrame34(SmeltingSelection.MAKE_INTERFACE_ITEMS_ID, SmeltingSelection.getBarItemIds(), 1)
         c.smeltInterface = true
+        makeInterfaceQuantity = 1
+        awaitingMakeInterfaceCustomAmount = false
     }
     fun doAmount(c: client, amount: Int, bartype: Int) {
-        c.doAmount = amount
-        smeltBar(c, bartype)
+        smeltBar(c, bartype, amount)
+    }
+
+    fun handleMakeInterfaceItem(slot: Int, itemId: Int): Boolean {
+        if (!c.smeltInterface || c.isSmething) {
+            return false
+        }
+        if (!SmeltingSelection.isValidItemSelection(slot, itemId)) {
+            return false
+        }
+        val barType = SmeltingSelection.barTypeForItemId(itemId)
+        if (barType == 0) {
+            return false
+        }
+        smeltBar(c, barType, makeInterfaceQuantity)
+        return true
+    }
+
+    fun handleMakeInterfaceQuantityButton(buttonId: Int): Boolean {
+        if (!c.smeltInterface || !SmeltingSelection.isMakeInterfaceQuantityButton(buttonId)) {
+            return false
+        }
+        if (buttonId == SmeltingSelection.MAKE_INTERFACE_CUSTOM_AMOUNT_BUTTON_ID) {
+            awaitingMakeInterfaceCustomAmount = true
+            return true
+        }
+        if (!c.isSmething) {
+            makeInterfaceQuantity = SmeltingSelection.quantityForMakeInterfaceButton(buttonId)
+            awaitingMakeInterfaceCustomAmount = false
+        }
+        return true
+    }
+
+    fun receiveMakeInterfaceCustomAmount(amount: Int): Boolean {
+        if (!c.smeltInterface || !awaitingMakeInterfaceCustomAmount) {
+            return false
+        }
+        awaitingMakeInterfaceCustomAmount = false
+        if (!c.isSmething && amount > 0) {
+            makeInterfaceQuantity = amount
+        }
+        return true
+    }
+
+    fun onInterfaceClosed() {
+        c.smeltInterface = false
+        makeInterfaceQuantity = 1
+        awaitingMakeInterfaceCustomAmount = false
+        if (smeltCycleActive) {
+            c.isSmething = false
+            c.doAmount = 0
+            CycleEventHandler.getSingleton().stopEvents(c, smeltingEventId)
+        }
     }
     private fun hasItems(c: client, bar: BarData): Boolean {
-
-        val item1 = bar.itemRequired1
-        val item2 = bar.itemRequired2
-        val amount2 = bar.secondItemAmount
-
-        // If both items are required
-        if (item1 > 0 && item2 > 0) {
-
-            val hasItem1 = c.playerHasItem(item1)
-            val hasItem2 = if (amount2 > 0) {
-                c.playerHasItem(item2, amount2)   // Correctly checks amounts
+        val hasFirstItem = c.playerHasItem(bar.itemRequired1, bar.firstItemAmount)
+        val hasSecondItem = bar.itemRequired2 <= 0 ||
+                c.playerHasItem(bar.itemRequired2, bar.secondItemAmount)
+        if (hasFirstItem && hasSecondItem) {
+            return true
+        }
+        val firstName = c.getItemName(bar.itemRequired1)
+        val message = if (bar.itemRequired2 <= 0) {
+            "You need $firstName to make this bar."
+        } else {
+            val secondName = c.getItemName(bar.itemRequired2)
+            if (bar.secondItemAmount > 1) {
+                "You need $firstName and ${bar.secondItemAmount} $secondName to make this bar."
             } else {
-                c.playerHasItem(item2)
-            }
-
-            if (!hasItem1 || !hasItem2) {
-
-                val name1 = c.getItemName(item1)
-                val name2 = c.getItemName(item2)
-
-                val msg = if (amount2 <= 1) {
-                    "You need $name1 and $name2 to make this bar."
-                } else {
-                    "You need $name1 and $amount2 × $name2 to make this bar."
-                }
-
-                c.sendMessage(msg)
-                c.RemoveAllWindows()
-
-                return false
+                "You need $firstName and $secondName to make this bar."
             }
         }
-
-        return true
-    }
-
-    private fun hasItem(c: client, bar: BarData): Boolean {
-        if (bar.itemRequired2 < 0) {
-            val name: String = c.getItemName(bar.itemRequired1).lowercase(Locale.getDefault())
-            if (!c.playerHasItem(bar.itemRequired1)) {
-                c.sendMessage("You need $name to make this bar.")
-                c.RemoveAllWindows()
-                return false
-            }
-        }
-        return true
-    }
-
-    private fun hasCoalAmount(c: client, bar: BarData): Boolean {
-        if (bar.secondItemAmount > 0) {
-            if (!c.playerHasItem(bar.itemRequired2, bar.secondItemAmount)) {
-                val name: String = c.getItemName(bar.itemRequired1).lowercase(Locale.getDefault())
-                c.sendMessage("You need " + name + " and " + bar.secondItemAmount + " coal ores to make this bar.")
-                c.RemoveAllWindows()
-                return false
-            }
-        }
-        return true
+        c.sendMessage(message)
+        c.RemoveAllWindows()
+        return false
     }
 
     /**
      * Gets the index from DATA for which bar to smelt
      */
     fun getBar(c: client?, buttonId: Int) {
-        // Map button -> (barId, preset list)
+        // Map button -> (barId, smelt amount options)
 
         val presets: MutableMap<Int, BarPreset> = HashMap<Int, BarPreset>()
 
@@ -228,17 +247,19 @@ class Smithing(private val c: client) {
         // Lookup
         val preset: BarPreset = presets[buttonId] ?: return
 
-        // Execute the smelting amounts
-        for (amount in preset.amounts) {
-            if (c != null) {
-                doAmount(c, amount, preset.barId)
-            }
+        // Execute the selected smelting amount
+        if (c != null) {
+            doAmount(c, preset.amount, preset.barId)
         }
     }
 
 
-    private fun smeltBar(c: client, bartype: Int) {
+    private fun smeltBar(c: client, bartype: Int, requestedAmount: Int) {
         val bar = BarData.forId(bartype) ?: return
+
+        if (requestedAmount <= 0 || c.disconnected || c.isSmething || smeltCycleActive) {
+            return
+        }
 
         // Level check
         if (c.playerLevel[13] < bar.level) {
@@ -246,22 +267,44 @@ class Smithing(private val c: client) {
             return
         }
 
-        // Already smelting OR missing ingredients
-        if (c.isSmething || !hasItems(c, bar) || !hasCoalAmount(c, bar)) {
+        if (!hasItems(c, bar)) {
+            c.smeltInterface = false
             return
         }
 
+        val firstItemCount = inventoryAmount(c, bar.itemRequired1)
+        val secondItemCount = if (bar.itemRequired2 > 0) inventoryAmount(c, bar.itemRequired2) else 0L
+        val available = SmeltingSelection.maxCraftable(
+            firstItemCount,
+            bar.firstItemAmount,
+            secondItemCount,
+            bar.secondItemAmount
+        )
+        val amount = SmeltingSelection.capRequestedQuantity(requestedAmount, available)
+        if (amount <= 0) {
+            return
+        }
+        if (amount < requestedAmount) {
+            c.sendMessage("You only have enough ingredients to smelt $amount bars.")
+        }
+
+        c.doAmount = amount
         c.isSmething = true
+        smeltCycleActive = true
+        c.smeltInterface = false
+        makeInterfaceQuantity = 1
+        awaitingMakeInterfaceCustomAmount = false
         c.RemoveAllWindows()
 
         CycleEventHandler.getSingleton().addEvent(
+            smeltingEventId,
             c,
             object : CycleEvent() {
 
                 override fun execute(container: CycleEventContainer) {
 
                     // Completed?
-                    if (c.doAmount <= 0 || !c.isSmething) {
+                    if (c.disconnected || c.doAmount <= 0 || !c.isSmething || !smeltCycleActive) {
                         container.stop()
                         return
                     }
@@ -270,30 +313,22 @@ class Smithing(private val c: client) {
                     val hasItem1 = c.playerHasItem(bar.itemRequired1, bar.firstItemAmount)
 
 // Second ore (only check if required)
-                    val hasItem2 = if (bar.itemRequired2 != -1) {
+                    val hasItem2 = if (bar.itemRequired2 > 0) {
                         c.playerHasItem(bar.itemRequired2, bar.secondItemAmount)
                     } else {
                         false
                     }
 
-                    if (!hasItem1 && !hasItem2) {
+                    if (!hasItem1 || (bar.itemRequired2 > 0 && !hasItem2)) {
 
-                    c.sendMessage("You don't have enough ores to continue!")
+                        c.sendMessage("You don't have enough ores to continue!")
+                        c.doAmount = 0
                         container.stop()
                         return
                     }
-                    if (bar.firstItemAmount <= 1) {
-                        // Simple 1 + 1 recipe
-                        c.deleteItem2(bar.itemRequired1, 1)
-                    } else {
-                        c.deleteItem2(bar.itemRequired1, bar.firstItemAmount)
-                    }
-                    if (bar.secondItemAmount <= 1) {
-                        // Simple 1 + 1 recipe
-                        c.deleteItem2(bar.itemRequired2, 1)
-                    } else {
-                        // Multi-amount recipe
-                        c.deleteItem2(bar.itemRequired2, bar.firstItemAmount)
+                    c.deleteItem2(bar.itemRequired1, bar.firstItemAmount)
+                    if (bar.itemRequired2 > 0) {
+                        c.deleteItem2(bar.itemRequired2, bar.secondItemAmount)
                     }
 
                     // com.Ghreborn.model.Animation + XP + product
@@ -343,11 +378,27 @@ class Smithing(private val c: client) {
 
                 override fun onStopped() {
                     c.isSmething = false
+                    c.doAmount = 0
+                    smeltCycleActive = false
                 }
 
             },
             AnimationLength.getFrameLength(899) + 2
         )
+    }
+
+    private fun inventoryAmount(c: client, itemId: Int): Long {
+        var amount = 0L
+        for (slot in c.playerItems.indices) {
+            if (c.playerItems[slot] == itemId + 1 && c.playerItemsN[slot] > 0) {
+                val slotAmount = c.playerItemsN[slot]
+                if (Long.MAX_VALUE - amount < slotAmount) {
+                    return Long.MAX_VALUE
+                }
+                amount += slotAmount
+            }
+        }
+        return amount
     }
 
 

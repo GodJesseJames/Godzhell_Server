@@ -184,7 +184,8 @@ public enum Mineral {
     RUNE(new int[] { 14859 },450,  -1,"rune", 85, 125, 0, 100, 39, 12500, true, generateExclusive(451)),
     RUNE_BIG_1(new int[] { 33078 },33400,  -1,"rune", 85, 125, 0, 100, 39, 12500, true, generateExclusive(451)),
     RUNE_SMALL_1(new int[] { 33079 },33401,  -1,"rune", 85, 125, 0, 100, 39, 12500, true, generateExclusive(451)),
-
+    DRAGONITE(new int[] { ObjectIDs.DRAGNITE_ROCKS },450,  -1,"Dragonite", 95, 150, 0, 100, 39, 12500, true, generateExclusive(ItemIDs.DRAGNITE_ORE)),
+    DRAGONITE2(new int[] { ObjectIDs.DRAGNITE_ROCKS_2 },450,  -1,"Dragonite", 95, 150, 0, 100, 39, 12500, true, generateExclusive(ItemIDs.DRAGNITE_ORE)),
     ESSENCE(new int[] { 7471, 14912 }, 450, -1,"none", 1, 5, -1, -1, 5, 15000, false, generateExclusive(-1)),
     GEM(new int[] { 9030, 7464 }, 450, -1,"none", 40, 60, 20, 25, 20, 15000, true, new MineralReturn() {
 

@@ -1,6 +1,6 @@
-public final class DialogueSwitchPacket implements PacketHandler {
+public final class DialogueSwitchPacket implements PacketType {
     @Override
-    public void handle(client player) {
+    public void processPacket(client player, int packetType, int packetSize) {
         player.handleDialogue(player);
     }
 }

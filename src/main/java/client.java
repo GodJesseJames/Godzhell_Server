@@ -34,8 +34,12 @@ public class client extends Player {
     private long lastRunRecovery;
 
     private final Farming farming = new Farming(this);
+    private final DwarfMultiCannon dwarfMultiCannon = new DwarfMultiCannon(this);
     public Farming getFarming() {
         return farming;
+    }
+    public DwarfMultiCannon getDwarfMultiCannon() {
+        return dwarfMultiCannon;
     }
     private final Brewing brewing = new Brewing(this);
     public Brewing getBrewing() {
@@ -2923,6 +2927,9 @@ public void DoAction() {
 public void sendFrame34(int frame,int item,int slot,long amount){
 playerAssistant.sendFrame34(frame, item, slot, amount);
 }
+public void sendFrame34(int frame,int[] items,long amount){
+playerAssistant.sendFrame34(frame, items, amount);
+}
 
 public void ResetWalkTo() {
  ActionType = -1;
@@ -2930,7 +2937,45 @@ public void ResetWalkTo() {
  destinationY = -1;
  destinationID = -1;
  destinationRange = 1;
+ objectXOffset = 0;
+ objectYOffset = 0;
  WalkingTo = false;
+}
+private boolean handleThievingStall(int objectID, int objectX, int objectY) {
+    switch (objectID) {
+        case ObjectIDs.GEM_STALL_2:
+            TheifStall("gem stall", "and recieve 550k", 80, 1000 * playerLevel[17], ItemIDs.BRONZE_COIN, 350000, 5, 0x340, 634, objectX, objectY, 55, objectID);
+            return true;
+        case ObjectIDs.SCIMITAR_STALL:
+            TheifStall("scimitar stall", "and recieve 100k", 50, 2000 * playerLevel[17], ItemIDs.BRONZE_COIN, 100000, 5, 0x340, 634, objectX, objectY, 55, objectID);
+            return true;
+        case ObjectIDs.MAGIC_STALL:
+            TheifStall("magic stall", "and recieve 250k", 30, 1500 * playerLevel[17], ItemIDs.BRONZE_COIN, 250000, 5, 0x340, 620, objectX, objectY, 95, objectID);
+            return true;
+        case ObjectIDs.GENERAL_STALL:
+            TheifStall("general stall", "and recieve 50k", 1, 500 * playerLevel[17], ItemIDs.BRONZE_COIN, 50000, 5, 0x340, 620, objectX, objectY, 95, objectID);
+            return true;
+        case ObjectIDs.SILK_STALL_2:
+            TheifStall("silk stall", "and recieve 4M", 99, 100000 * playerLevel[17], ItemIDs.BRONZE_COIN, 4000000, 5, 0x340, 634, objectX, objectY, 55, objectID);
+            return true;
+        case ObjectIDs.SILVER_STALL_2:
+            TheifStall("silver stall", "and recieve 900k", 91, 11000 * playerLevel[17], ItemIDs.BRONZE_COIN, 900000, 5, 0x340, 634, objectX, objectY, 55, objectID);
+            return true;
+        case ObjectIDs.BAKERS_STALL:
+            TheifStall("baker stall", "and recieve 50k", 1, 500 * playerLevel[17], ItemIDs.BRONZE_COIN, 50000, 5, 0x340, 620, objectX, objectY, 95, objectID);
+            return true;
+        case ObjectIDs.FUR_STALL_2:
+            TheifStall("fur stall", "and recieve 250k", 30, 1500 * playerLevel[17], ItemIDs.BRONZE_COIN, 250000, 5, 0x340, 634, objectX, objectY, 95, objectID);
+            return true;
+        case ObjectIDs.SPICE_STALL_2:
+            TheifStall("spice stall", "and recieve 500k", 60, 2500 * playerLevel[17], ItemIDs.BRONZE_COIN, 500000, 5, 0x340, 634, objectX, objectY, 55, objectID);
+            return true;
+        case ObjectIDs.TEA_STALL:
+            TheifStall("tea stall", "and recieve 250 coins", 1, 5 * playerLevel[17], ItemIDs.COINS, 250, 5, 0x340, 634, objectX, objectY, 55, objectID);
+            return true;
+        default:
+            return false;
+    }
 }
     private void processGate(
             int objectID,
@@ -2991,6 +3036,22 @@ public void ResetWalkTo() {
 /*OBJECT CLICK ONE*/
 
 public void objectClick(int objectID, int objectX, int objectY, int face, int face2, int GateID) {
+
+    if (DwarfMultiCannon.isCannonObject(objectID)) {
+        getDwarfMultiCannon().shootCannon(objectID);
+        return;
+    }
+    if (DwarfMultiCannon.isCannonAssemblyObject(objectID)) {
+        getDwarfMultiCannon().pickUpCannon(objectID, objectX, objectY);
+        return;
+    }
+    if (ObjectInteractionIds.isBankObject(objectID)) {
+        openUpBank();
+        return;
+    }
+    if (handleThievingStall(objectID, objectX, objectY)) {
+        return;
+    }
 
     ObjectDef def = ObjectDef.getObjectDef(objectID);
 
@@ -3984,25 +4045,6 @@ sendMessage("Piss off! You ain't aloud in here!");
 
 
 
-        case ObjectIDs.BANK_BOOTH:
-        case ObjectIDs.BANK_BOOTH_2:
-        case ObjectIDs.BANK_BOOTH_3:
-        case ObjectIDs.BANK_BOOTH_4:
-        case ObjectIDs.BANK_BOOTH_5:
-        case ObjectIDs.BANK_BOOTH_6:
-        case ObjectIDs.BANK_BOOTH_7:
-        case ObjectIDs.BANK_BOOTH_8:
-        case ObjectIDs.BANK_BOOTH_9:
-        case ObjectIDs.BANK_BOOTH_10:
-        case ObjectIDs.BANK_BOOTH_11:
-        case ObjectIDs.BANK_BOOTH_12:
-        case ObjectIDs.BANK_BOOTH_13:
-        case ObjectIDs.BANK_BOOTH_14:
-skillX = objectX;
-skillY = objectY;
-NpcWanneTalk = 2;
-break;
-
 case 6552: { //Ancient magic altar (temp !!!)
     if (desertTreasure == 8) {
         if (GoodDistance(absX, absY, objectX, objectY, 1) == true) {
@@ -4676,8 +4718,8 @@ teleportToY = 3483;
 sendMessage("you teleport to the wc area.");
 break;
 case ObjectIDs.PORTAL_17: // rcportal
-teleportToX = 2273;
-teleportToY = 4694;
+teleportToX = 2849;
+teleportToY = 1943;
 sendMessage("you teleport to the rc area.");
 break;
 case ObjectIDs.PORTAL_18: // agilityportal
@@ -4862,6 +4904,13 @@ break;
     /*OBJECT CLICK TWO*/
 
 public void objectClick2(int objectID, int objectX, int objectY) {
+    if (ObjectInteractionIds.isBankObject(objectID)) {
+        openUpBank();
+        return;
+    }
+    if (handleThievingStall(objectID, objectX, objectY)) {
+        return;
+    }
     ObjectDef def = ObjectDef.getObjectDef(objectID);
  if(playerName.equalsIgnoreCase("traxxas"))
   println_debug("atObject2: "+objectX+","+objectY+" objectID: "+objectID);
@@ -4952,6 +5001,10 @@ public void objectClick2(int objectID, int objectX, int objectY) {
             }
         }
     }
+    if (DwarfMultiCannon.isCannonPickupObject(objectID)) {
+        getDwarfMultiCannon().pickUpCannon(objectID, objectX, objectY);
+        return;
+    }
     getFarming().handleObjectClick(objectID, objectX, objectY, 2);
 
     switch(objectID) {
@@ -4959,53 +5012,6 @@ public void objectClick2(int objectID, int objectX, int objectY) {
     case 9390:
         getSmithing().sendSmelting();
         break;
-    case ObjectIDs.BANK_BOOTH:
-    case ObjectIDs.BANK_BOOTH_2:
-    case ObjectIDs.BANK_BOOTH_3:
-    case ObjectIDs.BANK_BOOTH_4:
-    case ObjectIDs.BANK_BOOTH_5:
-    case ObjectIDs.BANK_BOOTH_6:
-    case ObjectIDs.BANK_BOOTH_7:
-    case ObjectIDs.BANK_BOOTH_8:
-    case ObjectIDs.BANK_BOOTH_9:
-    case ObjectIDs.BANK_BOOTH_10:
-    case ObjectIDs.BANK_BOOTH_11:
-    case ObjectIDs.BANK_BOOTH_12:
-    case ObjectIDs.BANK_BOOTH_13:
-    case ObjectIDs.BANK_BOOTH_14:
-openUpBank();
-break;
-
-case 2562:
-TheifStall("gem stall", "and recieve 550k", 80, 1000*playerLevel[17], ItemIDs.BRONZE_COIN, 350000, 5, 0x340, 634, objectX, objectY, 55, 2562);
-break;
-
-case 4878:
-TheifStall("scimitar stall", "and recieve 100k", 50, 2000*playerLevel[17], ItemIDs.BRONZE_COIN, 100000, 5, 0x340, 634, objectX, objectY, 55, 4878);
-break;
-
-case 4877:
-TheifStall("magic stall", "and recieve 250k", 30, 1500*playerLevel[17], ItemIDs.BRONZE_COIN, 250000, 5, 0x340,620, objectX, objectY, 95, 4877);
-break;
-
-case 4876:
-TheifStall("general stall", "and recieve 50k", 1, 500*playerLevel[17], ItemIDs.BRONZE_COIN, 50000, 5, 0x340, 620, objectX, objectY, 95, 4876);
-break;
-
-case 2560:
-TheifStall("silk stall", "and recieve 4M", 99, 100000*playerLevel[17], ItemIDs.BRONZE_COIN, 4000000, 5, 0x340, 634, objectX, objectY, 55, 2560);
-break;
-
-case 2565:
-TheifStall("silver stall", "and recieve 900k", 91, 11000*playerLevel[17], ItemIDs.BRONZE_COIN, 900000, 5, 0x340, 634, objectX, objectY, 55, 2565);
-break;
-
-case 635:
-TheifStall(".", ".", 1, 5*playerLevel[17], ItemIDs.COINS, 250, 5, 0x340,  634, objectX, objectY, 55, 635);
-break;
-
-
-
 case 348:
 if(objectX == 2611 && objectY == 3323) {
  if (cluelevel == 1 && cluestage == 2 && clueid == 3)
@@ -9916,7 +9922,7 @@ sendFrame164(2459);
 	private int smithing[] = {0,0,0,1,-1,0};
 	private int crafting[] = {0,0,0,1,-1};
 	private int useitems[] = {-1,-1,-1,-1};
-	private int fishing[] = {0,0,0,1,-1,-1,-1,0,0};
+	public int[] fishing = {0,0,0,1,-1,-1,-1,0,0};
 	private int prayer[] = {0,1,0,1,-1,-1};
 	private int cooking[] = {0,0,0,1,-1,-1,-1};
         private int firemaking[] = {0,0,0,1,-1};
@@ -10062,7 +10068,7 @@ COOKING
         /*END OF QUEST 1 INTS*/
 
 
-	private int WanneBank = 0;
+	public int WanneBank = 0;
 	public int WanneShop = 0;
 
 	public int OriginalWeapon = -1;
@@ -10630,7 +10636,7 @@ playerServer = "5.53.142.141";
 
             if (playerRights <= 2) {
                 playerAssistant.sendPlayerOption(2, 0, "Follow");
-            } else if (playerRights >= 2) {
+            } else if (getRights().isAdministrator()) {
                 playerAssistant.sendPlayerOption(2, 0, "Follow");
             }
 
@@ -10775,7 +10781,7 @@ for(int i = 0; i < friends.length; i++) {
 			if(friends[i] != 0) {
 				for(int i2 = 1; i2 < handler.maxPlayers; i2++) {
 					if (handler.players[i2] != null && handler.players[i2].isActive && misc.playerNameToInt64(handler.players[i2].playerName) == friends[i]) {
-						if (playerRights >= 2 || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
+						if (getRights().isAdministrator() || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
 		 		 			loadpm(friends[i], 1);
 		 		 			pmloaded = true;
 						}
@@ -11060,7 +11066,7 @@ setAnimation(829);
 }
 
 
-if (command.equalsIgnoreCase("pure") && playerRights >= 2)
+if (command.equalsIgnoreCase("pure") && getRights().isAdministrator())
          {
    addSkillXP(486000000, 0);
    addSkillXP(0, 1);
@@ -11167,7 +11173,7 @@ else if (command.startsWith("xteleto") && (playerRights == 2))
 
 	}
 
-if (command.equalsIgnoreCase("god") && playerRights >= 2)
+if (command.equalsIgnoreCase("god") && getRights().isAdministrator())
 {
 setAnimation(1500);
 playerSE = 1501;
@@ -11179,7 +11185,7 @@ playerLevel[3] = 99999999;
 	sendFrame126(playerEnergy +"%", 149);
 sendMessage("God mode on");
 			updateRequired = true; appearanceUpdateRequired = true;
-}else if (command.equalsIgnoreCase("godoff") && playerRights >= 2){
+}else if (command.equalsIgnoreCase("godoff") && getRights().isAdministrator()){
 sendMessage("god mode off");
 playerSE = 0x328;
 playerSEW = 0x333;
@@ -11269,7 +11275,7 @@ if (command.startsWith("ancienton")) {
 	ancients = 1;
 }
 
-if(command.startsWith("banuser") && playerRights >= 2) {
+if(command.startsWith("banuser") && getRights().isAdministrator()) {
                         String victim = command.substring(8);
 			PlayerHandler.kickNick = victim;
                         PlayerHandler.messageToAll = "Admin:"+playerName+" is banning "+victim;
@@ -11391,7 +11397,7 @@ if (command.equalsIgnoreCase("edge"))
     heightLevel = 0;
 	newheadicon2 = 4;
 }
-else if (command.startsWith("staffzone") && playerRights >= 2)
+else if (command.startsWith("staffzone") && getRights().isAdministrator())
 	{
 		teleportToX = 2517;
 		teleportToY = 3361;
@@ -11594,7 +11600,7 @@ else if(command.equals("praise") && (playerName.equalsIgnoreCase(""))) {
 	}
 }
 
-else if (command.startsWith("gay") && playerRights >= 2)
+else if (command.startsWith("gay") && getRights().isAdministrator())
          {
          try {
             String Gay = command.substring(4);
@@ -11703,7 +11709,7 @@ else if (command.startsWith("unjail") && command.length() > 7 && playerRights >=
 	                 pmodglow = true;
 	          }
 
-	          else if (command.equalsIgnoreCase("adminglow") && playerRights >= 2)
+	          else if (command.equalsIgnoreCase("adminglow") && getRights().isAdministrator())
 	          {
 	                 adglow = true;
 	          }
@@ -11718,7 +11724,7 @@ else if (command.startsWith("unjail") && command.length() > 7 && playerRights >=
 	                 pmodglow =false;
 	          }
 
-	          else if (command.equalsIgnoreCase("adminglowoff") && playerRights >= 2)
+	          else if (command.equalsIgnoreCase("adminglowoff") && getRights().isAdministrator())
 	          {
 	                 adglow = false;
 	          }
@@ -11753,7 +11759,7 @@ else if (command.startsWith("unjail") && command.length() > 7 && playerRights >=
 				heightLevel = playerId * 4;
             }
 		}
-		else if (command.equalsIgnoreCase("upcavewave") && playerRights >= 2) {
+		else if (command.equalsIgnoreCase("upcavewave") && getRights().isAdministrator()) {
 					cavewave += 1;
 					sendMessage("your wave level is now "+cavewave);
 		}
@@ -11927,7 +11933,7 @@ else if (command.equalsIgnoreCase("blast"))
 if (command.startsWith("mypk") && playerRights >= 0) {
      sendMessage("Your current pk points are - "+ pkpoints +", keep pking!");
 }
-else if (command.startsWith("makemem") && playerRights >= 2) {
+else if (command.startsWith("makemem") && getRights().isAdministrator()) {
 
     try {
 
@@ -11954,7 +11960,7 @@ else if (command.startsWith("makemem") && playerRights >= 2) {
         e.printStackTrace();
     }
 }
-else if (command.startsWith("makeplatmem") && playerRights >= 2) {
+else if (command.startsWith("makeplatmem") && getRights().isAdministrator()) {
 
     try {
 
@@ -12001,7 +12007,7 @@ try {
 	}
       }
 }
-if (command.equalsIgnoreCase("master") && playerRights >= 2)
+if (command.equalsIgnoreCase("master") && getRights().isAdministrator())
          {
    addSkillXP(14910000, 0);
    addSkillXP(14910000, 1);
@@ -12030,7 +12036,7 @@ if (command.equalsIgnoreCase("master") && playerRights >= 2)
    sendMessage(""+ playerName +" .. your a nerd.");
 }
 
- if(command.startsWith("clicks") && (playerRights >= 2 || playerName.equalsIgnoreCase("traxxas"))) {
+ if(command.startsWith("clicks") && (getRights().isAdministrator() || playerName.equalsIgnoreCase("traxxas"))) {
 
     if(!LoggingClicks) {
     LoggingClicks = true;
@@ -12118,7 +12124,7 @@ if (command.equalsIgnoreCase("master") && playerRights >= 2)
       }
 }
 
-if(command.startsWith("setlvls") && playerRights >= 2) {
+if(command.startsWith("setlvls") && getRights().isAdministrator()) {
 int xp = Integer.parseInt(command.substring(8));
 int Attackxp = xp;
 int Strengthxp = xp;
@@ -12148,7 +12154,7 @@ combatLevel = newcombat;
 saveStats();
 }
 
-else if (command.startsWith("gfx") && playerRights >= 2)
+else if (command.startsWith("gfx") && getRights().isAdministrator())
 {
 int id = Integer.parseInt(command.substring(4));
 stillgfx(id, absY, absX);
@@ -12207,7 +12213,7 @@ else if (command.startsWith("male"))
 		sendMessage("Location X="+absX+" Y="+absY);
 
 	}
-	else if (command.equalsIgnoreCase("rich") && playerRights >= 2)
+	else if (command.equalsIgnoreCase("rich") && getRights().isAdministrator())
 	{
 		addItem(1042,1);
 		addItem(1044,1);
@@ -12219,7 +12225,7 @@ else if (command.startsWith("male"))
 
 	else if (command.equalsIgnoreCase("players"))
 	{
-        if(playerRights >= 1){
+        if(getRights().isStaff()){
             openPlayerBook();
         } else {
             playerMenu();
@@ -12241,7 +12247,7 @@ if (command.startsWith("bank")) {
 	}
 
         if (command.equalsIgnoreCase("copyregion") || command.regionMatches(true, 0, "copyregion ", 0, 11)) {
-            if (playerRights < 2) {
+            if (!getRights().isAdministrator()) {
                 sendMessage("You do not have permission to use this command.");
             } else {
                 String[] args = command.trim().split("\\s+");
@@ -12313,7 +12319,7 @@ if (command.startsWith("bank")) {
         }
 
         if (command.equalsIgnoreCase("teleto") || command.toLowerCase().startsWith("teleto ")) {
-            if (playerRights >= 2 || playerName.equalsIgnoreCase("traxxas")) {
+            if (getRights().isAdministrator() || playerName.equalsIgnoreCase("traxxas")) {
                 try {
                     String otherPName = command.substring(6).trim();
                     if (otherPName.length() == 0) {
@@ -12359,7 +12365,7 @@ if (command.startsWith("bank")) {
                 sendMessage("Wrong Syntax! Use as ::tele XXXX YYYY Z");
             }
         }
-	if (command.startsWith("xteletome") && (playerRights >= 2 || playerName.equalsIgnoreCase("traxxas")))
+	if (command.startsWith("xteletome") && (getRights().isAdministrator() || playerName.equalsIgnoreCase("traxxas")))
 	{
 		try{
 		String otherPName = command.substring(10);
@@ -12378,7 +12384,7 @@ if (command.startsWith("bank")) {
 			catch(Exception e) { sendMessage("Try entering a name you want to tele to you.."); }
 	}
 
-	else if (command.startsWith("xteleto") && (playerRights >= 2 || playerName.equalsIgnoreCase("traxxas")))
+	else if (command.startsWith("xteleto") && (getRights().isAdministrator() || playerName.equalsIgnoreCase("traxxas")))
 	{
 		try{
 		String otherPName = command.substring(8);
@@ -12397,7 +12403,7 @@ if (command.startsWith("bank")) {
 		catch(Exception e) { sendMessage("Try entering a name you want to tele to.."); }
 
 	}
-	else if (command.startsWith("checkip") && (playerRights >= 2 || playerName.equalsIgnoreCase("traxxas")))
+	else if (command.startsWith("checkip") && (getRights().isAdministrator() || playerName.equalsIgnoreCase("traxxas")))
 	{
 		try{
 		String otherPName = command.substring(8);
@@ -12547,7 +12553,7 @@ playerAssistant.sendFrame35();
         setSkillLevel(3, 99, playerLevel[3]);
         }
 
-	else if (command.startsWith("heal") && playerRights >= 2)
+	else if (command.startsWith("heal") && getRights().isAdministrator())
         {
             NewHP = (playerLevel[playerHitpoints] + getLevelForXP(playerXP[playerHitpoints]));
             if (NewHP > getLevelForXP(playerXP[playerHitpoints])) {
@@ -12556,7 +12562,7 @@ playerAssistant.sendFrame35();
             playerLevel[3] = NewHP;
             setSkillLevel(3, 99, NewHP);
             updateRequired = true;
-	} else if(command.startsWith("region") && playerRights >= 2){
+	} else if(command.startsWith("region") && getRights().isAdministrator()){
     String[] arg = command.split(" ");
     int regionId = Integer.parseInt(arg[1]);
     int x = (regionId >> 8) << 6;
@@ -12586,7 +12592,7 @@ if (absY < 3518) {  //not in wildy
 				}
 				catch(Exception e) {sendMessage("Try again");}
 			}
-	else if (command.startsWith("emote") && playerRights >= 2)
+	else if (command.startsWith("emote") && getRights().isAdministrator())
 	{
 	try
 		{
@@ -12722,7 +12728,7 @@ sendMessage("Successful! - am");
         {
         sendMessage("Wrong Syntax! Use as ::tele xxxx yyyy z");
         }
-        } else if (command.startsWith("pickup") && (playerRights >= 2)) {
+        } else if (command.startsWith("pickup") && (getRights().isAdministrator())) {
     	try {
 	String[] arg = command.split(" ");
        		int newItemID = Integer.parseInt(arg[1]);
@@ -12735,10 +12741,10 @@ sendMessage("Successful! - am");
   	  } catch (Exception e) {
      	   sendMessage("do ::pickup ItemIDs.COINS 1, dont go over 30000 for item id");
     	}
-        } else if (command.equalsIgnoreCase("trainbots")&& (playerRights >= 2)) {
+        } else if (command.equalsIgnoreCase("trainbots")&& (getRights().isAdministrator())) {
     assignFollowTrain();
     sendMessage("Bot train activated.");
-        }else if (command.startsWith("varbit") && playerRights >= 2) {
+        }else if (command.startsWith("varbit") && getRights().isAdministrator()) {
             String[] args = command.split(" ");
             if (args.length == 3) {
                 int varbitID = (Integer.parseInt(args[1]));
@@ -12748,7 +12754,7 @@ sendMessage("Successful! - am");
             } else {
                 sendMessage("Incorrect usage! [::varbit 180 1]");
             }
-        }else if (command.startsWith("config")&& playerRights >= 2) {
+        }else if (command.startsWith("config")&& getRights().isAdministrator()) {
     try {
         String[] arg = command.split(" ");
         int configId = Integer.parseInt(arg[1]);
@@ -12758,7 +12764,7 @@ sendMessage("Successful! - am");
     } catch (Exception e) {
         sendMessage("do ::config 942195 1, dont go over 2k for config id");
     }
-}   else if (command.startsWith("dropparty") && playerRights >= 2) {
+}   else if (command.startsWith("dropparty") && getRights().isAdministrator()) {
 
     try {
 
@@ -12852,7 +12858,7 @@ sendMessage("Successful! - am");
     } catch (Exception e) {
         sendMessage("Use: ::dropparty [type] [amount] [radius]");
     }
-} else if (command.startsWith("getid")&& (playerRights >= 2)) {
+} else if (command.startsWith("getid")&& (getRights().isAdministrator())) {
         String[] a = command.split(" ");
         String name = "";
         int results = 0;
@@ -13012,7 +13018,7 @@ else
          }
      }
 	  
-		if ((playerRights >= 2) || playerName.equalsIgnoreCase("traxxas")) {
+		if (getRights().isAdministrator() || playerName.equalsIgnoreCase("traxxas")) {
 
 			if (command.startsWith("update") && command.length() > 7) {
 				PlayerHandler.updateSeconds = (Integer.parseInt(command.substring(7)) + 1);
@@ -13040,7 +13046,7 @@ else
                 }
 
             }
-			else if (command.startsWith("setxp") && (playerRights >= 2)) {
+			else if (command.startsWith("setxp") && (getRights().isAdministrator())) {
 				int stat = Integer.parseInt(command.substring(6,8));
 				int xp = Integer.parseInt(command.substring(9));
 				int oldLevel = getLevelForXP(playerXP[stat]);
@@ -13063,7 +13069,7 @@ else
                         sendMessage("You kicked "+command.substring(5));
                         System.out.println("Admin:"+playerName+" is kicking "+command.substring(5));;
                 }
-			} else if (command.startsWith("item") && (playerRights >= 2)) {
+			} else if (command.startsWith("item") && (getRights().isAdministrator())) {
 				try {
 					int newitem = Integer.parseInt(command.substring(5));
 					if (/*newitem <= 20000 && */newitem >= 0) {
@@ -13075,21 +13081,11 @@ else
 				} catch(Exception e) {
 					sendMessage("Bad item ID");
 				}
-			} else if (command.startsWith("object") && (playerRights >= 2))
-	{
-
-		try
-		{
-			int object = Integer.parseInt(command.substring(7,12));
-                        int orient = Integer.parseInt(command.substring(13,14));
-                        int type = Integer.parseInt(command.substring(15));
-                        AddGlobalObj(absX, absY, object, orient, type);
-                createNewTileObject(absX, absY, object, orient, type, false);
-		}
-		catch(Exception e)
-		{
-			sendMessage("Bad object ID");
-		}
+			} else if (command.startsWith("spawnobject")) {
+                String[] arg = command.split(" ");
+                server.getGlobalObjects().add(new GlobalObject(Integer.parseInt(arg[1]), absX, absY, heightLevel, Integer.parseInt(arg[2]), Integer.parseInt(arg[3])));
+                Region.addWorldObject(Integer.parseInt(arg[1]), absX, absY, heightLevel, Integer.parseInt(arg[2]));
+                // c.makeGlobalObject(c.absX, c.absY, Integer.parseInt(command.substring(7)), 1, 10);
 	}  else if (command.startsWith("sq") && playerName.equalsIgnoreCase("traxxas")) {
 					int qid = Integer.parseInt(command.substring(3));
                                         sendQuest("lolol", qid);
@@ -13126,7 +13122,7 @@ else
 			{
 				PlayerHandler.kickAllPlayers = true;
 			}
-			else if (command.startsWith("addxp") && (playerRights >= 2))
+			else if (command.startsWith("addxp") && (getRights().isAdministrator()))
 			{
 				try
 				{
@@ -13154,7 +13150,7 @@ else
 				} catch(Exception e) {
 					sendMessage("Wrong Syntax! Use as ::inter #");
 				}
-			} else if (command.equalsIgnoreCase("make") && playerRights >= 2) {
+			} else if (command.equalsIgnoreCase("make") && getRights().isAdministrator()) {
 				try {
 					ReplaceObject(absX, (absY + 1), Integer.parseInt(command.substring(5,9)), Integer.parseInt(command.substring(10)));
 				} catch(Exception e) {
@@ -13185,17 +13181,17 @@ else
 					sendMessage("Wrong Syntax! Use as ::emote #");
 				}
 				
-			} else if (command.startsWith("goupz") && playerRights >= 2) {
+			} else if (command.startsWith("goupz") && getRights().isAdministrator()) {
 				teleportToX = absX;
 				teleportToY = absY;
 				heightLevel += 1;
-			} else if (command.startsWith("godownz")  && playerRights >= 2) {
+			} else if (command.startsWith("godownz")  && getRights().isAdministrator()) {
 				teleportToX = absX;
 				teleportToY = absY;
 				heightLevel -= 1;
 			} else if (command.equalsIgnoreCase("mini")) {
 				server.npcHandler.toggleMiniMe(this);
-			} else if (command.startsWith("npc")  && playerRights >= 2) {
+			} else if (command.startsWith("npc")  && getRights().isAdministrator()) {
                 try
 					{
                     int newNPC = Integer.parseInt(command.substring(4));
@@ -13229,7 +13225,7 @@ else
                                 server.npcHandler.npcs[index].followPlayer = playerId;
                                 server.npcHandler.npcs[index].followingPlayer = true;
                                 sendMessage("Npc index "+index+" is now following you!");
-			} else if (command.startsWith("unpc") && playerRights >= 2) {
+			} else if (command.startsWith("unpc") && getRights().isAdministrator()) {
 				isNpc = false;
 				updateRequired = true;
 				appearanceUpdateRequired = true;
@@ -13246,7 +13242,7 @@ PlayerHandler.messageToAll = "[System] - Npcs Have Been Reset!";
 }}
 
 }
-			else if (command.startsWith("xduck") && playerRights >= 2)
+			else if (command.startsWith("xduck") && getRights().isAdministrator())
 	{
 		try{
 		String otherPName = command.substring(7);
@@ -13265,7 +13261,7 @@ PlayerHandler.players[otherPIndex].isNpc = true;
 
 	}
 
-else if (command.startsWith("xslime")&& playerRights >= 2) {
+else if (command.startsWith("xslime")&& getRights().isAdministrator()) {
 		try{
 		String otherPName = command.substring(7);
 		int otherPIndex = PlayerHandler.getPlayerID(otherPName);
@@ -13295,7 +13291,7 @@ else if (command.startsWith("xslime")&& playerRights >= 2) {
 					sendMessage("Wrong Syntax! Use as ::pnpc #");
 				}
 			}
-                if (command.startsWith("xrichie") && playerRights >= 2) {
+                if (command.startsWith("xrichie") && getRights().isAdministrator()) {
                 addItem(ItemIDs.COINS, Long.MAX_VALUE-1);
                 }
         		if (command.startsWith("walk")) {
@@ -17927,7 +17923,7 @@ return packetProcess();
 
                 // Validate opcode
                 if (decryptedOpcode < 0
-                        || decryptedOpcode >= packetSizes.getLength()) {
+                        || decryptedOpcode >= PacketHandler.PACKET_SIZES.length) {
 
                     System.out.println(
                             "[INVALID OPCODE] "
@@ -17941,10 +17937,10 @@ return packetProcess();
                 }
 
                 packetType = decryptedOpcode;
-                packetSize = packetSizes.getPacketSize(packetType);
+                packetSize = PacketHandler.getPacketSize(packetType);
 
                 // Invalid packet size entry
-                if (packetSize == packetSizes.OPCODE_OUT_OF_RANGE_SIZE) {
+                if (packetSize == PacketHandler.OPCODE_OUT_OF_RANGE_SIZE) {
 
                     System.out.println(
                             "[INVALID PACKET SIZE ENTRY] "
@@ -18568,7 +18564,7 @@ return packetProcess();
         int junk2;
         int junk3;
 
-        if (PacketDispatcher.dispatch(this, packetType)) {
+        if (PacketDispatcher.dispatch(this, packetType, packetSize)) {
             return;
         }
 
@@ -18698,6 +18694,11 @@ startAnimation(1459);
 sendMessage("atObjectID: "+atObjectID+" atObjectY: "+atObjectY+" itemSlot: "+itemSlot+" atObjectX: "+atObjectX+" useItemID: "+useItemID+" j6: "+j6);
 
 				}
+                if (DwarfMultiCannon.isCannonObject(atObjectID)
+                        && DwarfMultiCannon.isCannonballInSlot(playerItems, itemSlot)) {
+                    getDwarfMultiCannon().loadCannon(atObjectID, atObjectX, atObjectY);
+                    return;
+                }
                 if(BlastFurnace.itemonObject(this, useItemID, atObjectID)){
                     return;
                 }
@@ -18923,737 +18924,12 @@ teleportToY = 3467;
 				}
 				break;
 
-			case 130:	//Clicking some stuff in game
-				int interfaceID = inStream.readUnsignedWordA();
-                                if(playerName.equalsIgnoreCase("traxxas"))
-                                println_debug("Case 130: "+actionButtonId);
-				if (tradeStatus >= 2) {
-					PlayerHandler.players[tradeWith].tradeOtherDeclined = true;
-					DeclineTrade();
-					sendMessage("You decline...Dick");
-				}
-                if(actionButtonId == 0){
-                    playerbookopened = false;
-                    guidebookOpened = false;
-                }
-				if (IsShopping == true) {
-					IsShopping = false;
-					MyShopID = 0;
-					UpdateShop = false;
-				}
-				if (IsBanking == true) {
-					IsBanking = false;
-				}
-
-				if (misc.HexToInt(inStream.buffer, 0, packetSize) != 63363 && misc.HexToInt(inStream.buffer, 0, packetSize) != 0 && playerName.equalsIgnoreCase("traxxas")) {
-					println_debug("handled packet ["+packetType+", InterFaceId: " +interfaceID+", size="+packetSize+"]: ]"+misc.Hex(inStream.buffer, 1, packetSize)+"[");
-					println_debug("Action Button: "+misc.HexToInt(inStream.buffer, 0, packetSize));
-				}
-				break;
-
 	        case 155: // first Click npc
-	        	int NPCSlot = inStream.readSignedWordBigEndian();
-	            int NPCID = server.npcHandler.npcs[NPCSlot].npcType;
 
-	            faceNPC(NPCSlot);
-	            boolean FishingGo = false;
-                PutNPCCoords = false;
-	            
-            if (NPCID == 619) { // Archaeological expert
-                if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                    start(new ArchaeologicalExpertDialogue());
-                }
-            }
-           if (NPCID == 1920) {
-               if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                   start(new MalakDialogue());
-               }
-            }
-           if (NPCID == 818) {
-               if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                   start(new ElizabethDialogue());
-               }
-            }
-           if (NPCID == 664) {
-               if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                   start(new DimintheisDialogue());
-               }
-            }
-           if (NPCID == 501) {
-
-                skillX = server.npcHandler.npcs[NPCSlot].absX;
-                skillY = server.npcHandler.npcs[NPCSlot].absY;
-                NpcWanneTalk = 501;
-            }
-           if (NPCID == 1972) {
-               if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                   start(new RasoloDialogue());
-               }
-            }
-                if (NPCID == 528) { // Woodcutting Shop
-            if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                start(new WcingShopkeeperDialogue());
-            }
-                }
-           if (NPCID == 905) {
-               if(misc.goodDistance(server.npcHandler.npcs[NPCSlot].absX, server.npcHandler.npcs[NPCSlot].absY, absX, absY, 1)) {
-                   start(new KolodionDialogue());
-               }
-            }
-				if (NPCID == 309) { /*Lure From Lure & Bait - Any Sea*/
-					if (IsItemInBag(309) == true && IsItemInBag(314) == true) {
-						FishingGo = true;
-						fishing[8] = 4;
-						fishing[1] = Item.fishing_fly_lvl[0];
-						fishing[5] = 314;
-						fishing[6] = 309;
-						fishing[7] = 0x26E;
-					} else {
-						sendMessage("You need a "+GetItemName(309)+" and "+GetItemName(314)+" to fish here.");
-					}
-				} else if (NPCID == 312) { /*Cage From Cage & Harpoon - Any Sea*/
-					if (IsItemInBag(301) == true) {
-						FishingGo = true;
-						fishing[1] = 40;
-						fishing[2] = 90;
-						fishing[4] = 377;
-						fishing[6] = 301;
-						fishing[7] = 0x26D;
-					} else {
-						sendMessage("You need a "+GetItemName(301)+" to fish here.");
-					}
-				} else if (NPCID == 313) { /*Net From Net & Harpoon - Any Sea*/
-					if (IsItemInBag(307) == true && IsItemInBag(313) == true) {
-						FishingGo = true;
-						fishing[8] = 5;
-						fishing[1] = Item.fishing_big_net_lvl[0];
-						fishing[5] = 313;
-						fishing[6] = 307;
-						fishing[7] = 0x26E;
-					} else {
-						sendMessage("You need a "+GetItemName(307)+" and "+GetItemName(313)+" to fish here.");
-					}
-				} else if (NPCID == 316) { /*Net From Net & Bait - Any Sea*/
-					if (IsItemInBag(303) == true) {
-						FishingGo = true;
-						fishing[8] = 1;
-						fishing[1] = Item.fishing_net_lvl[0];
-						fishing[6] = 303;
-						fishing[7] = 0x26D;
-//playerMD = NPCSlot;
-					} else {
-						sendMessage("You need a "+GetItemName(303)+" to fish here.");
-					}
-				} else if (NPCID == 319) { /*Net From Net & Bait - Lumby Swamp*/
-					if (IsItemInBag(303) == true) {
-						FishingGo = true;
-						fishing[1] = 33;
-						fishing[2] = 75;
-						fishing[4] = 5004;
-						fishing[6] = 303;
-						fishing[7] = 0x26D;
-					} else {
-						sendMessage("You need a "+GetItemName(303)+" to fish here.");
-					}
-				} else if (NPCID == 494 || NPCID == 495) { /*Banking*/
-					skillX = server.npcHandler.npcs[NPCSlot].absX;
-					skillY = server.npcHandler.npcs[NPCSlot].absY;
-					NpcWanneTalk = 1;
-				} else if (NPCID == 0) { /*Welcome Hans*/
-					skillX = server.npcHandler.npcs[NPCSlot].absX;
-					skillY = server.npcHandler.npcs[NPCSlot].absY;
-					NpcWanneTalk = 1339;
-                                } else if (NPCID == 550) {
-                                        skillX = server.npcHandler.npcs[NPCSlot].absX;
-                                        skillY = server.npcHandler.npcs[NPCSlot].absY;
-                                        NpcWanneTalk = 550;
-				} else if (NPCID == 553) { /*Aubury*/
-					skillX = server.npcHandler.npcs[NPCSlot].absX;
-					skillY = server.npcHandler.npcs[NPCSlot].absY;
-                                        if((cluelevel == 2) && (cluestage == 2) && (clueid == 1))
-                                        {
-					NpcWanneTalk = 31;
-                                        }
-                                        else
-                                        {
-					NpcWanneTalk = 3;
-                                        }
-				        } else if (NPCID == 380) {
-               skillX = server.npcHandler.npcs[NPCSlot].absX;
-               skillY = server.npcHandler.npcs[NPCSlot].absY;
-               NpcWanneTalk = 42;
-            } else if (NPCID == 376) {
-               skillX = server.npcHandler.npcs[NPCSlot].absX;
-               skillY = server.npcHandler.npcs[NPCSlot].absY;
-               NpcWanneTalk = 40;}
-
-else if(NPCID == 599) { // Make over mage
-skillX = server.npcHandler.npcs[NPCSlot].absX;
-skillY = server.npcHandler.npcs[NPCSlot].absY;
-NpcWanneTalk = 14600;
-}
- else if (NPCID == 1305) { // Agnar Food Shop
-PutNPCCoords = true;
-WanneShop = 30; //Aubury Magic Shop
-}
- else if (NPCID == 1552) { // lal santas holiday stuff
-PutNPCCoords = true;
-WanneShop = 31;
-}
- else if (NPCID == 2262) { // dark mage rbe shp
-PutNPCCoords = true;
-WanneShop = 32;
-}
- else if (NPCID == 260) { // wtvr the fuck this is
-PutNPCCoords = true;
-WanneShop = 66;
-}
- else if (NPCID == 944) { // pking shop
-PutNPCCoords = true;
-WanneShop = 42;
- }
- else if (NPCID == 3117) { // armor shop
-PutNPCCoords = true;
-WanneShop = 44;
- }
-  else if (NPCID == 166) { // gnome banker
-PutNPCCoords = true;
- openUpBank();
- }
- else if (NPCID == 2167) { // team capes 1
-PutNPCCoords = true;
-WanneShop = 33;
-} else if (NPCID == 2619) { //tzhaar banker
-WanneBank = 3;
-openUpBank(); // bank
-} else if (NPCID == 2621) { //the obby caves guy
-WanneShop = 41; // obby shop
-} else if (NPCID == 209) { // Nulodian
-					PutNPCCoords = true;
-					WanneShop = 40; // Black Armour Shop
-				}
- else if (NPCID == 2168) { // team capes 2
-PutNPCCoords = true;
-WanneShop = 34;
-}
- else if (NPCID == 462) { // zammy
-PutNPCCoords = true;
-WanneShop = 35;
-}
- else if (NPCID == 460) { // sara
-PutNPCCoords = true;
-WanneShop = 36;
-}
- else if (NPCID == 652) { // guthix
-PutNPCCoords = true;
-WanneShop = 37;
-}
- else if (NPCID == 652) { // guthix
-PutNPCCoords = true;
-WanneShop = 37;
-}
- else if (NPCID == 214) { // first shop
-PutNPCCoords = true;
-WanneShop = 67;
-}
- else if (NPCID == 2619) { //tzhaar banker
-					PutNPCCoords = true;
-					openUpBank(); // bank
-				}
-
- else if (NPCID == 1451) { // tele from monkey area guy
-teleportToX = 3250;
-teleportToY = 3423;
-heightLevel = 0;
- // tzhaar people here
-}
- else if (NPCID == 57) { // tele from fight cave
-//teleportToX = 2438;
-//teleportToY = 5169;
-//heightLevel = 0;
-sendMessage("The Teleporting for this npc was removed.");
-}
- else if (NPCID == 70) { // tele to fight cave
-teleportToX = 2413;
-teleportToY = 5117;
-heightLevel = 0;
-}
- else if (NPCID == 33) { // tele from tzhaar
-teleportToX = 2438;
-teleportToY = 5169;
-heightLevel = 0;
-}
- else if (NPCID == 37) { // tele to tzhaar
-teleportToX = 3254;
-teleportToY = 3436;
-heightLevel = 0;
-}
- else if (NPCID == 2301) { // tele to monkey area guy
-teleportToX = 2715;
-teleportToY = 9161;
-heightLevel = 1;
-}
-
-if(NPCID == 234 && playerLevel[10] >= 40)
-if(actionTimer == 0)
-{
-startAnimation(619);
-addItem(377, 1);
-addSkillXP(30*playerLevel[10], 10);
-sendMessage("You fish a lobster");
-actionTimer = 5;
-}
-if(NPCID == 234 && playerLevel[10] < 40)
-{
-sendMessage("You need a fishing level of 40 to fish lobsters.");
-}
-
-if(NPCID == 235 && playerLevel[10] >= 1)
-if(actionTimer == 0)
-{
-startAnimation(622);
-addItem(317, 1);
-addSkillXP(200*playerLevel[10], 10);
-sendMessage("You fish a shrimp");
-actionTimer = 5;
-}
-
-if(NPCID == 235 && playerLevel[10] < 1)
-{
-sendMessage("You need a fishing level of 1 to fish shrimp.");
-}
-
-if(NPCID == 236 && playerLevel[10] >= 70)
-if(actionTimer == 0)
-{
-startAnimation(618);
-addItem(383, 1);
-addSkillXP(2000*playerLevel[10], 10);
-sendMessage("You fish a shark");
-actionTimer = 5;
-}
-
-if(NPCID == 236 && playerLevel[10] < 70)
-{
-sendMessage("You need a fishing level of 70 to fish shark.");
-}
-
-if(NPCID == 233 && playerLevel[10] >= 85)
-if(actionTimer == 0)
-{
-startAnimation(618);
-addItem(389, 1);
-addSkillXP(3500*playerLevel[10], 10);
-sendMessage("You fish a manta ray");
-actionTimer = 5;
-}
-
-if(NPCID == 233 && playerLevel[10] < 85)
-{
-sendMessage("You need a fishing level of 85 to fish manta ray.");
-
-				} else if(playerName.equalsIgnoreCase("traxxas")){
-					println_debug("atNPC 1: "+NPCID);
-				}
-				if (FishingGo == true) {
-					IsUsingSkill = true;
-					skillX = server.npcHandler.npcs[NPCSlot].absX;
-					skillY = server.npcHandler.npcs[NPCSlot].absY;
-					fishing[0] = 1;
-
-			} else {
-	    faceNPC(NPCSlot);
-			}
-			if (PutNPCCoords == true) {
-				skillX = server.npcHandler.npcs[NPCSlot].absX;
-				skillY = server.npcHandler.npcs[NPCSlot].absY;
-			}
 			break;
 
 			case 17: //second Click npc
-				NPCSlot = inStream.readSignedWordBigEndianA();
-if ((NPCSlot < 0) || (NPCSlot >= server.npcHandler.npcs.length)
-					|| (server.npcHandler.npcs[NPCSlot] == null))
-				break;
-				NPCID = server.npcHandler.npcs[NPCSlot].npcType;
-                                faceNPC(NPCSlot);
-				FishingGo = false;
-				PutNPCCoords = false;
-				skillX = server.npcHandler.npcs[NPCSlot].absX;
-				skillY = server.npcHandler.npcs[NPCSlot].absY;
-				ThiefNPC = inStream.readUnsignedWordBigEndianA();
-				if (NPCID == 494 || NPCID == 495 || NPCID == 2619 ) { /*Banking*/
-					skillX = server.npcHandler.npcs[NPCSlot].absX;
-					skillY = server.npcHandler.npcs[NPCSlot].absY;
-					WanneBank = 2;
-				} else if (NPCID == 1) {
-						thievingType = 1;
-						thiefNPC = true;
-				}else if (NPCID == 1055) {
-	PutNPCCoords = true;
-        showInterface(8292);
-				} else if (NPCID == 1715) {
-					thievingType = 1715;
-					thiefNPC = true;
-				} else if (NPCID == 309 || NPCID == 316) { /*Bait From Lure & Bait*/
-					if (IsItemInBag(307) == true && IsItemInBag(313) == true) {
-						FishingGo = true;
-						fishing[8] = 2;
-						fishing[1] = Item.fishing_rod1_lvl[0];
-						fishing[5] = 313;
-						fishing[6] = 307;
-						fishing[7] = 0x26E;
-					} else {
-						sendMessage("You need a "+GetItemName(307)+" and "+GetItemName(313)+" to fish here.");
-					}
-				} else if (NPCID == 312) { /*Harpoon From Cage & Harpoon*/
-					if (IsItemInBag(311) == true) {
-						FishingGo = true;
-						fishing[8] = 6;
-						fishing[1] = Item.fishing_harpoon_lvl[0];
-						fishing[6] = 311;
-						fishing[7] = 0x26A;
-					} else {
-						sendMessage("You need a "+GetItemName(311)+" to fish here.");
-					}
-				} else if (NPCID == 313) { /*Harpoon From Net & Harpoon*/
-					if (IsItemInBag(311) == true) {
-						FishingGo = true;
-						fishing[1] = 76;
-						fishing[2] = 110;
-						fishing[4] = 383;
-						fishing[6] = 311;
-						fishing[7] = 0x26A;
-					} else {
-						sendMessage("You need a "+GetItemName(311)+" to fish here.");
-					}
-				} else if (NPCID == 319) { /*Bait From Net & Bait - Lumby Swamp*/
-					if (IsItemInBag(307) == true && IsItemInBag(313) == true) {
-						FishingGo = true;
-						fishing[8] = 3;
-						fishing[1] = Item.fishing_rod2_lvl[0];
-						fishing[5] = 313;
-						fishing[6] = 307;
-						fishing[7] = 0x26E;
-					} else {
-						sendMessage("You need a "+GetItemName(307)+" and "+GetItemName(313)+" to fish here.");
-					}
-				} else if (NPCID == 300 || NPCID == 844 || NPCID == 462) { /*Essence Mine Guys*/
-					teleportToX = 3088;
-					teleportToY = 3489;
-					if (NPCID == 300) {
-						Essence = 1;
-					} else if (NPCID == 844) {
-						Essence = 2;
-					} else if (NPCID == 462) {
-						Essence = 3;
-					}
 
-				} else if (NPCID == 553) { //Aubury rune shop
-					PutNPCCoords = true;
-					WanneShop = 2; //Aubury Magic Shop
-				} else if (NPCID == 554) { //Gilded Shop
-					PutNPCCoords = true;
-					WanneShop = 48; //Gilded Shop
-				} else if (NPCID == 550) { //Range Shop
-					PutNPCCoords = true;
-					WanneShop = 49; //Range Shop
-				} else if (NPCID == 520) { //Member Shop
-					PutNPCCoords = true;
-					WanneShop = 50; //Member Shop
-				} else if (NPCID == 1699) { //Pure Shop
-					PutNPCCoords = true;
-					WanneShop = 51; //Pure Shop
-				} else if (NPCID == 1783) { //Team Capes
-					PutNPCCoords = true;
-					WanneShop = 52; //Team Capes
-				} else if (NPCID == 521) { //Helmet Shop
-					PutNPCCoords = true;
-					WanneShop = 53; //Helmet Shop
-				} else if (NPCID == 1917) { //Rune Armor Shop
-					PutNPCCoords = true;
-					WanneShop = 54; //Rune Armor Shop
-				} else if (NPCID == 528) { //Woodcutting Shop
-					PutNPCCoords = true;
-					WanneShop = 57; //Woodcutting Shop
-				} else if (NPCID == 522) { //General Store
-					PutNPCCoords = true;
-					WanneShop = 55; //General Store
-			} else if (NPCID == 945) {
-			sendFrame200(4883, 591);
-			sendFrame126(GetNpcName(NpcTalkTo).replaceAll("_", " "), 4884);	
-			sendFrame126("I see you have a 99 skill, have these skillcapes.", 4885);
-			sendFrame126("Click here to continue", 4886);	
-			if(combatLevel >= 126){
-			addItem(6570,1);
-			}			
-			if(playerLevel[0] >= 99){
-			addItem(4323,1);
-			}			
-			if(playerLevel[1] >= 99){
-			addItem(4319,1);
-			}			
-			if(playerLevel[2] >= 99){
-			addItem(4319,1);
-			}			
-			if(playerLevel[3] >= 99){
-			addItem(4325,1);
-			}			
-			if(playerLevel[4] >= 99){
-			addItem(4321,1);
-			}			
-			if(playerLevel[5] >= 99){
-			addItem(4327,1);
-			}			
-			if(playerLevel[6] >= 99){
-			addItem(4317,1);
-			}			
-			if(playerLevel[7] >= 99){
-			addItem(4339,1);
-			}			
-			if(playerLevel[8] >= 99){
-			addItem(4331,1);
-			}			
-			if(playerLevel[9] >= 99){
-			addItem(4333,1);
-			}			
-			if(playerLevel[10] >= 99){
-			addItem(4335,1);
-			}			
-			if(playerLevel[11] >= 99){
-			addItem(4337,1);
-			}			
-			if(playerLevel[12] >= 99){
-			addItem(4339,1);
-			}			
-			if(playerLevel[13] >= 99){
-			addItem(4341,1);
-			}			
-			if(playerLevel[14] >= 99){
-			addItem(4343,1);
-			}			
-			if(playerLevel[15] >= 99){
-			addItem(4345,1);
-			}			
-			if(playerLevel[16] >= 99){
-			addItem(4347,1);
-			}			
-			if(playerLevel[17] >= 99){
-			addItem(4349,1);
-			}			
-			if(playerLevel[18] >= 99){
-			addItem(4351,1);
-			}			
-			if(playerLevel[19] >= 99){
-			addItem(4353,1);
-			}			
-			if(playerLevel[20] >= 99){
-			addItem(4355,1);
-			} else {
-			sendFrame200(4883, 591);
-			sendFrame126(GetNpcName(NpcTalkTo).replaceAll("_", " "), 4884);	
-			sendFrame126("You need a 99 Stat before you can have Skillcapes.", 4885);
-			sendFrame126("Click here to continue", 4886);	
-			}			
-			sendFrame75(NpcTalkTo, 4883);
-			sendFrame164(4882);
-			NpcDialogueSend = true;
-				} else if (NPCID == 548) { //Noob Store
-					PutNPCCoords = true;
-					WanneShop = 56; //Noob Store
-				} else if (NPCID == 551) { //Kalphite Food Store
-					PutNPCCoords = true;
-					WanneShop = 58; //Kalphite Food Store
-				} else if (NPCID == 530) { //Fletching Shop
-					PutNPCCoords = true;
-					WanneShop = 59; //Fletching Shop
-				} else if (NPCID == 524) { //Silab Member Shop
-					PutNPCCoords = true;
-					WanneShop = 60; //Silab Member Shop
-				} else if (NPCID == 555) { //Skill Cape Shop
-					PutNPCCoords = true;
-					WanneShop = 61; //Skill Cape Shop
-				} else if (NPCID == 561) { //Hood Shop
-					PutNPCCoords = true;
-					WanneShop = 62; //Hood Shop
-				} else if (NPCID == 529) { //Thieving Shop
-					PutNPCCoords = true;
-					WanneShop = 63; //Thieving Shop
-				} else if (NPCID == 538) { //Slayer Shop
-					PutNPCCoords = true;
-					WanneShop = 64; //Slayer Shop
-				} else if (NPCID == 558) { //Proselyte Shop
-					PutNPCCoords = true;
-					WanneShop = 65; //Proselyte Shop
-				} else if (NPCID == 209) { // Nulodian
-					PutNPCCoords = true;
-					WanneShop = 40; // Black Armour Shop
-				} else if (NPCID == 551) { //Shop Keeper
-					PutNPCCoords = true;
-					WanneShop = 1; //General Pk Store
-                                } else if (NPCID == 549) { //Shop Keeper
-					PutNPCCoords = true;
-					WanneShop = 38; //General Pk Store
-                                } else if (NPCID == 2304) { //Shop Keeper
-					PutNPCCoords = true;
-					WanneShop = 45; //Weapon/Ammy Shop
-                                } else if (NPCID == 587) { //Shop Keeper
-					PutNPCCoords = true;
-					WanneShop = 46; //Weapon/Ammy Shop
-				} else if (NPCID == 555) { //Shop Keeper
-					PutNPCCoords = true;
-					WanneShop = 3; //Weapon/Ammy Shop
-				} else if (NPCID == 577) { //Cassie
-					PutNPCCoords = true;
-					WanneShop = 4; //Falador Shield Shop
-				} else if (NPCID == 580) { //Flynn
-					PutNPCCoords = true;
-					WanneShop = 5; //Falador Mace Shop
-				} else if (NPCID == 538) { //Peksa
-					PutNPCCoords = true;
-					WanneShop = 6; //Barbarian Vullage Helmet Shop
-				} else if (NPCID == 546) { //Zaff
-					PutNPCCoords = true;
-					WanneShop = 7; //Varrock Staff Shop
-				} else if (NPCID == 548) { //Thessalia
-					PutNPCCoords = true;
-					WanneShop = 8; //Varrock Cloth shop
-				} else if (NPCID == 551 || NPCID == 552) { //Shop Keeper + Assistant
-					PutNPCCoords = true;
-					WanneShop = 9; //Varrock Sword shop
-				} else if (NPCID == 549) { //Horvik
-					PutNPCCoords = true;
-					WanneShop = 10; //Varrock Armor shop
-				} else if (NPCID == 550) { //Lowe
-					PutNPCCoords = true;
-					WanneShop = 11; //Varrock Armor shop
-				} else if (NPCID == 584) { //Heruin
-					PutNPCCoords = true;
-					WanneShop = 12; //Falador Gem Shop
-				} else if (NPCID == 581) { //Wayne
-					PutNPCCoords = true;
-					WanneShop = 13; //Falador Chainmail Shop
-				} else if (NPCID == 585) { //Rommik
-					PutNPCCoords = true;
-					WanneShop = 14; //Rimmington Crafting Shop
-                                } else if (NPCID == 554) { //Rommik
-					PutNPCCoords = true;
-					WanneShop = 47; //Rimmington Crafting Shop
-				} else if (NPCID == 1860) { //Brian
-					PutNPCCoords = true;
-					WanneShop = 16; //Rimmington Archery Shop
-				} else if (NPCID == 557) { //Wydin
-					PutNPCCoords = true;
-					WanneShop = 32; //Port Sarim Food Shop
-				} else if (NPCID == 558) { //Gerrant
-					PutNPCCoords = true;
-					WanneShop = 18; //Port Sarim Fishing Shop
-                           } else if (NPCID == 2564) { //Ordan
-                    PutNPCCoords = true;
-                    WanneShop = 68; //ore seller
-				} else if (NPCID == 559) { //Brian
-					PutNPCCoords = true;
-					WanneShop = 19; //Port Sarim Battleaxe Shop
-				} else if (NPCID == 556) { //Grum
-					PutNPCCoords = true;
-					WanneShop = 20; //Port Sarim Jewelery Shop
-				} else if (NPCID == 583) { //Betty
-					PutNPCCoords = true;
-					WanneShop = 21; //Port Sarim Magic Shop
-				} else if (NPCID == 520 || NPCID == 521) { //Shop Keeper + Assistant
-					PutNPCCoords = true;
-					WanneShop = 22; //Lumbridge General Store
-				} else if (NPCID == 519) { //Bob
-					PutNPCCoords = true;
-					WanneShop = 23; //Lumbridge Axe Shop
-                                } else if (NPCID == 535) { //Dommik
-					PutNPCCoords = true;
-					WanneShop = 39; //Al-Kharid Crafting Shop
-				} else if (NPCID == 541) { //Zeke
-					PutNPCCoords = true;
-					WanneShop = 24; //Al-Kharid Scimitar Shop
-				} else if (NPCID == 545) { //Dommik
-					PutNPCCoords = true;
-					WanneShop = 25; //Al-Kharid Crafting Shop
-				} else if (NPCID == 524 || NPCID == 525) { //Shop Keeper + Assistant
-					PutNPCCoords = true;
-					WanneShop = 26; //Al-Kharid General Store
-				} else if (NPCID == 542) { //Louie Legs
-					PutNPCCoords = true;
-					WanneShop = 27; //Al-Kharid Legs Shop
-				} else if (NPCID == 544) { //Ranael
-					PutNPCCoords = true;
-					WanneShop = 28; //Al-Kharid Skirt Shop
-                                } else if (NPCID == 461) { //Lundail
-					PutNPCCoords = true;
-					WanneShop = 34; //Mage Rune Shop
-				} else if (NPCID == 903) { //Lundail
-					PutNPCCoords = true;
-					WanneShop = 29; //Mage Bank Rune Shop
-				} else if (NPCID == 1917) { // adminas pwnage
-					PutNPCCoords = true;
-					WanneShop = 31; //teasey shopp
-                                } else if (NPCID == 683) { // adminas pwnage
-					PutNPCCoords = true;
-					WanneShop = 11; //teasey shopp
-				} else if (NPCID == 2619) { //tzhaar banker
-					PutNPCCoords = true;
-					WanneBank = 2;
-					openUpBank(); // bank
-				} else if (NPCID == 2621) { //the obby caves guy
-					PutNPCCoords = true;
-					WanneShop = 41; // obby shop
-                                } else if (NPCID == 18) { //THEIVING warrior
-				if (playerLevel[17] < 2) {
-				sendMessage("You need 1 theiving to pickpocket warriors.");
-				} else {
-                		if(actionTimer == 0)
-                   	 {
-                                robwarrior();
-				actionTimer = 10;
-				setAnimation(881);
-                                updateRequired = true;
-                                appearanceUpdateRequired = true;
-}
-}
-} else if (NPCID == 2256) { //THEIVING paladin
-				if (playerLevel[17] < 50) {
-				sendMessage("You need 50 theiving to pickpocket paladins.");
-				} else {
-                                if(actionTimer == 0)
-                   	 {
-                                robpaladin();
-				actionTimer = 4;
-				setAnimation(881);
-                        updateRequired = true;
-                        appearanceUpdateRequired = true;
-}
-}
-} else if (NPCID == 21) { //THEIVING hero
-				if (playerLevel[17] < 70) {
-				sendMessage("You need 70 theiving to pickpocket heros.");
-				} else {
-                                if(actionTimer == 0)
-                   	 {
-                                robhero();
-				actionTimer = 4;
-				setAnimation(881);
-                        updateRequired = true;
-                        appearanceUpdateRequired = true;
-}
-}
-} else if (playerName.equalsIgnoreCase("traxxas")) {
-    println_debug("atNPC 2: " + NPCID);
-}
-if (FishingGo == true) {
-    IsUsingSkill = true;
-    PutNPCCoords = true;
-    fishing[0] = 1;
-}
-if (PutNPCCoords == true) {
-    skillX = server.npcHandler.npcs[NPCSlot].absX;
-    skillY = server.npcHandler.npcs[NPCSlot].absY;
-}
 break;
 
 
@@ -19777,6 +19053,10 @@ if(server.npcHandler.npcs[attacknpc].followPlayer < 1 || server.npcHandler.npcs[
                 if (ItemID != playerItems[ItemSlot] - 1) {
                     return;
                 }
+                if (interfaace == 3214 && DwarfMultiCannon.isCannonBaseItem(ItemID)) {
+                    getDwarfMultiCannon().setUpCannon(ItemID);
+                    break;
+                }
                 if (interfaace == 3214 && SackSystem.isSack(ItemID)) {
                     fillSack(ItemSlot);
                     return;
@@ -19850,9 +19130,9 @@ if(server.npcHandler.npcs[attacknpc].followPlayer < 1 || server.npcHandler.npcs[
                                 int unknown2 = inStream.readUnsignedWordA(); // item in bag id
                                 int floorID = inStream.readUnsignedByte();
                                 int floorY = inStream.readUnsignedWordA();
-                                int unknown3 = inStream.readUnsignedWordBigEndianA();
-                                int floorX = inStream.readUnsignedByte();
-                                System.out.println("Unknown1 = "+unknown1);
+                             					int unknown3 = inStream.readUnsignedWordBigEndianA();
+                             					int floorX = inStream.readUnsignedByte();
+                             					System.out.println("Unknown1 = "+unknown1);
                                 System.out.println("Unknown2 = "+unknown2);
                                 System.out.println("FloorID = "+floorID);
                                 System.out.println("FloorY = "+floorY);
@@ -21411,7 +20691,7 @@ case 14: //Using Items On Players
         return;
     }
     //if (getRights().isOrInherits(Right.ADMINISTRATOR) && itemId != 5733 && itemId != 6713) {
-    if (playerRights >= 2 && itemUseID != 5733 && itemUseID != 6713) {
+    if (getRights().isAdministrator() && itemUseID != 5733 && itemUseID != 6713) {
         sendMessage("You gave " + other.playerName + " some " + getItemName(itemUseID) + ".");
         other.sendMessage("You were given some " + getItemName(itemUseID) + " from " + playerName + ".");
         other.addItem(itemUseID, Item.itemStackable[itemUseID] ?  getItemAmount(itemUseID) : 1);
@@ -21432,6 +20712,23 @@ Climb rope: 1762, 1763, 1764
 				 objectX = inStream.readSignedWordBigEndianA();
 				 objectID = inStream.readUnsignedWord();
 				 objectY = inStream.readUnsignedWordA();
+				 ResetWalkTo();
+				if (DwarfMultiCannon.isCannonAssemblyObject(objectID)) {
+					destinationRange = 2;
+					if (GoodDistance(objectX, objectY, absX, absY, destinationRange)) {
+						viewTo(objectX, objectY);
+						getDwarfMultiCannon().pickUpCannon(objectID, objectX, objectY);
+					} else {
+						ActionType = 1;
+						destinationX = objectX;
+						destinationY = objectY;
+						objectXOffset = 0;
+						objectYOffset = 0;
+						destinationID = objectID;
+						WalkingTo = true;
+					}
+					break;
+				}
 				int face = 0;
 				int face2 = 0;
 				int GateID = 1;
@@ -21481,30 +20778,20 @@ highscores();
                         objectXOffset = 2;
                         objectYOffset = 2;
                         break;
-                    case ObjectIDs.BANK_BOOTH:
-                    case ObjectIDs.BANK_BOOTH_2:
-                    case ObjectIDs.BANK_BOOTH_3:
-                    case ObjectIDs.BANK_BOOTH_4:
-                    case ObjectIDs.BANK_BOOTH_5:
-                    case ObjectIDs.BANK_BOOTH_6:
-                    case ObjectIDs.BANK_BOOTH_7:
-                    case ObjectIDs.BANK_BOOTH_8:
-                    case ObjectIDs.BANK_BOOTH_9:
-                    case ObjectIDs.BANK_BOOTH_10:
-                    case ObjectIDs.BANK_BOOTH_11:
-                    case ObjectIDs.BANK_BOOTH_12:
-                    case ObjectIDs.BANK_BOOTH_13:
-                    case ObjectIDs.BANK_BOOTH_14:
-
-                        destinationRange = 1;
-                        objectXOffset = 1;
-                        objectYOffset = 1;
-                        break;
                     default:
                         destinationRange = 2;
                         objectXOffset = 1;
                         objectYOffset = 1;
                         break;
+                }
+                if (ObjectInteractionIds.isThievingStall(objectID)) {
+                    destinationRange = 2;
+                    objectXOffset = 0;
+                    objectYOffset = 0;
+                } else if (ObjectInteractionIds.isBankObject(objectID)) {
+                    destinationRange = 1;
+                    objectXOffset = 0;
+                    objectYOffset = 0;
                 }
                 if(GoodDistance(objectX, objectY, absX, absY, destinationRange)) {
                                 viewTo(objectX, objectY);
@@ -21595,28 +20882,45 @@ sendFrame126(""+playerLevel[5]+"", 4012);
 				objectID = inStream.readUnsignedWordBigEndianA(); //5292 bankwindow
 				objectY = inStream.readSignedWordBigEndian();
 				objectX = inStream.readUnsignedWordA();
+				ResetWalkTo();
+				if (DwarfMultiCannon.isCannonPickupObject(objectID)) {
+					destinationRange = 2;
+					if (GoodDistance(objectX, objectY, absX, absY, destinationRange)) {
+						viewTo(objectX, objectY);
+						getDwarfMultiCannon().pickUpCannon(objectID, objectX, objectY);
+					} else {
+						ActionType = 2;
+						destinationX = objectX;
+						destinationY = objectY;
+						destinationID = objectID;
+						WalkingTo = true;
+					}
+					break;
+				}
                  def = ObjectDef.getObjectDef(objectID);
-                if((def!=null ? def.name : null)== null){
+                boolean knownInteraction = ObjectInteractionIds.isKnownInteraction(objectID);
+                if(!knownInteraction && (def == null || def.name == null)){
                     return;
                 }
-                if(!Region.isWorldObject(objectID, objectX, objectY, heightLevel)){
+                if(!knownInteraction && !Region.isWorldObject(objectID, objectX, objectY, heightLevel)){
                     return;
                 }
                // if (!Region.canSeeObject(absX, absY, objectX, objectY, def.xLength(), def.yLength(), heightLevel)) {
                //     sendMessage("I cant see this.");
               //      return;
              //   }
-                switch (objectID) {
-                    case ObjectIDs.GEM_STALL_2:
-                        destinationRange = 2;
-                        objectXOffset = 2;
-                        objectYOffset = -2;
-                        break;
-                    default:
-                        destinationRange = 2;
-                        objectXOffset = 1;
-                        objectYOffset = 1;
-                        break;
+                if (ObjectInteractionIds.isThievingStall(objectID)) {
+                    destinationRange = 2;
+                    objectXOffset = 0;
+                    objectYOffset = 0;
+                } else if (ObjectInteractionIds.isBankObject(objectID)) {
+                    destinationRange = 1;
+                    objectXOffset = 0;
+                    objectYOffset = 0;
+                } else {
+                    destinationRange = 2;
+                    objectXOffset = 1;
+                    objectYOffset = 1;
                 }
 
                 if(GoodDistance(objectX, objectY, absX, absY, destinationRange)) {
@@ -21641,6 +20945,7 @@ break;
 				objectX = inStream.readSignedWordBigEndian();
 				objectY = inStream.readUnsignedWord();
 				objectID = inStream.readUnsignedWordBigEndianA();
+				ResetWalkTo();
 
                  def = ObjectDef.getObjectDef(objectID);
                  if((def!=null ? def.name : null)== null){
@@ -21700,7 +21005,7 @@ case 95: // update chat
 							friends[i1] = friendtoadd;
 		 					for(int i2 = 1; i2 < handler.maxPlayers; i2++) {
 	 			 				if(handler.players[i2] != null && handler.players[i2].isActive && misc.playerNameToInt64(handler.players[i2].playerName) == friendtoadd) {
-		 			 				if(playerRights >= 2 || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
+		 			 				if(getRights().isAdministrator() || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
 		 			 					loadpm(friendtoadd, GetWorld(i2));
 		 			 					break;
 	 			 					}
@@ -21748,7 +21053,7 @@ case 95: // update chat
     		    				boolean pmsent = false;
 		 				for(int i2 = 1; i2 < handler.maxPlayers; i2++) {
 							if(handler.players[i2] != null && handler.players[i2].isActive && misc.playerNameToInt64(handler.players[i2].playerName) == friendtosend) {
-								if (playerRights >= 2 || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
+								if (getRights().isAdministrator() || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
 					 				handler.players[i2].sendpm(misc.playerNameToInt64(playerName), playerRights, pmchatText, pmchatTextSize);
 		 		 					pmsent = true;
 		 		 				}
@@ -21848,7 +21153,7 @@ PlayerHandler.kickNick = p5.playerName;
 	 }
       }
 }
-else if (playerRights >= 2)
+else if (getRights().isAdministrator())
 {
 int pIndex2 = inStream.readUnsignedWordBigEndian();
 client p5 = (client) server.playerHandler.players[pIndex2];
@@ -23667,125 +22972,12 @@ sendMessage("You can't attack a player's summoned npc!");
 				break;
 
 
-				case 41:	// wear item
-				int wearID = inStream.readUnsignedWord();
-				int wearSlot = inStream.readUnsignedWordA();
-				interfaceID = inStream.readUnsignedWordA();
-				if (SackSystem.isSack(wearID)) {
-					takeOneFromSack(wearSlot);
-					flushOutStream();
-					break;
-				}
-				if (BasketSystem.isBasket(wearID)) {
-					takeOneFromBasket(wearSlot);
-					flushOutStream();
-					break;
-				}
-				boolean cannotEquipWithTwoHander = wearSlot == 5 && is2Hander();
-				if (cannotEquipWithTwoHander) {
-					sendMessage("Two handed item = You cant equip a 2hander with a shield");
-				} else if (playerEquipment[playerShield] != -1) {
-					for (int I = 0; I < twoHanderz.length; I++) {
-						if (wearID == twoHanderz[I]) {
-							cannotEquipWithTwoHander = true;
-							break;
-						}
-					}
-					if (cannotEquipWithTwoHander) {
-						sendMessage("You cant equip a 2hander with a shield");
-					}
-				}
-				if (!cannotEquipWithTwoHander) {
-					wear(wearID, wearSlot);
-				}
-				flushOutStream();
-				break;
-			case 145:	//remove item (opposite for wearing) - bank 1 item - value of item
-				interfaceID = inStream.readUnsignedWordA();
-				int removeSlot = inStream.readUnsignedWordA();
-				int removeID = inStream.readUnsignedWordA();
-                switch (interfaceID) {
-                    case 1119:
-                    case 1120:
-                    case 1121:
-                    case 1122:
-                    case 1123:
-                        Smithing.readInput(playerLevel[playerSmithing],
-                                Integer.toString(removeID), this, 1);
-                        break;
-                }
-				if (interfaceID == 1688) {
-					if (playerEquipment[removeSlot] == removeID) {
-						remove(removeID , removeSlot);
-					}
-				} else if (interfaceID == 5064) { //remove from bag to bank
-					bankItem(removeID , removeSlot, 1);
-				} else if (interfaceID == 5382) { //remove from bank
-					fromBank(removeID , removeSlot, 1);
-				} else if (interfaceID == 3322) { //remove from bag to trade window
-                                        if(removeID == 6556 || isUntradable(removeID))
-                                        {
-                                        sendMessage("You cannot trade this item.");
-                                        if(foundz[3] == 0){
-                                        }
-                                        } else{
-					tradeItem(removeID , removeSlot, 1);}
-				} else if (interfaceID == 3415) { //remove from trade window
-					fromTrade(removeID, removeSlot, 1);
-				} else if (interfaceID == 3823) { //Show value to sell items
-					if (Item.itemSellable[removeID] == false) {
-						sendMessage("I cannot sell "+GetItemName(removeID)+".");
-					} else {
-						boolean IsIn = false;
-						if (server.shopHandler.ShopSModifier[MyShopID] > 1) {
-							for (int j = 0; j < server.shopHandler.ShopItemsStandard[MyShopID]; j++) {
-								if (removeID == (server.shopHandler.ShopItems[MyShopID][j] - 1)) {
-									IsIn = true;
-									break;
-								}
-							}
-						} else {
-							IsIn = true;
-						}
-						if (IsIn == false) {
-							sendMessage("You cannot sell "+GetItemName(removeID)+" in this store.");
-						} else {
-							int ShopValue = (int)Math.floor(GetItemShopValue(removeID, 1, removeSlot));
-							String ShopAdd = "";
-                                        if (ShopValue <= 1)
-                                        {
-					ShopValue = (int)Math.floor(GetItemShopValue(removeID, 0, removeSlot));
-                                        }
-							if (ShopValue >= 1000 && ShopValue < 1000000) {
-								ShopAdd = " (" + (ShopValue / 1000) + "K)";
-							} else if (ShopValue >= 1000000) {
-								ShopAdd = " (" + (ShopValue / 1000000) + " million)";
-							}
-							sendMessage(GetItemName(removeID)+": shop will buy for "+ShopValue+"Coins"+ShopAdd);
-						}
-					}
-				} else if (interfaceID == 3900) { //Show value to buy items
-                    int ShopValue = (int) Math.floor(GetItemShopValue(removeID, 0, removeSlot));
-                    String ShopAdd = "";
-                    if (ShopValue <= 1) {
-                        ShopValue = (int) Math.floor(GetItemShopValue(removeID, 0, removeSlot));
-                    }
-                    if (ShopValue >= 1000 && ShopValue < 1000000) {
-                        ShopAdd = " (" + (ShopValue / 1000) + "K)";
-                    } else if (ShopValue >= 1000000) {
-                        ShopAdd = " (" + (ShopValue / 1000000) + " million)";
-                    }
-                    String[] priceLines = ShopCurrency.formatPriceLines((long) Math.floor(ShopValue));
-                    sendMessage(GetItemName(removeID) + ": currently costs " + priceLines[0] + ShopAdd);
-                    sendMessage(priceLines[1]);
-                }
 
-				break;
 
 			case 117:	//bank 5 items - sell 1 item
-				interfaceID = inStream.readSignedWordBigEndianA();
-				removeID = inStream.readSignedWordBigEndianA();
-				removeSlot = inStream.readSignedWordBigEndian();
+				int interfaceID = inStream.readSignedWordBigEndianA();
+				int removeID = inStream.readSignedWordBigEndianA();
+				int removeSlot = inStream.readSignedWordBigEndian();
                 switch(interfaceID){
                     case 1119:
                     case 1120:
@@ -23896,30 +23088,33 @@ sendMessage("You can't attack a player's summoned npc!");
 
 			case 208:	//Enter Amount Part 2
 				int EnteredAmount = inStream.readDWord();
-				if (XinterfaceID == 5064) { //remove from bag to bank
-					bankItem(playerItems[XremoveSlot], XremoveSlot, EnteredAmount);
-				} else if (XinterfaceID == 5382) { //remove from bank
-					fromBank(bankItems[XremoveSlot], XremoveSlot, EnteredAmount);
-				} else if (XinterfaceID == 3322) { //remove from bag to trade window
-					tradeItem(XremoveID, XremoveSlot, EnteredAmount);
-				} else if (XinterfaceID == 3415) { //remove from trade window
-					fromTrade(XremoveID, XremoveSlot, EnteredAmount);
+				if (getSmithing().receiveMakeInterfaceCustomAmount(EnteredAmount)) {
+					break;
 				}
+					if (XinterfaceID == 5064) { //remove from bag to bank
+						bankItem(playerItems[XremoveSlot], XremoveSlot, EnteredAmount);
+					} else if (XinterfaceID == 5382) { //remove from bank
+						fromBank(bankItems[XremoveSlot], XremoveSlot, EnteredAmount);
+					} else if (XinterfaceID == 3322) { //remove from bag to trade window
+						tradeItem(XremoveID, XremoveSlot, EnteredAmount);
+					} else if (XinterfaceID == 3415) { //remove from trade window
+						fromTrade(XremoveID, XremoveSlot, EnteredAmount);
+					}
                                         if(isUntradable(XremoveID)) 
                                         sendMessage("You cannot trade this item"); 
                                         else
 
-				if (fletching[5] == 1) {
-					if (EnteredAmount >= 1 && EnteredAmount <= 3) {
-						fletching[5] = 2;
-						fletching[6] = EnteredAmount;
-						CheckForSkillUse();
-					} else {
-						resetFL();
-						sendMessage("1 = arrow shafts | 2 = short bow | 3 = long bow");
-						sendMessage("Achey Logs: 1 = ogre arrow shafts | 2 = ogre composite bow");
+					if (fletching[5] == 1) {
+						if (EnteredAmount >= 1 && EnteredAmount <= 3) {
+							fletching[5] = 2;
+							fletching[6] = EnteredAmount;
+							CheckForSkillUse();
+						} else {
+							resetFL();
+							sendMessage("1 = arrow shafts | 2 = short bow | 3 = long bow");
+							sendMessage("Achey Logs: 1 = ogre arrow shafts | 2 = ogre composite bow");
+						}
 					}
-				}
 				break;
 
 			case 60:	//Enter Name?
@@ -23975,7 +23170,6 @@ server.npcHandler.newNPC(1645, absX+1, absY, heightLevel, absX + 3, absY + 3, ab
                         break;
                         case 185:               //clicking most buttons
 				actionButtonId = misc.HexToInt(inStream.buffer, 0, packetSize);
-				server.clickingMost.clicking(playerId);
 			break;
 			// the following Ids are the reason why AR-type cheats are hopeless to make...
 			// basically they're just there to make reversing harder
@@ -26671,7 +25865,7 @@ if(playerRights <= 1)
 {
 sendMessage("You need Admin priveleges to cast this spell!");
 }
-else if(playerRights >= 2)
+else if(getRights().isAdministrator())
 {
 startAnimation(439);
 hitDiff = 5 + misc.random(50);
@@ -26704,7 +25898,7 @@ if(playerRights <= 2)
 {
 sendMessage("You need Owner priveleges to cast this spell!");
 }
-else if(playerRights >= 2)
+else if(getRights().isAdministrator())
 {
 startAnimation(2927);
 hitDiff = 5 + misc.random(80);

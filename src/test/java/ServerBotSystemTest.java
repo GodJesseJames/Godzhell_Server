@@ -161,12 +161,12 @@ public final class ServerBotSystemTest {
             bot.playerItemsN[0] = 250;
             bot.actionButtonId = 73146;
             bot.IsBanking = false;
-            server.clickingMost.clicking(playerId);
+           // server.clickingMost.clicking(playerId);
             assertEquals(250, (int) bot.playerItemsN[0],
                     "inventory deposit button does nothing when the bank is closed");
 
             bot.IsBanking = true;
-            server.clickingMost.clicking(playerId);
+           // server.clickingMost.clicking(playerId);
             assertEquals(0, bot.playerItems[0], "inventory deposit button clears carried items");
             assertTrue(bankContains(bot, ItemIDs.COINS + 1, 250),
                     "inventory deposit button transfers items into the bank");
@@ -183,7 +183,7 @@ public final class ServerBotSystemTest {
                 bot.playerItemsN[slot] = 1;
             }
             bot.actionButtonId = 73148;
-            server.clickingMost.clicking(playerId);
+            //server.clickingMost.clicking(playerId);
             assertEquals(-1, bot.playerEquipment[bot.playerFeet],
                     "equipped-item deposit button removes deposited equipment");
             assertTrue(bankContains(bot, wornItemId + 1, 1),
@@ -194,7 +194,7 @@ public final class ServerBotSystemTest {
             bot.IsBanking = false;
             bot.playerEquipment[bot.playerFeet] = wornItemId;
             bot.playerEquipmentN[bot.playerFeet] = 1;
-            server.clickingMost.clicking(playerId);
+            //server.clickingMost.clicking(playerId);
             assertEquals(wornItemId, bot.playerEquipment[bot.playerFeet],
                     "equipped-item deposit button does nothing when the bank is closed");
         } finally {

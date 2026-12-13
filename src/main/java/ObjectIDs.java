@@ -8981,5 +8981,12 @@ public class ObjectIDs {
     public static final int HERMANS_DESK = 14_971;
     public static final int NET = 14_972;
     public static final int NET_2 = 14_973;
+    public static final int GOLDEN_BANK_BOOTH = 14_974;
+    public static final int DRAGNITE_ROCKS = 14_975;
+    public static final int DRAGNITE_ROCKS_2 = 14_976;
+    public static final int GOLDEN_DWARF_MULTICANNON = 14_977;
+    public static final int GOLDEN_CANNON_BASE = 14_978;
+    public static final int GOLDEN_CANNON_STAND = 14_979;
+    public static final int GOLDEN_CANNON_BASE_2 = 14_980;
 
 }

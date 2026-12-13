@@ -26,6 +26,7 @@ public final class GameThread extends Thread {
     private void setTickables() {
         tickables.add(i -> ItemHandler.process());
         tickables.add(i -> server.npcHandler.process());
+        tickables.add(i -> DwarfMultiCannon.checkNPCDistance());
         tickables.add(i -> server.playerHandler.process());
         tickables.add(i -> server.shopHandler.process());
         tickables.add(i -> server.itemspawnpoints.process());

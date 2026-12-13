@@ -1,0 +1,7 @@
+# Add one decimal source region ID and destination region ID per line to clone a region on every startup.
+# Format: sourceRegionId, destinationRegionId. The source is copied into the destination.
+# A single ID on a line is also accepted when you only want that region registered.
+# IDs absent from map_index are registered empty; the source still needs map_index/cache data for terrain.
+# Region IDs must be between 0 and 65535.
+12441, 14463
+9033, 11294

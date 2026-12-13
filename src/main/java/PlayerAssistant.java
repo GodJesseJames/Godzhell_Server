@@ -768,6 +768,17 @@ public class PlayerAssistant {
         c.outStream.endFrameVarSizeWord();
     }
 
+    public void sendFrame34(int frame, int[] items, long amount) {
+        c.outStream.createFrameVarSizeWord(34);
+        c.outStream.writeWord(frame);
+        for (int slot = 0; slot < items.length; slot++) {
+            c.outStream.writeByte(slot);
+            c.outStream.writeWord(items[slot] + 1);
+            c.outStream.writeWidgetQuantity(amount);
+        }
+        c.outStream.endFrameVarSizeWord();
+    }
+
     public void addItemToSmith(int id, int slot, int column, long amount) {
         c.outStream.createFrameVarSizeWord(34);
         c.outStream.writeWord(column);

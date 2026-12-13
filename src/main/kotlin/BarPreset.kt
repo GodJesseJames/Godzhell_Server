@@ -1,1 +1,4 @@
-class BarPreset(val barId: Int, val amounts: IntArray)
+class BarPreset(val barId: Int, private val amounts: IntArray) {
+    val amount: Int
+        get() = amounts.first()
+}

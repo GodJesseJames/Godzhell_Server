@@ -242,6 +242,7 @@ public final class Region2 {
             for (NPC npc : allocatedRegion.clonedNpcs) {
                 NPCHandler.removeNPC(npc);
             }
+            NPCHandler.removeNPCsInRegion(allocatedRegion.destinationRegionId);
             if (allocatedRegion.registeredRegion) {
                 Region.unregisterDynamicRegion(allocatedRegion.destinationRegionId);
             }

@@ -11218,7 +11218,20 @@ public class ItemIDs {
     public static final int WHITE_GHOSTLY_HOOD = 12_451;
     public static final int WHITE_GHOSTLY_GLOVES = 12_452;
     public static final int WHITE_GHOSTLY_CLOAK = 12_453;
-
+    public static final int CANNON_BARRELS_2 = 12_454;
+    public static final int CANNON_BARRELS_NOTED_2 = 12_455;
+    public static final int CANNON_FURNACE_2 = 12_456;
+    public static final int CANNON_FURNACE_NOTED_2 = 12_457;
+    public static final int AMMO_MOULD_2 = 12_458;
+    public static final int INSTRUCTION_MANUAL_2 = 12_459;
+    public static final int CANNON_BASE_2 = 12_460;
+    public static final int CANNON_BASE_NOTED_2 = 12_461;
+    public static final int CANNON_STAND_2 = 12_462;
+    public static final int CANNON_STAND_NOTED_2 = 12_463;
+    public static final int CANNON_BARRELS_3 = 12_464;
+    public static final int CANNON_BARRELS_NOTED_3 = 12_465;
+    public static final int CANNON_FURNACE_3 = 12_466;
+    public static final int CANNON_FURNACE_NOTED_3 = 12_467;
 
 
 }

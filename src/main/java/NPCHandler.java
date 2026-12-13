@@ -1,6 +1,7 @@
 import java.io.*;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.function.IntBinaryOperator;
 
 public class NPCHandler {
 	public static final int MINI_ME_NPC_ID = 4095;
@@ -154,6 +155,24 @@ public class NPCHandler {
 			}
 		}
 		return false;
+	}
+
+	static void removeNPCsInRegion(int regionId) {
+		boolean removedNpc = false;
+		for (int i = 0; i < npcs.length; i++) {
+			NPC npc = npcs[i];
+			if (npc != null && RegionHelper.getRegionId(npc.makeX, npc.makeY) == regionId) {
+				npcs[i] = null;
+				removedNpc = true;
+			}
+		}
+		if (removedNpc) {
+			for (Player player : PlayerHandler.players) {
+				if (player != null) {
+					player.RebuildNPCList = true;
+				}
+			}
+		}
 	}
 
 	public void newSummonedNPC(int npcType, int x, int y, int heightLevel, int rangex1, int rangey1, int rangex2, int rangey2, int WalkingType, int HP, boolean Respawns, int summonedBy) {
@@ -2945,6 +2964,13 @@ person.stillgfx2(id, Y, X);
 		int EnemyY = PlayerHandler.players[Player].absY;
                 npcs[NPCID].enemyX = EnemyX;
                 npcs[NPCID].enemyY = EnemyY;
+                if (!hasClearAttackPath(npcs[NPCID], PlayerHandler.players[Player])) {
+                    if (npcs[NPCID].npcType != 3200 && npcs[NPCID].npcType != 1645) {
+                        FollowPlayerCB(NPCID, Player);
+                        handleClipping(NPCID);
+                    }
+                    return false;
+                }
                 //if(EnemyX != npcs[NPCID].absX && EnemyY != npcs[NPCID].absY) {
                 //npcs[NPCID].viewX = EnemyX;
                 //npcs[NPCID].viewY = EnemyY;
@@ -2967,7 +2993,9 @@ person.stillgfx2(id, Y, X);
                        FollowPlayerCB(NPCID, Player);
                        handleClipping(NPCID);
                                           }
-		if (GoodDistance(npcs[NPCID].absX, npcs[NPCID].absY, EnemyX, EnemyY, 1) || npcs[NPCID].npcType == 3200) {
+  if ((GoodDistance(npcs[NPCID].absX, npcs[NPCID].absY, EnemyX, EnemyY, 1)
+          || npcs[NPCID].npcType == 3200)
+          && hasClearAttackPath(npcs[NPCID], PlayerHandler.players[Player])) {
 			if (npcs[NPCID].actionTimer == 0) {
 				if (RingOfLife && EnemyHP <= (int)(((double)EnemyMaxHP / 10.0) + 0.5)) {
 					PlayerHandler.players[Player].SafeMyLife = true;
@@ -3104,6 +3132,9 @@ person.stillgfx2(id, Y, X);
 
 		if (GoodDistance(npcs[NPCID].absX, npcs[NPCID].absY, EnemyX, EnemyY, 1)
 				|| npcs[NPCID].npcType == 3200) {
+			if (!hasClearAttackPath(npcs[NPCID], PlayerHandler.players[Player])) {
+				return;
+			}
 
 			if (npcs[NPCID].actionTimer == 0) {
 
@@ -3168,6 +3199,10 @@ public void AttackPlayerMage(int NPCID) {
 	}
 
 	if (PlayerHandler.players[Player].DirectionCount < 2) {
+		return;
+	}
+	if (!hasClearAttackPath(npcs[NPCID], PlayerHandler.players[Player])) {
+		FollowPlayerCB(NPCID, Player);
 		return;
 	}
 		int EnemyX = PlayerHandler.players[Player].absX;
@@ -3410,6 +3445,76 @@ public boolean AttackNPC(int NPCID) {
 		return Math.abs(objectX - playerX) <= distance
 				&& Math.abs(objectY - playerY) <= distance;
 	}
+	static boolean hasClearAttackPath(int fromX, int fromY, int toX, int toY,
+									 IntBinaryOperator clippingAt) {
+		Objects.requireNonNull(clippingAt, "clippingAt");
+		int x = fromX;
+		int y = fromY;
+		int deltaX = Math.abs(toX - fromX);
+		int deltaY = Math.abs(toY - fromY);
+		int stepX = Integer.compare(toX, fromX);
+		int stepY = Integer.compare(toY, fromY);
+		int error = deltaX - deltaY;
+
+		while (x != toX || y != toY) {
+			int doubledError = error * 2;
+			int nextX = x;
+			int nextY = y;
+			if (doubledError > -deltaY) {
+				error -= deltaY;
+				nextX += stepX;
+			}
+			if (doubledError < deltaX) {
+				error += deltaX;
+				nextY += stepY;
+			}
+
+			if (!isClearAttackStep(x, y, nextX, nextY, clippingAt)) {
+				return false;
+			}
+			x = nextX;
+			y = nextY;
+			if ((x != toX || y != toY) && (clippingAt.applyAsInt(x, y) & 0x200000) != 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean isClearAttackStep(int x, int y, int nextX, int nextY,
+										 IntBinaryOperator clippingAt) {
+		int moveX = nextX - x;
+		int moveY = nextY - y;
+		if (moveX == 0) {
+			return (clippingAt.applyAsInt(nextX, nextY)
+					& (moveY > 0 ? 0x1280120 : 0x1280102)) == 0;
+		}
+		if (moveY == 0) {
+			return (clippingAt.applyAsInt(nextX, nextY)
+					& (moveX > 0 ? 0x1280180 : 0x1280108)) == 0;
+		}
+
+		int diagonalMask;
+		int horizontalMask = moveX > 0 ? 0x1280180 : 0x1280108;
+		int verticalMask = moveY > 0 ? 0x1280120 : 0x1280102;
+		if (moveX > 0) {
+			diagonalMask = moveY > 0 ? 0x12801e0 : 0x1280183;
+		} else {
+			diagonalMask = moveY > 0 ? 0x1280138 : 0x128010e;
+		}
+		return (clippingAt.applyAsInt(nextX, nextY) & diagonalMask) == 0
+				&& (clippingAt.applyAsInt(nextX, y) & horizontalMask) == 0
+				&& (clippingAt.applyAsInt(x, nextY) & verticalMask) == 0
+				&& (clippingAt.applyAsInt(nextX, y) & 0x200000) == 0
+				&& (clippingAt.applyAsInt(x, nextY) & 0x200000) == 0;
+	}
+
+	private static boolean hasClearAttackPath(NPC npc, Player player) {
+		return npc.heightLevel == player.heightLevel
+				&& hasClearAttackPath(npc.absX, npc.absY, player.absX, player.absY,
+						(x, y) -> Region.getClipping(player, x, y, npc.heightLevel));
+	}
+
 	public boolean ResetAttackPlayer(int NPCID) {
 		npcs[NPCID].IsUnderAttack = false;
 		npcs[NPCID].StartKilling = 0;
