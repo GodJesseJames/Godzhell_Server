@@ -43,7 +43,7 @@ public class DoubleDoors {
         DoubleDoors doorClicked = getDoor(id, x, y, z);
 
         if (doorClicked == null) {
-            return true;
+            return false;
         }
         if (doorClicked.doorId > 12000) {
             return true; //nearly all of these are not opened

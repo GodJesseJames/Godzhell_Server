@@ -5,7 +5,7 @@ public class CloseInterfaces implements PacketType {
         c.getSmithing().onInterfaceClosed();
         if (c.tradeStatus >= 2) {
             PlayerHandler.players[c.tradeWith].tradeOtherDeclined = true;
-            c.DeclineTrade();
+            c.getTrade().DeclineTrade();
             c.sendMessage("You decline...Dick");
         }
         if (c.IsShopping == true) {

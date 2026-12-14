@@ -9,8 +9,133 @@ class SmithingInterface(var c: client) {
             //makeAddyInterface(c)
             c.sendMessage("Adamant smithing is disabled")
         else if (itemId == 2363) makeRuneInterface(c)
+        else if (itemId == 11968) makeDragonInterface(c)
     }
-
+    private fun makeDragonInterface(c: client) {
+        val fiveb = GetForBars(11968, 5, c)
+        val threeb = GetForBars(11968, 3, c)
+        val twob = GetForBars(11968, 2, c)
+        val oneb = GetForBars(11968, 1, c)
+        c.sendFrame126(fiveb + "5 Bars" + fiveb, 1112)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1109)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1110)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1118)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1111)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1095)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1115)
+        c.sendFrame126(threeb + "3 Bars" + threeb, 1090)
+        c.sendFrame126(twob + "2 Bars" + twob, 1113)
+        c.sendFrame126(twob + "2 Bars" + twob, 1116)
+        c.sendFrame126(twob + "2 Bars" + twob, 1114)
+        c.sendFrame126(twob + "2 Bars" + twob, 1089)
+        c.sendFrame126(twob + "2 Bars" + twob, 8428)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1124)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1125)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1126)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1127)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1128)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1129)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1130)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 1131)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 13357)
+        c.sendFrame126(oneb + "1 Bar" + oneb, 11459)
+        c.sendFrame126(
+            GetForlvl(88, c) + "Plate Body" + GetForlvl(18, c), 1101
+        )
+        c.sendFrame126(
+            GetForlvl(99, c) + "Plate Legs" + GetForlvl(16, c), 1099
+        )
+        c.sendFrame126(
+            GetForlvl(99, c) + "Plate Skirt" + GetForlvl(16, c), 1100
+        )
+        c.sendFrame126(
+            GetForlvl(99, c) + "2 Hand Sword" + GetForlvl(14, c), 1088
+        )
+        c.sendFrame126(
+            GetForlvl(97, c) + "Kite Shield" + GetForlvl(12, c), 1105
+        )
+        c.sendFrame126(
+            GetForlvl(96, c) + "Chain Body" + GetForlvl(11, c), 1098
+        )
+        c.sendFrame126(
+            GetForlvl(95, c) + "Battle Axe" + GetForlvl(10, c), 1092
+        )
+        c.sendFrame126(
+            GetForlvl(94, c) + "Warhammer" + GetForlvl(9, c), 1083
+        )
+        c.sendFrame126(
+            GetForlvl(93, c) + "Square Shield" + GetForlvl(8, c), 1104
+        )
+        c.sendFrame126(
+            GetForlvl(92, c) + "Full Helm" + GetForlvl(7, c), 1103
+        )
+        c.sendFrame126(
+            GetForlvl(92, c) + "Throwing Knives" + GetForlvl(7, c), 1106
+        )
+        c.sendFrame126(
+            GetForlvl(91, c) + "Long Sword" + GetForlvl(6, c), 1086
+        )
+        c.sendFrame126(
+            GetForlvl(90, c) + "Scimitar" + GetForlvl(5, c),
+            1087
+        )
+        c.sendFrame126(
+            GetForlvl(90, c) + "Arrowtips" + GetForlvl(5, c), 1108
+        )
+        c.sendFrame126(
+            GetForlvl(89, c) + "Sword" + GetForlvl(4, c),
+            1085
+        )
+        c.sendFrame126(
+            GetForlvl(89, c) + "Bolts" + GetForlvl(4, c),
+            9144
+        )
+        c.sendFrame126(
+            GetForlvl(89, c) + "Nails" + GetForlvl(4, c),
+            13358
+        )
+        c.sendFrame126(
+            GetForlvl(88, c) + "Medium Helm" + GetForlvl(3, c), 1102
+        )
+        c.sendFrame126(
+            GetForlvl(87, c) + "Mace" + GetForlvl(2, c),
+            1093
+        )
+        c.sendFrame126(
+            GetForlvl(85, c) + "Dagger" + GetForlvl(1, c),
+            1094
+        )
+        c.sendFrame126(GetForlvl(86, c) + "Axe" + GetForlvl(1, c), 1091)
+        c.newsendFrame34(ItemIDs.DRAGON_DAGGER, 0, 1119, 1) // dagger
+        c.newsendFrame34(ItemIDs.DRAGON_AXE, 0, 1120, 1) // axe
+        c.newsendFrame34(ItemIDs.DRAGON_CHAINBODY, 0, 1121, 1) // chain body
+        c.newsendFrame34(ItemIDs.DRAGON_MED_HELM, 0, 1122, 1) // med helm
+        c.newsendFrame34(-1, 0, 1123, 10) // Bolts
+        c.newsendFrame34(-1, 1, 1119, 1) // s-sword
+        c.newsendFrame34(ItemIDs.DRAGON_MACE, 1, 1120, 1) // mace
+        c.newsendFrame34(ItemIDs.DRAGON_PLATELEGS, 1, 1121, 1) // platelegs
+        c.newsendFrame34(ItemIDs.DRAGON_FULL_HELM, 1, 1122, 1) // full helm
+        c.newsendFrame34(-1, 1, 1123, 15) // arrowtips
+        c.newsendFrame34(ItemIDs.DRAGON_SCIMITAR, 2, 1119, 1) // scimmy
+        c.newsendFrame34(-1, 2, 1120, 1) // warhammer
+        c.newsendFrame34(ItemIDs.DRAGON_PLATESKIRT, 2, 1121, 1) // plateskirt
+        c.newsendFrame34(ItemIDs.DRAGON_SQ_SHIELD, 2, 1122, 1) // Sq. Shield
+        c.newsendFrame34(-1, 2, 1123, 5) // throwing-knives
+        c.newsendFrame34(ItemIDs.DRAGON_LONGSWORD, 3, 1119, 1) // longsword
+        c.newsendFrame34(ItemIDs.DRAGON_BATTLEAXE, 3, 1120, 1) // battleaxe
+        c.newsendFrame34(-1, 3, 1121, 1) // platebody
+        c.newsendFrame34(-1, 3, 1122, 1) // kiteshield
+        c.newsendFrame34(ItemIDs.DRAGON_2H_SWORD, 4, 1119, 1) // 2h sword
+        c.newsendFrame34(-1, 4, 1122, 15) // nails
+        c.newsendFrame34(-1, 3, 1123, 1)
+        c.sendFrame126("", 1135)
+        c.sendFrame126("", 1134)
+        c.sendFrame126("", 11461)
+        c.sendFrame126("", 11459)
+        c.sendFrame126("", 1132)
+        c.sendFrame126("", 1096)
+        c.showInterface(994)
+    }
     private fun makeRuneInterface(c: client) {
         val fiveb = GetForBars(2363, 5, c)
         val threeb = GetForBars(2363, 3, c)

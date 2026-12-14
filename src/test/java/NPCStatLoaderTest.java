@@ -25,7 +25,9 @@ public final class NPCStatLoaderTest {
     private static void testDefaultStatsFileLoads() {
         NPCStatLoader loader = new NPCStatLoader();
         loader.loadFromFile("./Data/json/npc_stats.json");
-        assertEquals(1, loader.getStats(1).maxHit, "default stats file loads");
+        assertTrue(loader.getStats(1) != null, "default stats file loads");
+        assertEquals(0, loader.getStats(50).maxHit,
+                "generated stats leave max hit to the NPC health configuration");
     }
 
     private static void testMissingAttackSpeedUsesDefault() {

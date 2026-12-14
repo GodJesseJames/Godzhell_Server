@@ -5,18 +5,20 @@ public class clickingMost implements PacketType {
 
 	@Override
 	public void processPacket (client c, int packetType, int packetSize) {
-		int actionButtonId = readActionButtonId(c.inStream);
+		int actionButtonId = misc.HexToInt(c.inStream.buffer, 0, packetSize);
+		int realButtonId = c.inStream.readUnsignedWord();
+
 		if (c.debugMessages) {
 			c.sendMessage("actionbutton: " + actionButtonId + "");
 		}
-	if (c.getDialogue() != null && c.getDialogue().clickButton(actionButtonId)) {
-		return;
-	}
-	if (c.getSmithing().handleMakeInterfaceQuantityButton(actionButtonId)) {
+	if (c.getSmithing().handleMakeInterfaceQuantityButton(realButtonId)) {
 		return;
 	}
 	BlastFurnace.clickButton(c, actionButtonId);
 	c.getSmithing().getBar(c, actionButtonId);
+		if (c.getDialogue() != null && c.getDialogue().clickButton(actionButtonId)) {
+			return;
+		}
 		switch(actionButtonId) {
 			case 73146:
 				c.depositInventory();

@@ -377,13 +377,23 @@ public final class Region2 {
         Objects.requireNonNull(output, "output");
         Objects.requireNonNull(template, "template");
 
+        boolean configuredTemplate = isConfiguredTemplate(template);
         output.createFrameVarSizeWord(241);
         output.writeWordA(mapRegionY + 6);
         output.initBitAccess();
         for (int plane = 0; plane < PLANE_COUNT; plane++) {
             for (int x = 0; x < CHUNKS_PER_AXIS; x++) {
                 for (int y = 0; y < CHUNKS_PER_AXIS; y++) {
-                    Chunk chunk = template.getChunk(mapRegionX + x, mapRegionY + y, plane);
+                    int destinationX = mapRegionX + x;
+                    int destinationY = mapRegionY + y;
+                    Chunk chunk = template.getChunk(destinationX, destinationY, plane);
+                    if (chunk == null && configuredTemplate) {
+                        chunk = getConfiguredChunk(destinationX, destinationY, plane);
+                        if (chunk == null && destinationX >= 0 && destinationY >= 0
+                                && destinationX <= 0x3ff && destinationY <= 0x7ff) {
+                            chunk = new Chunk(destinationX * 8, destinationY * 8, plane, 0);
+                        }
+                    }
                     output.writeBits(1, chunk == null ? 0 : 1);
                     if (chunk != null) {
                         output.writeBits(26, chunk.toTemplateBits());
@@ -394,6 +404,29 @@ public final class Region2 {
         output.finishBitAccess();
         output.writeWord(mapRegionX + 6);
         output.endFrameVarSizeWord();
+    }
+
+    private static boolean isConfiguredTemplate(Template template) {
+        synchronized (CONFIGURED_REGIONS) {
+            for (ConfiguredRegion configuredRegion : CONFIGURED_REGIONS.values()) {
+                if (configuredRegion.template == template) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static Chunk getConfiguredChunk(int destinationX, int destinationY, int plane) {
+        synchronized (CONFIGURED_REGIONS) {
+            for (ConfiguredRegion configuredRegion : CONFIGURED_REGIONS.values()) {
+                Chunk chunk = configuredRegion.template.getChunk(destinationX, destinationY, plane);
+                if (chunk != null) {
+                    return chunk;
+                }
+            }
+        }
+        return null;
     }
 
     private static final class ActiveRegion {

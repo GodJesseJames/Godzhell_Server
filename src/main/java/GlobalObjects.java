@@ -271,6 +271,12 @@ public class GlobalObjects {
         return sb.toString();
     }
     public  void singleGateTicks(final client player, final int objectId, final int newObjectX, final int newObjectY, final int oldObjectX, final int oldObjectY, final int objectH, final int face, int ticks) {
+        singleGateTicks(player, objectId, newObjectX, newObjectY, oldObjectX, oldObjectY, objectH, face, 0, ticks);
+    }
+
+    public void singleGateTicks(final client player, final int objectId, final int newObjectX, final int newObjectY,
+                                final int oldObjectX, final int oldObjectY, final int objectH, final int face,
+                                final int type, int ticks) {
         CycleEventHandler.getSingleton().addEvent(player, new CycleEvent() {
             @Override
             public void execute(CycleEventContainer container) {
@@ -278,11 +284,14 @@ public class GlobalObjects {
                     container.stop();
                     return;
                 }
-                server.getGlobalObjects().add(new GlobalObject(-1, oldObjectX, oldObjectY, objectH, face, 0));
-                Region.getRegion(oldObjectX, oldObjectY).setClipToZero(oldObjectX, oldObjectY, objectH);
+                server.getGlobalObjects().add(new GlobalObject(-1, oldObjectX, oldObjectY, objectH, face, type, 0));
+                Region openRegion = Region.getRegion(oldObjectX, oldObjectY);
+                if (openRegion != null) {
+                    openRegion.setClipToZero(oldObjectX, oldObjectY, objectH);
+                }
 
-                server.getGlobalObjects().add(new GlobalObject(objectId, newObjectX, newObjectY, objectH, face, 0));
-                Region.addObject(objectId, newObjectX, newObjectY, objectH, 0, face);
+                server.getGlobalObjects().add(new GlobalObject(objectId, newObjectX, newObjectY, objectH, face, type, 0));
+                Region.addObject(objectId, newObjectX, newObjectY, objectH, type, face);
                 Region.addWorldObject(objectId, newObjectX, newObjectY, objectH, face);
                 container.stop();
             }

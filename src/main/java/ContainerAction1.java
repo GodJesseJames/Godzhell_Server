@@ -33,9 +33,9 @@ public class ContainerAction1 implements PacketType{
                 if(c.foundz[3] == 0){
                 }
             } else{
-                c.tradeItem(removeID , removeSlot, 1);}
+                c.getTrade().tradeItem(removeID , removeSlot, 1);}
         } else if (interfaceID == 3415) { //remove from trade window
-            c.fromTrade(removeID, removeSlot, 1);
+            c.getTrade().fromTrade(removeID, removeSlot, 1);
         } else if (interfaceID == 3823) { //Show value to sell items
             if (Item.itemSellable[removeID] == false) {
                 c.sendMessage("I cannot sell "+c.GetItemName(removeID)+".");

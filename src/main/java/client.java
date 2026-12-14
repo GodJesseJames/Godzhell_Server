@@ -23,6 +23,7 @@ import java.math.BigInteger;
 
 
 public class client extends Player {
+    private final BankSystem bankSystem = new BankSystem(this);
     private static final BigInteger RSA_MODULUS = new BigInteger("110759402000545575116352063404578059428525300412585543370447044925801740877154053803275881730852234812361013141781520511519449108644837964196657690725779215511775301584721800801974383305060041825594212646948688861488626414489718079131504473900446720215133705047671680389740878277315146915453956647926980754603");
 
     private static final BigInteger RSA_EXPONENT = new BigInteger("19408288029269960245909747106797296709907144818013219708961561620579324537791433142756309043702138709204783174698551681558346484637339505635509970250314299808673580315710691245152384107800314450983689823919029977366865264033736103414188966604284581390998348125582595707994579737765008796123095119948072651553");
@@ -1906,6 +1907,9 @@ private boolean isNonWildAtCurrentPosition() {
     if(Boundary.isIn(this, Boundary.WEST_andMonastery)) {
         return true;
     }
+    if(Boundary.isIn(this, Boundary.SKILLZ)) {
+        return true;
+    }
     if(Boundary.isIn(this, Boundary.PEST_CONTROL_MAIN_ISLAND)) {
         return true;
     }
@@ -3058,7 +3062,7 @@ public void objectClick(int objectID, int objectX, int objectY, int face, int fa
     Location3D location = new Location3D(objectX, objectY, heightLevel);
     int facelololo = 0;
     int type = 0;
-    Optional<WorldObject2> worldObject = Region.getWorldObject(objectID, location.getX(), location.getY(), 0);
+    Optional<WorldObject2> worldObject = Region.getWorldObject(objectID, location.getX(), location.getY(), heightLevel);
     if (worldObject.isPresent()) {
         facelololo = worldObject.get().getFace();
         type = worldObject.get().getType();
@@ -3080,7 +3084,11 @@ public void objectClick(int objectID, int objectX, int objectY, int face, int fa
     getSingleGates().useSingleGate(this, objectID);
     getDoubleGates().useDoubleGate(this, objectID);
     if(misc.goodDistance(getX(), getY(), objectX, objectY, 1)) {
-        if (Doors.getSingleton().handleDoor(objectID, objectX, objectY, heightLevel)) {
+        if (!Doors.getSingleton().handleDoor(objectID, objectX, objectY, heightLevel)
+                && GateHandler.isGate(objectID)
+                && getGateHandler().gateAmount == 0
+                && getGateHandler().openUnmappedGate(this, objectID, objectX, objectY, heightLevel, facelololo, type)) {
+            return;
         }
     }
     if((def!=null ? def.name : null)!= null && def.name.toLowerCase().contains("trapdoor")) {
@@ -9906,9 +9914,9 @@ sendFrame164(2459);
 	public int i;
 	public int gender;
 
-	private int XremoveSlot = 0;
-	private int XinterfaceID = 0;
-	private int XremoveID = 0;
+	public int XremoveSlot = 0;
+	public int XinterfaceID = 0;
+	public int XremoveID = 0;
 	private long lastPickup = 0;
 	public int emotes = 0;
 
@@ -9916,7 +9924,7 @@ sendFrame164(2459);
         public int doors = -1;
 
 	private int woodcutting[] = {0,0,0,1,-1,2};
-	private int fletching[] = {0,0,0,1,-1,0,-1};
+	public int[] fletching = {0,0,0,1,-1,0,-1};
 	private int mining[] = {0,0,0,1,-1};
 	private int smelting[] = {0,0,0,-1,-1,-1,0};
 	private int smithing[] = {0,0,0,1,-1,0};
@@ -10104,6 +10112,46 @@ COOKING
 		inStream.currentOffset = 0;
 
 	}
+
+    static boolean isStackableBankItem(int bankItemId) {
+        return BankSystem.isStackableBankItem(bankItemId);
+    }
+
+    public void fromBank(int itemID, int fromSlot, long amount) {
+        bankSystem.fromBank(itemID, fromSlot, amount);
+    }
+
+    public boolean depositInventory() {
+        return bankSystem.depositInventory();
+    }
+
+    public boolean depositEquipment() {
+        return bankSystem.depositEquipment();
+    }
+
+    public boolean bankItem(int itemID, int fromSlot, long amount) {
+        return bankSystem.bankItem(itemID, fromSlot, amount);
+    }
+
+    public void resetBank() {
+        bankSystem.resetBank();
+    }
+
+    public int freeBankSlots() {
+        return bankSystem.freeBankSlots();
+    }
+
+    public void moveBankItems(int from, int to) {
+        bankSystem.moveBankItems(from, to);
+    }
+
+    public void rearrangeBank() {
+        bankSystem.rearrangeBank();
+    }
+
+    public void openUpBank() {
+        bankSystem.openUpBank();
+    }
 
 	private static final class NettyOutputStream extends OutputStream {
 		private final Channel channel;
@@ -11451,8 +11499,8 @@ if (command.equalsIgnoreCase("godwars"))
         if (command.equalsIgnoreCase("skillz"))
         {
             sendMessage("Welcome To Skills");
-            teleportToX = 3254;
-            teleportToY = 3287;
+            teleportToX = 2678;
+            teleportToY = 6423;
             heightLevel = 0;
         }
         if(command.equalsIgnoreCase("menutoggle")){
@@ -13493,118 +13541,6 @@ totalz = (getLevelForXP(playerXP[0]) + getLevelForXP(playerXP[1]) + getLevelForX
 		    }
 		}
 		       }
-	public void fromBank(int itemID, int fromSlot, long amount) {
-		if (amount > 0) {
-			if (bankItems[fromSlot] > 0){
-				if (!takeAsNote) {
-					if (Item.itemStackable[bankItems[fromSlot]+1]) {
-						if (bankItemsN[fromSlot] > amount) {
-							if (addItem((bankItems[fromSlot]-1),amount)) {
-								bankItemsN[fromSlot] -= amount;
-								resetBank();
-								resetItems(5064);
-							}
-						} else {
-							if (addItem((bankItems[fromSlot]-1),bankItemsN[fromSlot])) {
-								bankItems[fromSlot] = 0;
-								bankItemsN[fromSlot] = 0;
-								resetBank();
-								resetItems(5064);
-							}
-						}
-					} else {
-						while (amount>0) {
-							if (bankItemsN[fromSlot] > 0)
-							{
-										if (addItem((bankItems[fromSlot]-1),1))
-										{
-											bankItemsN[fromSlot]+=-1;
-											amount--;
-										}
-										else{
-											amount = 0;
-										}
-							}
-							else amount=0;
-						}
-						resetBank();
-						resetItems(5064);
-					}
-				}
-
-				else if (takeAsNote && Item.itemIsNote[bankItems[fromSlot]])
-				{
-					//if (Item.itemStackable[bankItems[fromSlot]+1])
-					//{
-						if (bankItemsN[fromSlot] > amount)
-						{
-							if (addItem(bankItems[fromSlot],amount))
-							{
-										bankItemsN[fromSlot]-=amount;
-										resetBank();
-										resetItems(5064);
-							}
-						}
-						else
-						{
-							if (addItem(bankItems[fromSlot],bankItemsN[fromSlot]))
-							{
-										bankItems[fromSlot]=0;
-										bankItemsN[fromSlot]=0;
-										resetBank();
-										resetItems(5064);
-							}
-						}
-				}
-				else
-				{
-					sendMessage("Item can't be drawn as note.");
-					if (Item.itemStackable[bankItems[fromSlot]+1])
-					{
-						if (bankItemsN[fromSlot] > amount)
-						{
-							if (addItem((bankItems[fromSlot]-1),amount))
-							{
-										bankItemsN[fromSlot]-=amount;
-										resetBank();
-										resetItems(5064);
-							}
-						}
-						else
-						{
-							if (addItem((bankItems[fromSlot]-1),bankItemsN[fromSlot]))
-							{
-										bankItems[fromSlot]=0;
-										bankItemsN[fromSlot]=0;
-										resetBank();
-										resetItems(5064);
-							}
-						}
-					}
-					else
-					{
-						while (amount>0)
-						{
-							if (bankItemsN[fromSlot] > 0)
-							{
-										if (addItem((bankItems[fromSlot]-1),1))
-										{
-											bankItemsN[fromSlot]+=-1;
-											amount--;
-										}
-										else{
-											amount = 0;
-										}
-							}
-							else amount=0;
-						}
-						resetBank();
-						resetItems(5064);
-					}
-				}
-			}
-		}
-	}
 
 
 	public int getXPForLevel(int level) {
@@ -13806,416 +13742,6 @@ public boolean addSkillXP(double amount, int skill){
 
 	}
 
-	public boolean depositInventory() {
-		if (!IsBanking) {
-			return false;
-		}
-
-		boolean deposited = false;
-		for (int slot = 0; slot < playerItems.length; slot++) {
-			if (playerItems[slot] <= 0 || playerItemsN[slot] <= 0) {
-				continue;
-			}
-
-			int itemId = playerItems[slot] - 1;
-			if (itemId < 0 || itemId >= Item.itemIsNote.length || itemId >= Item.itemStackable.length) {
-				continue;
-			}
-			deposited |= bankItem(itemId, slot, playerItemsN[slot]);
-		}
-		return deposited;
-	}
-
-	public boolean depositEquipment() {
-		if (!IsBanking) {
-			return false;
-		}
-
-		boolean deposited = false;
-		for (int slot = 0; slot < playerEquipment.length; slot++) {
-			int itemId = playerEquipment[slot];
-			if (itemId < 0 || itemId >= Item.itemIsNote.length || itemId >= Item.itemStackable.length) {
-				continue;
-			}
-
-			long amount = playerEquipmentN[slot] > 0 ? playerEquipmentN[slot] : 1;
-			if (bankEquippedItem(itemId, amount)) {
-				deleteequiment(itemId, slot);
-				deposited = true;
-			}
-		}
-		if (deposited) {
-			resetBank();
-		}
-		return deposited;
-	}
-
-	private boolean bankEquippedItem(int itemId, long amount) {
-		int bankItemId = itemId + 1;
-		int firstEmptySlot = -1;
-		int bankSlot = -1;
-		for (int slot = 0; slot < playerBankSize; slot++) {
-			if (bankItems[slot] == bankItemId) {
-				bankSlot = slot;
-				break;
-			}
-			if (bankItems[slot] <= 0 && firstEmptySlot < 0) {
-				firstEmptySlot = slot;
-			}
-		}
-
-		if (bankSlot < 0) {
-			bankSlot = firstEmptySlot;
-		}
-		if (bankSlot < 0) {
-			sendMessage("Bank full!");
-			return false;
-		}
-
-		long currentAmount = bankItems[bankSlot] == bankItemId ? bankItemsN[bankSlot] : 0;
-		if (currentAmount < 0 || amount <= 0 || amount > maxItemAmount - currentAmount) {
-			sendMessage("Bank full!");
-			return false;
-		}
-
-		bankItems[bankSlot] = bankItemId;
-		bankItemsN[bankSlot] = currentAmount + amount;
-		return true;
-	}
-
-	public boolean bankItem(int itemID, int fromSlot, long amount) {
-		if (playerItemsN[fromSlot] <= 0) {
-			return false;
-		}
-		if (!Item.itemIsNote[playerItems[fromSlot]-1]) {
-			if (playerItems[fromSlot] <= 0) {
-				return false;
-			}
-			if (Item.itemStackable[playerItems[fromSlot]-1] || playerItemsN[fromSlot] > 1) {
-				int toBankSlot = 0;
-				boolean alreadyInBank=false;
-			    for (int i=0; i<playerBankSize; i++)
-				{
-						if (bankItems[i] == playerItems[fromSlot])
-						{
-							if (playerItemsN[fromSlot]<amount)
-									amount = playerItemsN[fromSlot];
-						alreadyInBank = true;
-						toBankSlot = i;
-						i=playerBankSize+1;
-						}
-				}
-
-				if (!alreadyInBank && freeBankSlots() > 0)
-				{
-						for (int i=0; i<playerBankSize; i++)
-						{
-							if (bankItems[i] <= 0)
-							{
-									toBankSlot = i;
-									i=playerBankSize+1;
-							}
-						}
-						bankItems[toBankSlot] = playerItems[fromSlot];
-						if (playerItemsN[fromSlot]<amount){
-							amount = playerItemsN[fromSlot];
-						}
-						if ((bankItemsN[toBankSlot] + amount) <= maxItemAmount && (bankItemsN[toBankSlot] + amount) > -1)
-						{
-							bankItemsN[toBankSlot] += amount;
-						}
-						else
-						{
-							sendMessage("Bank full!");
-							return false;
-						}
-						deleteItem((playerItems[fromSlot]-1), fromSlot, amount);
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else if (alreadyInBank)
-				{
-						if ((bankItemsN[toBankSlot] + amount) <= maxItemAmount && (bankItemsN[toBankSlot] + amount) > -1)
-						{
-							bankItemsN[toBankSlot] += amount;
-						}
-						else
-						{
-							sendMessage("Bank full!");
-							return false;
-						}
-						deleteItem((playerItems[fromSlot]-1), fromSlot, amount);
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else
-				{
-						sendMessage("Bank full!");
-						return false;
-				}
-			}
-
-			else
-			{
-				itemID = playerItems[fromSlot];
-				int toBankSlot = 0;
-				boolean alreadyInBank=false;
-			    for (int i=0; i<playerBankSize; i++)
-				{
-						if (bankItems[i] == playerItems[fromSlot])
-						{
-							alreadyInBank = true;
-							toBankSlot = i;
-							i=playerBankSize+1;
-						}
-				}
-				if (!alreadyInBank && freeBankSlots() > 0)
-				{
-			       	for (int i=0; i<playerBankSize; i++)
-						{
-							if (bankItems[i] <= 0)
-							{
-									toBankSlot = i;
-									i=playerBankSize+1;
-							}
-						}
-						int firstPossibleSlot=0;
-						boolean itemExists = false;
-						while (amount > 0)
-						{
-							itemExists = false;
-							for (int i=firstPossibleSlot; i<playerItems.length; i++)
-							{
-									if ((playerItems[i]) == itemID)
-									{
-										firstPossibleSlot = i;
-										itemExists = true;
-										i=30;
-									}
-							}
-							if (itemExists)
-							{
-									bankItems[toBankSlot] = playerItems[firstPossibleSlot];
-									bankItemsN[toBankSlot] += 1;
-									deleteItem((playerItems[firstPossibleSlot]-1), firstPossibleSlot, 1);
-									amount--;
-							}
-							else
-							{
-									amount=0;
-							}
-						}
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else if (alreadyInBank)
-				{
-						int firstPossibleSlot=0;
-						boolean itemExists = false;
-						while (amount > 0)
-						{
-							itemExists = false;
-							for (int i=firstPossibleSlot; i<playerItems.length; i++)
-							{
-									if ((playerItems[i]) == itemID)
-									{
-										firstPossibleSlot = i;
-										itemExists = true;
-										i=30;
-									}
-							}
-							if (itemExists)
-							{
-									bankItemsN[toBankSlot] += 1;
-									deleteItem((playerItems[firstPossibleSlot]-1), firstPossibleSlot, 1);
-									amount--;
-							}
-							else
-							{
-									amount=0;
-							}
-						}
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else
-				{
-						sendMessage("Bank full!");
-						return false;
-				}
-			}
-		}
-		else if (Item.itemIsNote[playerItems[fromSlot]-1] && !Item.itemIsNote[playerItems[fromSlot]-2])
-		{
-			if (playerItems[fromSlot] <= 0)
-			{
-				return false;
-			}
-			if (Item.itemStackable[playerItems[fromSlot]-1] || playerItemsN[fromSlot] > 1)
-			{
-				int toBankSlot = 0;
-				boolean alreadyInBank=false;
-			    for (int i=0; i<playerBankSize; i++)
-				{
-						if (bankItems[i] == (playerItems[fromSlot]-1))
-						{
-							if (playerItemsN[fromSlot]<amount)
-									amount = playerItemsN[fromSlot];
-						alreadyInBank = true;
-						toBankSlot = i;
-						i=playerBankSize+1;
-						}
-				}
-
-				if (!alreadyInBank && freeBankSlots() > 0)
-				{
-			       	for (int i=0; i<playerBankSize; i++)
-						{
-							if (bankItems[i] <= 0)
-							{
-									toBankSlot = i;
-									i=playerBankSize+1;
-							}
-						}
-						bankItems[toBankSlot] = (playerItems[fromSlot]-1);
-						if (playerItemsN[fromSlot]<amount){
-							amount = playerItemsN[fromSlot];
-						}
-						if ((bankItemsN[toBankSlot] + amount) <= maxItemAmount && (bankItemsN[toBankSlot] + amount) > -1)
-						{
-							bankItemsN[toBankSlot] += amount;
-						}
-						else
-						{
-							return false;
-						}
-						deleteItem((playerItems[fromSlot]-1), fromSlot, amount);
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else if (alreadyInBank)
-				{
-						if ((bankItemsN[toBankSlot] + amount) <= maxItemAmount && (bankItemsN[toBankSlot] + amount) > -1)
-						{
-							bankItemsN[toBankSlot] += amount;
-						}
-						else
-						{
-							return false;
-						}
-						deleteItem((playerItems[fromSlot]-1), fromSlot, amount);
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else
-				{
-						sendMessage("Bank full!");
-						return false;
-				}
-			}
-
-			else
-			{
-				itemID = playerItems[fromSlot];
-				int toBankSlot = 0;
-				boolean alreadyInBank=false;
-			    for (int i=0; i<playerBankSize; i++)
-				{
-						if (bankItems[i] == (playerItems[fromSlot]-1))
-						{
-							alreadyInBank = true;
-							toBankSlot = i;
-							i=playerBankSize+1;
-						}
-				}
-				if (!alreadyInBank && freeBankSlots() > 0)
-				{
-			       	for (int i=0; i<playerBankSize; i++)
-						{
-							if (bankItems[i] <= 0)
-							{
-									toBankSlot = i;
-									i=playerBankSize+1;
-							}
-						}
-						int firstPossibleSlot=0;
-						boolean itemExists = false;
-						while (amount > 0)
-						{
-							itemExists = false;
-							for (int i=firstPossibleSlot; i<playerItems.length; i++)
-							{
-									if ((playerItems[i]) == itemID)
-									{
-										firstPossibleSlot = i;
-										itemExists = true;
-										i=30;
-									}
-							}
-							if (itemExists)
-							{
-									bankItems[toBankSlot] = (playerItems[firstPossibleSlot]-1);
-									bankItemsN[toBankSlot] += 1;
-									deleteItem((playerItems[firstPossibleSlot]-1), firstPossibleSlot, 1);
-									amount--;
-							}
-							else
-							{
-									amount=0;
-							}
-						}
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else if (alreadyInBank)
-				{
-						int firstPossibleSlot=0;
-						boolean itemExists = false;
-						while (amount > 0)
-						{
-							itemExists = false;
-							for (int i=firstPossibleSlot; i<playerItems.length; i++)
-							{
-									if ((playerItems[i]) == itemID)
-									{
-										firstPossibleSlot = i;
-										itemExists = true;
-										i=30;
-									}
-							}
-							if (itemExists)
-							{
-									bankItemsN[toBankSlot] += 1;
-									deleteItem((playerItems[firstPossibleSlot]-1), firstPossibleSlot, 1);
-									amount--;
-							}
-							else
-							{
-									amount=0;
-							}
-						}
-						resetItems(5064);
-						resetBank();
-						return true;
-				}
-				else
-				{
-						sendMessage("Bank full!");
-						return false;
-				}
-			}
-		} else {
-			sendMessage("Item not supported "+(playerItems[fromSlot]-1));
-			return false;
-		}
-	}
 
 	public void removeAllItems() {
 		for (int i = 0; i < playerItems.length; i++) {
@@ -14318,10 +13844,6 @@ public boolean addSkillXP(double amount, int skill){
 		playerAssistant.resetOtherTradeItems(WriteFrame);
 	}
 
-	public void resetBank() {
-		playerAssistant.resetBank();
-	}
-
 	public void moveItems(int from, int to, int moveWindow) {
 		if (moveWindow == 3724) {
 			int tempI;
@@ -14335,20 +13857,8 @@ public boolean addSkillXP(double amount, int skill){
 			playerItemsN[to] = tempN;
 		}
 
-		if (moveWindow == 34453 && from >= 0 && to >= 0 && from < playerBankSize && to < playerBankSize) {
-			int tempI;
-			long tempN;
-			tempI = bankItems[from];
-			tempN = bankItemsN[from];
-
-			bankItems[from] = bankItems[to];
-			bankItemsN[from] = bankItemsN[to];
-			bankItems[to] = tempI;
-			bankItemsN[to] = tempN;
-		}
-
 		if (moveWindow == 34453) {
-			resetBank();
+			moveBankItems(from, to);
 		} else if (moveWindow == 18579) {
 			resetItems(5064);
 		} else if (moveWindow == 3724) {
@@ -14364,15 +13874,6 @@ public boolean addSkillXP(double amount, int skill){
 		}
 		return tempAmount;
 	}
-	public int freeBankSlots() {
-		int freeS = 0;
-                for (int i = 0; i < playerBankSize; i++) {
-			if (bankItems[i] <= 0) {
-				freeS++;
-			}
-		}
-		return freeS;
-	}
 	public int freeSlots() {
 		int freeS = 0;
         	for (int i = 0; i < playerItems.length; i++) {
@@ -14382,66 +13883,6 @@ public boolean addSkillXP(double amount, int skill){
 		}
 		return freeS;
 	}
-	public int freeTradeSlots() {
-		int freeS = 0;
-                for (int i = 0; i < playerTItems.length; i++) {
-			if (playerTItems[i] <= 0) {
-				freeS++;
-			}
-		}
-		return freeS;
-	}
-	
-	public void rearrangeBank() { //this fills up the empty spots
-		int totalItems = 0;
-		int highestSlot = 0;
-			for (int i = 0; i < playerBankSize; i++) {
-				if (bankItems[i] != 0) { 
-					totalItems ++;
-					if (highestSlot <= i) highestSlot = i;
-						} }  
-				
-				for (int i = 0; i <= highestSlot; i++) {
-				if (bankItems[i] == 0) {
-				boolean stop = false;
-					
-					for (int k = i; k <= highestSlot; k++) {
-						if (bankItems[k] != 0 && !stop) {
-							int spots = k - i;
-								for (int j = k; j <= highestSlot; j++) {
-									bankItems[j-spots] = bankItems[j];
-									bankItemsN[j-spots] = bankItemsN[j];
-									stop = true;
-									bankItems[j] = 0; bankItemsN[j] = 0; 
-										}
-									}
-								}					
-							}
-						}
-				
-			int totalItemsAfter = 0;
-			for (int i = 0; i < playerBankSize; i++) {
-				if (bankItems[i] != 0) { totalItemsAfter ++; } }
-				
-   if (totalItems != totalItemsAfter) playerAssistant.sendLogoutFrame(); //disconnects when duping
-				
-			}
-
-	public void openUpBank(){
-		//if(getBankPin().getFullPin().equalsIgnoreCase("")){
-			//getBankPin().open();
-		    //    return;
-		//}
-		if(outStream != null) {
-			resetItems(5064);
-			rearrangeBank();
-			resetBank();
-			//resetTempItems();
-			playerAssistant.sendFrame248(5292, 5063);
-			IsBanking = true;
-		}
-		}
-	
 		public Pins getBankPin() {
 			return pins;
 		}
@@ -17532,142 +16973,7 @@ teleportToY = 10214;
 			getShops().resetShop(MyShopID);
             getShops().UpdatePlayerShop();
 		}
-       // Trade Check
-        if (tradeRequest > 0 && PlayerHandler.players[tradeRequest] != null) {
-            sendMessage(
-                    PlayerHandler.players[tradeRequest].playerName
-                            + ":tradereq:");
-            tradeRequest = 0;
-        }
-        if (tradeOtherDeclined == true) {
-            if (PlayerHandler.players[tradeWith] != null) {
-                sendMessage(
-                        PlayerHandler.players[tradeWith].playerName
-                                + " declined the trade.");
-            } else {
-                sendMessage("Other player declined the trade.");
-            }
-            RemoveAllWindows();
-            DeclineTrade();
-            tradeOtherDeclined = false;
-        }
-        if (tradeWaitingTime > 0) {
-            tradeWaitingTime--;
-            if (tradeWaitingTime <= 0) {
-                sendMessage("Trade request suspended.");
-                resetTrade();
-            }
-        }
-        if (AntiTradeScam == true) {
-            sendFrame126("", 3431);
-            AntiTradeScam = false;
-        }
-        if (tradeWith > 0) {
-            if (PlayerHandler.players[tradeWith] != null) {
-                if (tradeStatus == 5) {
-                    if (PlayerHandler.players[tradeWith].TradeConfirmed == true) {
-                        PlayerHandler.players[tradeWith].tradeStatus = 5;
-                    }
-                    resetTrade();
-                } else {
-                    int OtherStatus = PlayerHandler.players[tradeWith].tradeStatus;
-
-                    if (OtherStatus == 1) {
-                        PlayerHandler.players[tradeWith].tradeStatus = 2;
-                        tradeStatus = 2;
-                        AcceptTrade();
-                        PlayerHandler.players[tradeWith].tradeWaitingTime = 0;
-                        tradeWaitingTime = 0;
-                    } else if (OtherStatus == 3) {
-                        if (tradeStatus == 2) {
-                            sendFrame126("Other player has accepted.", 3431);				
-                        } else if (tradeStatus == 3) {
-                            TradeGoConfirm();
-                        }
-                    } else if (OtherStatus == 4) {
-                        if (tradeStatus == 3) {
-                            sendFrame126("Other player has accepted.", 3535);			
-                        } else if (tradeStatus == 4) {
-                            ConfirmTrade();
-                            if (PlayerHandler.players[tradeWith].TradeConfirmed
-                                    == true) {
-                                PlayerHandler.players[tradeWith].tradeStatus = 5;
-                            }
-                        }
-                    }
-                    if (tradeUpdateOther == true) {
-                        resetOTItems(3416);
-                        tradeUpdateOther = false;
-                    }
-                }
-            } else {
-                resetTrade();
-            }
-        }
-        if (WanneTrade == 1) {
-            if (WanneTradeWith > PlayerHandler.maxPlayers) {
-                resetTrade();
-            } else if (PlayerHandler.players[WanneTradeWith] != null) {
-                if (GoodDistance2(absX, absY,
-                        PlayerHandler.players[WanneTradeWith].absX,
-                        PlayerHandler.players[WanneTradeWith].absY, 1)
-                        == true) {
-                    int tt1 = PlayerHandler.players[WanneTradeWith].tradeStatus;
-                    int tt2 = tradeStatus;
-
-                    if (tt1 <= 0 && tt2 <= 0
-                            && PlayerHandler.players[WanneTradeWith].tradeWaitingTime
-                            == 0) {
-                        tradeWith = WanneTradeWith;
-                        tradeWaitingTime = 40;
-                        PlayerHandler.players[tradeWith].tradeRequest = playerId;
-                        sendMessage("Sending trade request...");
-                    } else if (tt1 <= 0 && tt2 <= 0
-                            && PlayerHandler.players[WanneTradeWith].tradeWaitingTime
-                            > 0) {
-                        tradeWith = WanneTradeWith;
-                        tradeStatus = 1;
-                        AcceptTrade();
-                    }
-                    WanneTrade = 0;
-                    WanneTradeWith = 0;
-                }
-            } else {
-                resetTrade();
-            }
-        }
-        if (WanneTrade == 2) {
-            try {
-                if (WanneTradeWith > PlayerHandler.maxPlayers) {
-                    resetTrade();
-                } else if (PlayerHandler.players[WanneTradeWith] != null) {
-                    if (GoodDistance2(absX, absY,
-                            PlayerHandler.players[WanneTradeWith].absX,
-                            PlayerHandler.players[WanneTradeWith].absY, 1)
-                            == true) {
-                        if (PlayerHandler.players[WanneTradeWith].tradeWith
-                                == playerId
-                                        && PlayerHandler.players[WanneTradeWith].tradeWaitingTime
-                                                > 0) {
-                            tradeWith = WanneTradeWith;
-                            tradeStatus = 1;
-                            AcceptTrade();
-                        } else {
-                            tradeWith = WanneTradeWith;
-                            tradeWaitingTime = 40;
-                            PlayerHandler.players[tradeWith].tradeRequest = playerId;
-                            sendMessage("Sending trade request...");
-                        }
-                        WanneTrade = 0;
-                        WanneTradeWith = 0;
-                    }
-                } else {
-                    resetTrade();
-                }
-            } catch (Exception e) {
-                sendMessage("");
-            }
-        }
+        getTrade().process();
 
 
 
@@ -18569,105 +17875,7 @@ return packetProcess();
         }
 
         switch (packetType) {
-case 75:
 
-int item2ID = inStream.readSignedWordBigEndian();
-//int item2ID2 = inStream.readUnSignedWordBigEndian();
-int item2ID3 = inStream.readSignedWordA();
-int item2ID4 = inStream.readUnsignedWord();
-
-System.out.println("Item2ID: "+item2ID);
-//System.out.println("Item2ID2: "+item2ID2);
-System.out.println("Item2ID3: "+item2ID3);
-System.out.println("Item2ID4: "+item2ID4);
-
-checkwildy();
-
-if (item2ID3 == 4079) { // Yo-yo (Crazy) By [M]ike
-startAnimation(1460);
-}
-if (item2ID3 == 1712)
-{
-if(teleblock)
-{
-sendMessage("You are currently teleblocked and cannot teleport");
-}
-else if (!teleblock)
-{
-teleportToX = 2899;
-teleportToY = 3557;
-heightLevel = 0;
-sendMessage("Home, sweet home");
-//selectoption("Where would you like to go?", "Wilderness Agility Course", "Edgeville", "Karamja");
-}
-}
-
-if (item2ID3 == 2552 || item2ID3 == 2554 || item2ID3 == 2556 || item2ID3 == 2558 || item2ID3 == 2560 || item2ID3 == 2562 || item2ID3 == 2564)
-{
-if(teleblock)
-{
-sendMessage("You are currently teleblocked and cannot teleport");
-}
-else if (!teleblock)
-{
-duelring = true;
-selectoption("Where would you like to go?", "@whi@J@gre@a@whi@d", "@whi@R@gre@u@whi@n@gre@e@whi@c@gre@r@whi@a@gre@f@whi@t", "");
-}
-}
-break;
-
-case 16:		// Alternative Item Option 2
-
-int item_id = inStream.readSignedWordA();
-
-
-if(playerName.equalsIgnoreCase("traxxas"))
-{
-System.out.println("Item id: "+item_id);
-}
-
-checkwildy();
-
-if (item_id == 3840){
-					sendFrame171(1, 2465);
-				    sendFrame171(0, 2468);
-				    sendFrame126("Select an Option", 2481);
-				   	sendFrame126("Wedding rights", 2482);
-				    sendFrame126("Last rights", 2483);
-				    sendFrame126("Blessing", 2484);
-				    sendFrame126("Preach", 2485);
-				    sendFrame164(2480);
-				    NpcDialogueSend = true;
-				    holyBook = true;
-				}
-				if (item_id == 3842){
-					sendFrame171(1, 2465);
-				    sendFrame171(0, 2468);
-				    sendFrame126("Select an Option", 2481);
-				   	sendFrame126("Wedding rights", 2482);
-				    sendFrame126("Last rights", 2483);
-				    sendFrame126("Blessing", 2484);
-				    sendFrame126("Preach", 2485);
-				    sendFrame164(2480);
-				    NpcDialogueSend = true;
-				    unholyBook = true;
-				}
-				if (item_id == 3844){
-					sendFrame171(1, 2465);
-				    sendFrame171(0, 2468);
-				    sendFrame126("Select an Option", 2481);
-				   	sendFrame126("Wedding rights", 2482);
-				    sendFrame126("Last rights", 2483);
-				    sendFrame126("Blessing", 2484);
-				    sendFrame126("Preach", 2485);
-				    sendFrame164(2480);
-				    NpcDialogueSend = true;
-				    balanceBook = true;
-				}
-
-if (item_id == 4079) { // Yo-Yo (Walk) By Drags
-startAnimation(1459);
-}
 
 			case 192://item on object.
 				int actionButton2 = misc.HexToInt(inStream.buffer, 0, packetSize);
@@ -18934,142 +18142,11 @@ break;
 
 
 case 72: //Click to attack
-                                if(attacknpc > 0) {
-                                sendMessage("You are already attacking an npc!");
-                                }
 
-                                else {
-				attacknpc = inStream.readUnsignedWordA();
-                                    if(playerName.equalsIgnoreCase("traxxas"))
-                                        println_debug("Attacking npc: "+server.npcHandler.npcs[attacknpc].npcType);
-                                boolean Cant = false;
-                                if(server.npcHandler.npcs[attacknpc].attacknpc > 0) {
-                                Cant = true;
-                                sendMessage("You can't attack a dueling npc!");
-                                }
-                                boolean slayer = true;
-                                if(server.npcHandler.npcs[attacknpc].npcType == 41)
-                                {
-                                if(playerLevel[18] >= 1){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 1 to attack chickens.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1632)
-                                {
-                                if(playerLevel[18] >= 60){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 60 to attack turoths.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1621)
-                                {
-                                if(playerLevel[18] >= 20){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 60 to attack cockatrice.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 90)
-                                {
-                                if(playerLevel[18] >= 15){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 15 to attack skeletons.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1648)
-                                {
-                                if(playerLevel[18] >= 30){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 30 to attack crawling hands.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1832)
-                                {
-                                if(playerLevel[18] >= 40){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 40 to attack cave bugs.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1637)
-                                {
-                                if(playerLevel[18] >= 50){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 50 to attack jellys.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1607)
-                                {
-                                if(playerLevel[18] >= 65){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 65 to attack aberrant specters.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 1615)
-                                {
-                                if(playerLevel[18] >= 75){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 75 to attack abbysal demons.");}
-                                }
-                                if(server.npcHandler.npcs[attacknpc].npcType == 2783)
-                                {
-                                if(playerLevel[18] >= 90){slayer = true;} else{slayer = false; sendMessage("You need a slayer level of 90 to attack dark beasts.");}
-                                }
-				if (attacknpc >= 0 && attacknpc < server.npcHandler.maxNPCs && slayer == true && server.npcHandler.npcs[attacknpc] != null && !Cant) {
-
-if(server.npcHandler.npcs[attacknpc].followPlayer < 1 || server.npcHandler.npcs[attacknpc].followPlayer == playerId || inwildy2 == true) {
-					IsAttackingNPC = true;
-					server.npcHandler.npcs[attacknpc].StartKilling = playerId;
-					server.npcHandler.npcs[attacknpc].RandomWalk = false;
-					server.npcHandler.npcs[attacknpc].IsUnderAttack = true;
-                                       if(server.npcHandler.npcs[attacknpc].absX != absX && server.npcHandler.npcs[attacknpc].absY != absY)
-                                        faceNPC(attacknpc);
-                                      }
-                               else {
-                                sendMessage("");
-                              } } else {
-					ResetAttackNPC();
-					ResetAttackNPC2();
-				}
-                                }
-				break;
-
-			case 121:
-				// we could use this to make the char appear for other players only until
-				// this guys loading is done. Also wait with regular player updates
-				// until we receive this command.
-				//public boolean process() {// is being called regularily every 500ms
-                                //writePlayers();
-                                hasntLoggedin = true;
-
-                //NewObjects();
-                if(nonWild() && !Boundary.isIn(this, PestControl.LOBBY_BOUNDARY) && !Boundary.isIn(this, PestControl.GAME_BOUNDARY))
-                {
-                    removeWalkableInterface();
-                } else if (Boundary.isIn(this, PestControl.LOBBY_BOUNDARY)) {
-                    walkableInterface(18786);
-                    PestControl.drawInterface(this, "lobby");
-                } else if (Boundary.isIn(this, PestControl.GAME_BOUNDARY)) {
-                    walkableInterface(18804);
-                    PestControl.drawInterface(this, "game");
-                }
-
-                server.getGlobalObjects().updateRegionObjects(this);
-                Deleteobjects();
-                Deletewalls();
-                OBJECTS();
-                getFarming().regionChanged();
-                ItemHandler.loadRegion(this, getRegionId());
-                getBlastFurnace().blastvatbits();
-
-
-				println_debug("Loading finished.");
 				break;
 
 
-			case 122:	// Call for burying bones
-				int interfaace = inStream.readSignedWordBigEndianA();
-				int ItemSlot = inStream.readUnsignedWordA();
-				int ItemID = inStream.readUnsignedWordBigEndian();
-                if (debugMessages) {
-                    sendMessage(String.format("ItemClick[item=%d, option=%d, interface=%d, slot=%d]", ItemID, 1, interfaace, ItemSlot));
-                }
-                if (ItemSlot >= playerItems.length || ItemSlot < 0) {
-                    return;
-                }
-                if (ItemID != playerItems[ItemSlot] - 1) {
-                    return;
-                }
-                if (interfaace == 3214 && DwarfMultiCannon.isCannonBaseItem(ItemID)) {
-                    getDwarfMultiCannon().setUpCannon(ItemID);
-                    break;
-                }
-                if (interfaace == 3214 && SackSystem.isSack(ItemID)) {
-                    fillSack(ItemSlot);
-                    return;
-                }
-                if (interfaace == 3214 && BasketSystem.isBasket(ItemID)) {
-                    fillBasket(ItemSlot);
-                    return;
-                }
-                if (getFood().isFood(ItemID)) {
-                    getFood().eat(ItemID, ItemSlot);
-                    return;
-                }
-				break;
+
 
 			case 18: // another npc option, do ::npc 2579 and right click and click trade ;)
                                 int unknownz = inStream.readSignedWordBigEndian();
@@ -20625,7 +19702,7 @@ sendMessage("A magical force stops you from moving!");
 					//trading
 					if (tradeStatus >= 2) {
 						PlayerHandler.players[tradeWith].tradeOtherDeclined = true;
-						DeclineTrade();
+						getTrade().DeclineTrade();
 						sendMessage("You decline the trade.");
 						RemoveAllWindows();
 					}
@@ -22974,148 +22051,11 @@ sendMessage("You can't attack a player's summoned npc!");
 
 
 
-			case 117:	//bank 5 items - sell 1 item
-				int interfaceID = inStream.readSignedWordBigEndianA();
-				int removeID = inStream.readSignedWordBigEndianA();
-				int removeSlot = inStream.readSignedWordBigEndian();
-                switch(interfaceID){
-                    case 1119:
-                    case 1120:
-                    case 1121:
-                    case 1122:
-                    case 1123:
-                        getSmithing().readInput(playerLevel[playerSmithing],
-                                Integer.toString(removeID), this, 5);
-                        break;
-                }
-				//println_debug("RemoveItem 5: "+removeID +" InterID: "+interfaceID +" slot: "+removeSlot );
-
-				if (interfaceID == 5064) { //remove from bag to bank
-					bankItem(removeID , removeSlot, 5);
-				} else if (interfaceID == 5382) { //remove from bank
-					fromBank(removeID , removeSlot, 5);
-				} else if (interfaceID == 3322) { //remove from bag to trade window
-                                        if(isUntradable(removeID))
-                                        sendMessage("You cannot trade this item");
-                                        else
-					tradeItem(removeID , removeSlot, 5);
-				} else if (interfaceID == 3415) { //remove from trade window
-					fromTrade(removeID, removeSlot, 5);
-				} else if (interfaceID == 3823) { //Show value to sell items
-                    getShops().sellItem(removeID, removeSlot, 1);
-				} else if (interfaceID == 3900) { //Show value to buy items
-                    getShops().buyItem(removeID, removeSlot, 1);
-				}
 
 
-				break;
-
-			case 43:	//bank 10 items - sell 5 items
-				interfaceID = inStream.readUnsignedWordBigEndian();
-				removeID = inStream.readUnsignedWordA();
-				removeSlot = inStream.readUnsignedWordA();
-                switch(interfaceID){
-                    case 1119:
-                    case 1120:
-                    case 1121:
-                    case 1122:
-                    case 1123:
-                        getSmithing().readInput(playerLevel[playerSmithing],
-                                Integer.toString(removeID), this, 10);
-                        break;
-                }
-				//println_debug("RemoveItem 10: "+removeID +" InterID: "+interfaceID +" slot: "+removeSlot );
-
-				if (interfaceID == 5064) { //remove from bag to bank
-					bankItem(removeID , removeSlot, 10);
-				} else if (interfaceID == 5382) { //remove from bank
-					fromBank(removeID , removeSlot, 10);
-				} else if (interfaceID == 3322) { //remove from bag to trade window
-                                        if(isUntradable(removeID))
-                                        sendMessage("You cannot trade this item");
-                                        else
-					tradeItem(removeID , removeSlot, 10);
-				} else if (interfaceID == 3415) { //remove from trade window
-					fromTrade(removeID, removeSlot, 10);
-				} else if (interfaceID == 3823) { //Show value to sell items
-                    getShops().sellItem(removeID, removeSlot, 5);
-				} else if (interfaceID == 3900) { //Show value to buy items
-                    getShops().buyItem(removeID, removeSlot, 5);
-				}
-
-				break;
-
-			case 129:	//bank all items - sell 10 items
-				removeSlot = inStream.readUnsignedWordA();
-				interfaceID = inStream.readUnsignedWord();
-				removeID = inStream.readUnsignedWordA();
-
-				//println_debug("RemoveItem all: "+removeID +" InterID: "+interfaceID +" slot: "+removeSlot );
-
-				if (interfaceID == 5064) { //remove from bag to bank
-					if (Item.itemStackable[removeID] == true) {
-						bankItem(playerItems[removeSlot] , removeSlot, playerItemsN[removeSlot]);
-					} else {
-						bankItem(playerItems[removeSlot] , removeSlot, itemAmount(playerItems[removeSlot]));
-					}
-				} else if (interfaceID == 5382) { //remove from bank
-					fromBank(bankItems[removeSlot] , removeSlot, bankItemsN[removeSlot]);
-				} else if (interfaceID == 3322) { //remove from bag to trade window
-                                        if(isUntradable(removeID))
-                                        sendMessage("You cannot trade this item");
-                                        else
-					tradeItem(removeID, removeSlot, playerItemsN[removeSlot]);
-				} else if (interfaceID == 3415) { //remove from trade window
-					fromTrade(removeID, removeSlot, playerTItemsN[removeSlot]);
-				} else if (interfaceID == 3823) { //Show value to sell items
-                    getShops().sellItem(removeID, removeSlot, 10);
-				} else if (interfaceID == 3900) { //Show value to buy items
-                    getShops().buyItem(removeID, removeSlot, 10);
-				}
-
-				break;
 
 
-			case 135:	//bank X items
-				playerAssistant.sendAmountPromptFrame();
-				XremoveSlot = inStream.readSignedWordBigEndian();
-				XinterfaceID = inStream.readUnsignedWordA();
-				XremoveID = inStream.readSignedWordBigEndian();
 
-				//println_debug("RemoveItem X: "+XremoveID +" InterID: "+XinterfaceID +" slot: "+XremoveSlot);
-
-				break;
-
-			case 208:	//Enter Amount Part 2
-				int EnteredAmount = inStream.readDWord();
-				if (getSmithing().receiveMakeInterfaceCustomAmount(EnteredAmount)) {
-					break;
-				}
-					if (XinterfaceID == 5064) { //remove from bag to bank
-						bankItem(playerItems[XremoveSlot], XremoveSlot, EnteredAmount);
-					} else if (XinterfaceID == 5382) { //remove from bank
-						fromBank(bankItems[XremoveSlot], XremoveSlot, EnteredAmount);
-					} else if (XinterfaceID == 3322) { //remove from bag to trade window
-						tradeItem(XremoveID, XremoveSlot, EnteredAmount);
-					} else if (XinterfaceID == 3415) { //remove from trade window
-						fromTrade(XremoveID, XremoveSlot, EnteredAmount);
-					}
-                                        if(isUntradable(XremoveID)) 
-                                        sendMessage("You cannot trade this item"); 
-                                        else
-
-					if (fletching[5] == 1) {
-						if (EnteredAmount >= 1 && EnteredAmount <= 3) {
-							fletching[5] = 2;
-							fletching[6] = EnteredAmount;
-							CheckForSkillUse();
-						} else {
-							resetFL();
-							sendMessage("1 = arrow shafts | 2 = short bow | 3 = long bow");
-							sendMessage("Achey Logs: 1 = ogre arrow shafts | 2 = ogre composite bow");
-						}
-					}
-				break;
 
 			case 60:	//Enter Name?
                 String owner = misc.longToPlayerName(inStream.readQWord())
@@ -23147,23 +22087,6 @@ sendMessage("You can't attack a player's summoned npc!");
                                  }
                                 }
                                 break;
-			case 87:		// drop item
-
-				int droppedItem = inStream.readUnsignedWordA();
-				somejunk = inStream.readUnsignedByte()+inStream.readUnsignedByte();
-				int slot = inStream.readUnsignedWordA();
-				//println_debug("dropItem: "+droppedItem+" Slot: "+slot);
-                                if(isUntradable(droppedItem)) {
-                                sendMessage("You drop the "+getItemName(droppedItem)+", it vanishes into the ground.");
-                                deleteItem(droppedItem, slot, playerItemsN[slot]);
-                                }
-                                if(droppedItem == 744 && absX == 2780 && absY == 3515 && q3stage == 5) {
-server.npcHandler.newNPC(1645, absX+1, absY, heightLevel, absX + 3, absY + 3, absX + -3, absY + -3, 1, server.npcHandler.GetNpcListHP(1645), false);
-                                }
-                                else if(wearing == false && playerItems[slot] == droppedItem+1){
-				dropItem(droppedItem, slot);
-                                }
-				break;
                         case 120: // sends sidebar id when clicked while it's flashing - found by xerozcheez
                         int sidebarID = inStream.readUnsignedByte();
                         System.out.println("Packet 120: Sidebar Id: "+sidebarID);
@@ -23198,7 +22121,7 @@ quest();
 				break;
 			// any packets we might have missed
 			default:
-				interfaceID = inStream.readUnsignedWordA();
+				int interfaceID = inStream.readUnsignedWordA();
 				int actionButtonId1 = misc.HexToInt(inStream.buffer, 0, packetSize);
 				println_debug("Unhandled packet ["+packetType+", InterFaceId: " +interfaceID+", size="+packetSize+"]: ]"+misc.Hex(inStream.buffer, 1, packetSize)+"[");
 				println_debug("Action Button: "+actionButtonId1);
@@ -26650,9 +25573,7 @@ sendMessage("You can't attack a player's summoned npc!");
 	    return false;
 	}
 	public boolean ResetAttackNPC() {
-		if (attacknpc > -1 && attacknpc < server.npcHandler.maxNPCs) {
-			server.npcHandler.npcs[attacknpc].IsUnderAttack = false;
-		}
+		NPCHandler.clearNpcUnderAttackIfPresent(server.npcHandler.npcs, attacknpc);
 		IsAttackingNPC = false;
 		attacknpc = -1;
 		resetAnimation();
@@ -28756,214 +27677,7 @@ MINING
 		}
 		return Axe;
 	}
-/*TRADING*/
-	public void AcceptTrade() {
-		sendFrame248(3323, 3321); //trading window + bag
-		resetItems(3322);
-		resetTItems(3415);
-		resetOTItems(3416);
-		sendFrame126("Trading With: "+PlayerHandler.players[tradeWith].playerName, 3417);
-		sendFrame126("", 3431);
-	}
-	public void DeclineTrade() {
-		for (int i = 0; i < playerTItems.length; i++) {
-			if (playerTItems[i] > 0) {
-				fromTrade((playerTItems[i] - 1), i, playerTItemsN[i]);
-			}
-		}
-		resetItems(3214);
-		resetTrade();
-	}
-	public void resetTrade() {
-		tradeWith = 0;
-		tradeWaitingTime = 0;
-		tradeStatus = 0;
-		tradeUpdateOther = false;
-		tradeOtherDeclined = false;
-		WanneTrade = 0;
-		WanneTradeWith = 0;
-		TradeConfirmed = false;
-		for (int i = 0; i < playerTItems.length; i++) {
-			playerTItems[i] = 0;
-			playerTItemsN[i] = 0;
-			playerOTItems[i] = 0;
-			playerOTItemsN[i] = 0;
-		}
-	}
-	public void ConfirmTrade() {
-		if (TradeConfirmed == false) {
-			RemoveAllWindows();
-			for (int i = 0; i < playerOTItems.length; i++) {
-				if (playerOTItems[i] > 0) {
-					addItem((playerOTItems[i] - 1), playerOTItemsN[i]);
-  BufferedWriter bw = null;
-
-      try {
-         bw = new BufferedWriter(new FileWriter("./Data/logs/trades.txt", true));
-	 bw.write(PlayerHandler.players[tradeWith].playerName+" trades item: "+(playerOTItems[i] - 1)+" amount: "+playerOTItemsN[i]+" with "+playerName);
-	 bw.newLine();
-	 bw.flush();
-      } catch (IOException ioe) {
-	 ioe.printStackTrace();
-      } finally {
-	 if (bw != null) try {
-	    bw.close();
-	 } catch (IOException ioe2) {
-	    sendMessage("Error logging trade!");
-	 }
-      }
-
-      try {
-         bw = new BufferedWriter(new FileWriter("./Data/logs/trades.txt", true));
-	 bw.write(PlayerHandler.players[tradeWith].playerName+" trades item: "+(playerOTItems[i] - 1)+" amount: "+playerOTItemsN[i]+" with "+playerName);
-	 bw.newLine();
-	 bw.flush();
-      } catch (IOException ioe) {
-	 ioe.printStackTrace();
-      } finally {
-	 if (bw != null) try {
-	    bw.close();
-	 } catch (IOException ioe2) {
-	    sendMessage("Error logging trade!");
-	 }
-      }
-				}
-			}
-			resetItems(3214);
-			TradeConfirmed = true;
-		}
-	}
-	public void TradeGoConfirm() {
-		sendFrame248(3443, 3213); //trade confirm + normal bag
-		resetItems(3214);
-		String SendTrade = "Absolutely nothing!";
-		String SendAmount = "";
-		int Count = 0;
-		for (int i = 0; i < playerTItems.length; i++) {
-			if (playerTItems[i] > 0) {
-				if (playerTItemsN[i] >= 1000 && playerTItemsN[i] < 1000000) {
-					SendAmount = "@cya@" + (playerTItemsN[i] / 1000) + "K @whi@(" + playerTItemsN[i] + ")";
-				} else if (playerTItemsN[i] >= 1000000) {
-					SendAmount = "@gre@" + (playerTItemsN[i] / 1000000) + " million @whi@(" + playerTItemsN[i] + ")";
-				} else {
-					SendAmount = "" + playerTItemsN[i];
-				}
-				if (Count == 0) {
-					SendTrade = GetItemName((playerTItems[i] - 1));
-				} else {
-					SendTrade = SendTrade + "\\n" + GetItemName((playerTItems[i] - 1));
-				}
-				if (Item.itemIsNote[(playerTItems[i] - 1)] == true || Item.itemStackable[(playerTItems[i] - 1)] == true) {
-					SendTrade = SendTrade + " x " + SendAmount;
-				}
-				Count++;
-			}
-		}
-		sendFrame126(SendTrade, 3557);
-		SendTrade = "Absolutely nothing!";
-		SendAmount = "";
-		Count = 0;
-		for (int i = 0; i < playerOTItems.length; i++) {
-			if (playerOTItems[i] > 0) {
-				if (playerOTItemsN[i] >= 1000 && playerOTItemsN[i] < 1000000) {
-					SendAmount = "@cya@" + (playerOTItemsN[i] / 1000) + "K @whi@(" + playerOTItemsN[i] + ")";
-				} else if (playerOTItemsN[i] >= 1000000) {
-					SendAmount = "@gre@" + (playerOTItemsN[i] / 1000000) + " million @whi@(" + playerOTItemsN[i] + ")";
-				} else {
-					SendAmount = "" + playerOTItemsN[i];
-				}
-				if (Count == 0) {
-					SendTrade = GetItemName((playerOTItems[i] - 1));
-				} else {
-					SendTrade = SendTrade + "\\n" + GetItemName((playerOTItems[i] - 1));
-				}
-				if (Item.itemIsNote[(playerOTItems[i] - 1)] == true || Item.itemStackable[(playerOTItems[i] - 1)] == true) {
-					SendTrade = SendTrade + " x " + SendAmount;
-				}
-				Count++;
-			}
-		}
-		sendFrame126(SendTrade, 3558);
-	}
-	public boolean fromTrade(int itemID, int fromSlot, long amount) {
-		if (amount > 0 && (itemID + 1) == playerTItems[fromSlot]) {
-			if (amount > playerTItemsN[fromSlot]) {
-				amount = playerTItemsN[fromSlot];
-			}
-			addItem((playerTItems[fromSlot] - 1), amount);
-			if (amount == playerTItemsN[fromSlot]) {
-				playerTItems[fromSlot] = 0;
-				PlayerHandler.players[tradeWith].playerOTItems[fromSlot] = 0;
-			}
-			playerTItemsN[fromSlot] -= amount;
-			PlayerHandler.players[tradeWith].playerOTItemsN[fromSlot] -= amount;
-			resetItems(3322);
-			resetTItems(3415);
-			PlayerHandler.players[tradeWith].tradeUpdateOther = true;
-			if (PlayerHandler.players[tradeWith].tradeStatus == 3) {
-				PlayerHandler.players[tradeWith].tradeStatus = 2;
-				PlayerHandler.players[tradeWith].AntiTradeScam = true;
-				sendFrame126("", 3431);
-			}
-			return true;
-		}
-		return false;
-	}
-	public boolean tradeItem(int itemID, int fromSlot, long amount) {
-		if (tradeWith > 0) {
-			if (PlayerHandler.players[tradeWith] == null) {
-				DeclineTrade();
-				sendMessage("FORCED DECLINE BY SERVER !");
-				return false;
-			}
-		} else {
-			DeclineTrade();
-			sendMessage("FORCED DECLINE BY SERVER !");
-			return false;
-		}
-		if (amount > 0 && itemID == (playerItems[fromSlot] - 1)) {
-			if (amount > playerItemsN[fromSlot]) {
-				amount = playerItemsN[fromSlot];
-			}
-			boolean IsInTrade = false;
-			for (int i = 0; i < playerTItems.length; i++) {
-				if (playerTItems[i] == playerItems[fromSlot]) {
-					if (Item.itemStackable[(playerItems[fromSlot] - 1)] == true || Item.itemIsNote[(playerItems[fromSlot] - 1)] == true) {
-						playerTItemsN[i] += amount;
-						PlayerHandler.players[tradeWith].playerOTItemsN[i] += amount;
-						IsInTrade = true;
-						break;
-					}
-				}
-			}
-			if (IsInTrade == false) {
-				for (int i = 0; i < playerTItems.length; i++) {
-					if (playerTItems[i] <= 0) {
-						playerTItems[i] = playerItems[fromSlot];
-						playerTItemsN[i] = amount;
-						PlayerHandler.players[tradeWith].playerOTItems[i] = playerItems[fromSlot];
-						PlayerHandler.players[tradeWith].playerOTItemsN[i] = amount;
-						break;
-					}
-				}
-			}
-			if (amount == playerItemsN[fromSlot]) {
-				playerItems[fromSlot] = 0;
-			}
-			playerItemsN[fromSlot] -= amount;
-			resetItems(3322);
-			resetTItems(3415);
-			PlayerHandler.players[tradeWith].tradeUpdateOther = true;
-			if (PlayerHandler.players[tradeWith].tradeStatus == 3) {
-				PlayerHandler.players[tradeWith].tradeStatus = 2;
-				PlayerHandler.players[tradeWith].AntiTradeScam = true;
-				sendFrame126("", 3431);
-			}
-			return true;
-		}
-		return false;
-	}
-/*Shops*/
+	/*Shops*/
 
 	  public void playertalk(int expression, String text) { // Player talk
       sendFrame200(969, expression);
@@ -29987,7 +28701,7 @@ switch (ItemID)
 		for (int i = 0; i < playerFollow.length; i++) {
 			playerFollow[i] = 0;
 		}
-		resetTrade(); //no trading, so reset the trade vars
+		getTrade().resetTrade(); //no trading, so reset the trade vars
 		return true;
 	}
 	public boolean saveasflagged() {
@@ -31134,6 +29848,10 @@ public int checkstaff()
     }
     public Smithing getSmithing() {
         return smith;
+    }
+    private final Trade trade = new Trade(this);
+    public Trade getTrade() {
+        return trade;
     }
     private final Mining mine = new Mining(this);
     public Mining getMining() {

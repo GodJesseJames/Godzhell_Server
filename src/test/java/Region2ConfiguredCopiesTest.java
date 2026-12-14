@@ -4,7 +4,10 @@ public final class Region2ConfiguredCopiesTest {
         int sourceBaseY = 51 * 64;
         int sourceRegionId = (50 << 8) | 51;
         int destinationRegionId = (50 << 8) | 52;
+        int adjacentSourceRegionId = (50 << 8) | 54;
+        int adjacentDestinationRegionId = (50 << 8) | 53;
         Region.registerDynamicRegion(sourceRegionId);
+        Region.registerDynamicRegion(adjacentSourceRegionId);
         ObjectDef.loadConfig();
         server.npcHandler = new NPCHandler(false);
 
@@ -14,7 +17,10 @@ public final class Region2ConfiguredCopiesTest {
                 0, 2, 10, -1);
         server.getGlobalObjects().add(sourceObject);
 
-        Region2.initializeConfiguredCopies(new int[][] {{sourceRegionId, destinationRegionId}});
+        Region2.initializeConfiguredCopies(new int[][] {
+                {sourceRegionId, destinationRegionId},
+                {adjacentSourceRegionId, adjacentDestinationRegionId}
+        });
 
         int destinationX = RegionHelper.getRegionBaseX(destinationRegionId);
         int destinationY = RegionHelper.getRegionBaseY(destinationRegionId);
@@ -63,12 +69,31 @@ public final class Region2ConfiguredCopiesTest {
 
         player.mapRegionX = (destinationX >> 3) - 2;
         player.mapRegionY = (destinationY >> 3) - 2;
-        stream output = new stream(new byte[2048]);
+        stream output = new stream(new byte[12000]);
         output.packetEncryption = new Cryption(new int[] {0, 0, 0, 0});
         Region.writeMapRegionPacket(player, output);
         int destinationSlot = 2 * Region2.CHUNKS_PER_AXIS + 2;
-        if (readBits(output.buffer, 5 * 8 + destinationSlot, 1) != 1) {
+        if (readMapChunkTemplate(output.buffer, destinationSlot) == -1) {
             throw new AssertionError("Returning to a configured region did not send its copied map chunk");
+        }
+        int adjacentDestinationSlot = 2 * Region2.CHUNKS_PER_AXIS + 10;
+        int adjacentTemplate = readMapChunkTemplate(output.buffer, adjacentDestinationSlot);
+        if (adjacentTemplate == -1) {
+            throw new AssertionError("Adjacent configured region was omitted from the map packet");
+        }
+        int expectedAdjacentTemplate = ((50 * 8) << 14) | ((54 * 8) << 3);
+        if (adjacentTemplate != expectedAdjacentTemplate) {
+            throw new AssertionError("Adjacent configured region did not map to its source chunks");
+        }
+
+        int normalNeighborSlot = 2 * Region2.CHUNKS_PER_AXIS;
+        int normalNeighborTemplate = readMapChunkTemplate(output.buffer, normalNeighborSlot);
+        if (normalNeighborTemplate == -1) {
+            throw new AssertionError("Normal neighboring map chunk was omitted from the packet");
+        }
+        int expectedNormalTemplate = ((50 * 8) << 14) | (((52 * 8) - 2) << 3);
+        if (normalNeighborTemplate != expectedNormalTemplate) {
+            throw new AssertionError("Normal neighboring map chunk did not retain its world coordinates");
         }
     }
 
@@ -128,5 +153,17 @@ public final class Region2ConfiguredCopiesTest {
             value = (value << 1) | ((data[currentBit >> 3] >> (7 - (currentBit & 7))) & 1);
         }
         return value;
+    }
+
+    private static int readMapChunkTemplate(byte[] data, int slot) {
+        int bitPosition = 5 * 8;
+        for (int currentSlot = 0; currentSlot <= slot; currentSlot++) {
+            int present = readBits(data, bitPosition, 1);
+            if (currentSlot == slot) {
+                return present == 0 ? -1 : readBits(data, bitPosition + 1, 26);
+            }
+            bitPosition += present == 0 ? 1 : 27;
+        }
+        return -1;
     }
 }

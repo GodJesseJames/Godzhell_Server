@@ -39,12 +39,23 @@ public final class PacketHandler {
         packetId[40] = new DialogueSwitchPacket();
         packetId[202] = new IdleLogoutPacket();
         packetId[210] = new RegionLoadedPacket();
+        packetId[121] = new MapRegionFinish();
         packetId[185] = new clickingMost();
         packetId[130] = new CloseInterfaces();
         packetId[41] = new WearItem();
         packetId[145] = new ContainerAction1();
+        packetId[117] = new ContainerAction2();
+        packetId[43] = new ContainerAction3();
+        packetId[129] = new ContainerAction4();
+        packetId[135] = new ContainerAction5();
         packetId[155] = new FirstClickNpc();
         packetId[17] = new SecondClickNpc();
+        packetId[75] = new ItemOptionThree();
+        packetId[16] = new ItemOptionTwo();
+        packetId[122] = new ItemOptionOne();
+        packetId[208] = new EnterAmountInput();
+        packetId[87] = new DropItem();
+        packetId[72] = new AttackNpc();
         packetId[VoiceChatProtocol.REQUEST_OPCODE] = new VoiceChatRequestPacket();
     }
 

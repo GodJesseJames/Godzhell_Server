@@ -1,6 +1,5 @@
 /**
  * GateHandler
- * (needs to be re written tbh)
  * @author Andrew (Mr Extremez)
  */
 public class GateHandler {
@@ -9,13 +8,68 @@ public class GateHandler {
     public static int gateTicks = 100;
 
     public static boolean isGate(int objectId) {
-        String objectName = ObjectDef.getObjectDef(objectId).name;
-        return objectName.equalsIgnoreCase("gate");
+        ObjectDef objectDef = ObjectDef.getObjectDef(objectId);
+        return objectDef != null && isGateName(objectDef.name);
     }
+
+    static boolean isGateName(String objectName) {
+        return objectName != null && objectName.toLowerCase(java.util.Locale.ROOT).contains("gate");
+    }
+
+    static int getOpenGateOffsetX(int face) {
+        switch (Math.floorMod(face, 4)) {
+            case 0:
+                return -1;
+            case 2:
+                return 1;
+            default:
+                return 0;
+        }
+    }
+
+    static int getOpenGateOffsetY(int face) {
+        switch (Math.floorMod(face, 4)) {
+            case 1:
+                return 1;
+            case 3:
+                return -1;
+            default:
+                return 0;
+        }
+    }
+
+    protected boolean isInGateArea(client player, int minX, int maxX, int minY, int maxY) {
+        return player.objectX >= minX && player.objectX <= maxX
+                && player.objectY >= minY && player.objectY <= maxY;
+    }
+
     public void spawnGate(client player, int objectId, int newObjectX, int newObjectY, int height, int face) {
         server.getGlobalObjects().add(new GlobalObject(objectId, newObjectX, newObjectY, height, face, 0, 0));
 
         // player.getPacketSender().sendSound(SoundList.OPEN_GATE, 100, 0);
+    }
+
+    public boolean openUnmappedGate(client player, int objectId, int objectX, int objectY, int height, int face, int type) {
+        if (!isGate(objectId) || player.getGateHandler().gateAmount != 0) {
+            return false;
+        }
+        Region region = Region.getRegion(objectX, objectY);
+        if (region == null) {
+            return false;
+        }
+
+        int oldFace = Math.floorMod(face, 4);
+        int openX = objectX + getOpenGateOffsetX(oldFace);
+        int openY = objectY + getOpenGateOffsetY(oldFace);
+        int openFace = (oldFace + 1) & 3;
+
+        region.setClipToZero(objectX, objectY, height);
+        server.getGlobalObjects().add(new GlobalObject(-1, objectX, objectY, height, oldFace, type, 0));
+        server.getGlobalObjects().add(new GlobalObject(objectId, openX, openY, height, openFace, type, 0));
+        player.getGateHandler().gateAmount = 1;
+        server.getGlobalObjects().singleGateTicks(player, objectId, objectX, objectY, openX, openY,
+                height, oldFace, type, player.getGateHandler().gateTicks);
+        return true;
     }
 
     public void openSingleGate(client player, int objectId, int newObjectX, int newObjectY, int oldObjectX, int oldObjectY, int walkX, int walkY, int newFace, int oldFace) {
@@ -49,7 +103,7 @@ public class GateHandler {
     }
 
     private void openSpecialGate(client player, int objectId, int objectId2, int newObjectX, int newObjectY, int newObjectX2, int newObjectY2, int oldObjectX, int oldObjectY, int oldObjectX2, int oldObjectY2, int newFace, int newFace2, int oldFace) {
-        if (isGate(objectId) && isGate(objectId2)) {
+        if (isGate(objectId) && isGate(objectId2) && player.getGateHandler().gateAmount == 0) {
             spawnGate(player, -1, oldObjectX, oldObjectY, player.heightLevel, 0);
             spawnGate(player, -1, oldObjectX2, oldObjectY2, player.heightLevel, 0);
             spawnGate(player, objectId, newObjectX, newObjectY, player.heightLevel, newFace);
@@ -60,23 +114,28 @@ public class GateHandler {
             Region.addObject(objectId2, newObjectX2, newObjectY2, player.heightLevel, 0, newFace2);
             server.getGlobalObjects().doubleGateTicks(player, objectId, oldObjectX, oldObjectY, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, player.getGateHandler().gateTicks);
             server.getGlobalObjects().doubleGateTicks(player, objectId2, oldObjectX2, oldObjectY2, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, player.getGateHandler().gateTicks);
-        } else if (isGate(objectId) && isGate(objectId2) && gateAmount == 2) {
+        } else if (isGate(objectId) && isGate(objectId2) && player.getGateHandler().gateAmount == 2) {
             server.getGlobalObjects().doubleGateTicks(player, objectId, oldObjectX, oldObjectY, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, 0);
             server.getGlobalObjects().doubleGateTicks(player, objectId2, oldObjectX2, oldObjectY2, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, 0);
         }
     }
 
     public void openMetalGateWalk(client player, int objectId, int objectId2, int newObjectX, int newObjectY, int newObjectX2, int newObjectY2, int oldObjectX, int oldObjectY, int oldObjectX2, int oldObjectY2, int walkX, int walkY, int newFace, int newFace2, int oldFace) {
-        if (isGate(objectId) && isGate(objectId2) && gateAmount == 0) {
+        if (isGate(objectId) && isGate(objectId2) && player.getGateHandler().gateAmount == 0) {
             spawnGate(player, -1, oldObjectX, oldObjectY, player.heightLevel, 0);
             spawnGate(player, -1, oldObjectX2, oldObjectY2, player.heightLevel, 0);
             spawnGate(player, objectId, newObjectX, newObjectY, player.heightLevel, newFace);
-            gateAmount = 1;
+            player.getGateHandler().gateAmount = 1;
             spawnGate(player, objectId2, newObjectX2, newObjectY2, player.heightLevel, newFace2);
-            gateAmount = 2;
+            player.getGateHandler().gateAmount = 2;
             player.walkTo(walkX, walkY);
             server.getGlobalObjects().doubleGateTicks(player, objectId, oldObjectX, oldObjectY, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, 2);
             server.getGlobalObjects().doubleGateTicks(player, objectId2, oldObjectX2, oldObjectY2, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, 2);
+        } else if (isGate(objectId) && isGate(objectId2) && player.getGateHandler().gateAmount == 2) {
+            server.getGlobalObjects().doubleGateTicks(player, objectId, oldObjectX, oldObjectY, newObjectX, newObjectY,
+                    newObjectX2, newObjectY2, player.heightLevel, oldFace, 0);
+            server.getGlobalObjects().doubleGateTicks(player, objectId2, oldObjectX2, oldObjectY2, newObjectX, newObjectY,
+                    newObjectX2, newObjectY2, player.heightLevel, oldFace, 0);
         }
     }
 

@@ -1253,6 +1253,39 @@ npcs[NPCID].faceplayer(playerID);
 		return stats != null && stats.attackSpeed > 0 ? stats.attackSpeed : fallback;
 	}
 
+	static void clearNpcUnderAttackIfPresent(NPC[] npcs, int npcIndex) {
+		if (npcs == null || npcIndex < 0 || npcIndex >= npcs.length) {
+			return;
+		}
+
+		NPC npc = npcs[npcIndex];
+		if (npc != null) {
+			npc.IsUnderAttack = false;
+		}
+	}
+
+	static int calculateNpcMaxHit(int strengthLevel, int configuredMaxHit, int fallbackMaxHit) {
+		if (configuredMaxHit > 0) {
+			return configuredMaxHit;
+		}
+
+		int strengthMaxHit = calculateMaxHitFromStrength(strengthLevel);
+		if (strengthMaxHit > 0) {
+			return strengthMaxHit;
+		}
+
+		return Math.max(0, fallbackMaxHit);
+	}
+
+	static int calculateMaxHitFromStrength(int strengthLevel) {
+		if (strengthLevel <= 0) {
+			return 0;
+		}
+
+		double effectiveStrength = (double) strengthLevel + 8.0;
+		return (int) Math.floor(0.5 + effectiveStrength * 64.0 / 640.0);
+	}
+
 	private int calculateNpcHit(NPC npc, client player, int attackType) {
 		NPCStatLoader.NPCStats stats = getNpcStats(npc.npcType);
 		if (stats == null) {
@@ -1297,7 +1330,7 @@ npcs[NPCID].faceplayer(playerID);
 			return 0;
 		}
 
-		int maxHit = stats.maxHit > 0 ? stats.maxHit : npc.MaxHit;
+		int maxHit = calculateNpcMaxHit(stats.strength, stats.maxHit, npc.MaxHit);
 		return misc.random(Math.max(0, maxHit));
 	}
 

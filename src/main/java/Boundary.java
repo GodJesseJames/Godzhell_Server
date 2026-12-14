@@ -15,6 +15,10 @@ public class Boundary {
             new Boundary(2944, 3394, 3024, 3520)
     };
     public static final Boundary PEST_CONTROL_MAIN_ISLAND = new Boundary(2630, 2633, 2680, 2683);
+    public static final Boundary[] SKILLZ = {
+            new Boundary(2666, 6413, 2690, 6435),
+            new Boundary(2677, 6391, 2689, 6412)
+    };
 
     int minX, minY, highX, highY;
     int height;
