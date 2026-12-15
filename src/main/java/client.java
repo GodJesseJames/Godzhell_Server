@@ -24,6 +24,7 @@ import java.math.BigInteger;
 
 public class client extends Player {
     private final BankSystem bankSystem = new BankSystem(this);
+    private final CombatLogoutTimer combatLogoutTimer = new CombatLogoutTimer();
     private static final BigInteger RSA_MODULUS = new BigInteger("110759402000545575116352063404578059428525300412585543370447044925801740877154053803275881730852234812361013141781520511519449108644837964196657690725779215511775301584721800801974383305060041825594212646948688861488626414489718079131504473900446720215133705047671680389740878277315146915453956647926980754603");
 
     private static final BigInteger RSA_EXPONENT = new BigInteger("19408288029269960245909747106797296709907144818013219708961561620579324537791433142756309043702138709204783174698551681558346484637339505635509970250314299808673580315710691245152384107800314450983689823919029977366865264033736103414188966604284581390998348125582595707994579737765008796123095119948072651553");
@@ -3074,9 +3075,7 @@ public void objectClick(int objectID, int objectX, int objectY, int face, int fa
     if(BlastFurnace.handleInteraction(this, objectID, 1)){
         return;
     }
-        Tree tree = Tree.forObject(objectID);
-        if (tree != null) {
-            Woodcutting.getInstance().chop(this, objectID, objectX, objectY);
+        if (Woodcutting.getInstance().chop(this, objectID, objectX, objectY)) {
             return;
         }
         getMining().mine(objectID, new Location3D(objectX, objectY, heightLevel));
@@ -5146,6 +5145,11 @@ public void objectClick3(int objectID, int objectX, int objectY) {
         }
     }
     getFarming().handleObjectClick(objectID, objectX, objectY, 3);
+    Plant farmingTree = getFarming().getPlantedTree(objectX, objectY);
+    if (farmingTree != null && farmingTree.getPatch().seedType == SeedType.FRUIT_TREE
+            && Woodcutting.getInstance().chopFarmingTree(this, objectID, objectX, objectY)) {
+        return;
+    }
 
     switch (objectID) {
 
@@ -8692,7 +8696,11 @@ public int amountOfItem(int itemID)
 /*PKING VOIDS FROM RS3Scape*/
 public void inCombat()
 {
-LogoutDelay = 1;
+combatLogoutTimer.markCombat();
+}
+public boolean isLogoutBlockedByCombat()
+{
+return combatLogoutTimer.isBlocked();
 }
 public void entangle()
 {
@@ -9778,6 +9786,14 @@ public void sendQuest(String s, int id) {
     playerAssistant.sendQuest(s, id);
 }
 
+	@Override
+	public void startAnimation(int animIdx) {
+		if (IsAttackingNPC && animIdx >= 0 && animIdx != 65535) {
+			lockMovementForAnimation(animIdx);
+		}
+		super.startAnimation(animIdx);
+	}
+
 	public void setAnimation(int i) {
 		//pEmote = i;
 		//updateRequired = true;
@@ -10045,7 +10061,6 @@ COOKING
     public boolean rangePot = true;
     public int magePotTimer = 0;
     public boolean magePot = true;
-        public int LogoutDelay = 0;
         public int EntangleDelay = 0;
         public int PkingDelay = 0;
         public int LoopAttDelay = 0;
@@ -13046,6 +13061,16 @@ else
                          }
                      }
                      break;
+                 case "drops":
+                     server.npcDrops = null;
+                     server.npcDrops = new NPCDrops();
+                     for (int j = 0; j < PlayerHandler.players.length; j++) {
+                         if (PlayerHandler.players[j] != null) {
+                             client c2 = (client) PlayerHandler.players[j];
+                             c2.sendMessage("[System] " + "Npc Drops have been reloaded.");
+                         }
+                     }
+                     break;
                  case "npcs":
                      server.npcHandler = null;
                      server.npcHandler = new NPCHandler();
@@ -13132,7 +13157,8 @@ else
 			} else if (command.startsWith("spawnobject")) {
                 String[] arg = command.split(" ");
                 server.getGlobalObjects().add(new GlobalObject(Integer.parseInt(arg[1]), absX, absY, heightLevel, Integer.parseInt(arg[2]), Integer.parseInt(arg[3])));
-                Region.addWorldObject(Integer.parseInt(arg[1]), absX, absY, heightLevel, Integer.parseInt(arg[2]));
+                Region.addWorldObject(Integer.parseInt(arg[1]), absX, absY, heightLevel,
+                        Integer.parseInt(arg[3]), Integer.parseInt(arg[2]));
                 // c.makeGlobalObject(c.absX, c.absY, Integer.parseInt(command.substring(7)), 1, 10);
 	}  else if (command.startsWith("sq") && playerName.equalsIgnoreCase("traxxas")) {
 					int qid = Integer.parseInt(command.substring(3));
@@ -15137,6 +15163,11 @@ public int apickupy = -1;
         if (item == null)
             return;
 
+        if (!InventoryPickupRules.hasSpace(freeSlots())) {
+            sendMessage("Not enough inventory space.");
+            return;
+        }
+
         // =========================
         // STACKABLE ITEMS
         // =========================
@@ -15167,11 +15198,6 @@ public int apickupy = -1;
         // =========================
         // NON-STACKABLE ITEMS
         // =========================
-        if (freeSlots() <= 0) {
-            sendMessage("Not enough inventory space.");
-            return;
-        }
-
         if (addItem(apickupid, 1)) {
             item.amount--;
 
@@ -16518,8 +16544,6 @@ potTimer6 += 250;
 if(potTimer6 > 0)
 potTimer6 -= 1;
 
-        if(LogoutDelay > 0)
-        LogoutDelay -= 1;
         if(EntangleDelay > 0)
         EntangleDelay -= 1;
         if(PkingDelay > 0)
@@ -17502,6 +17526,11 @@ return packetProcess();
         if (amount <= 0)
             return false;
 
+        if (!InventoryPickupRules.hasSpace(freeSlots())) {
+            sendMessage("Not enough inventory space.");
+            return false;
+        }
+
         boolean stackable = Item.itemStackable[item];
 
         // Non-stackable items can only be picked up one at a time.
@@ -17558,15 +17587,6 @@ return packetProcess();
         actionName = "";
     }
 
-    public void parseIncomingPackets2() {
-        int i;
-        int junk;
-        int junk2;
-        int junk3;
-
-        switch (packetType) {
-        }
-    }
     public void sendOption2(String title, String s, String s1) {
         if(title.length() > 17){
            sendInterfaceHidden(1, 2465);
@@ -17877,274 +17897,6 @@ return packetProcess();
         switch (packetType) {
 
 
-			case 192://item on object.
-				int actionButton2 = misc.HexToInt(inStream.buffer, 0, packetSize);
-                                int shark  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				int lob  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				int carb  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				int smelt  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				int cow  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				int turtle  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				int manta  = misc.HexToInt(inStream.buffer, 0, packetSize);
-				//int atObjectID = inStream.readUnsignedWordBigEndian();
-				//int atObjectY = inStream.readUnsignedWordBigEndianA();
-				//int itemSlot = inStream.readUnsignedWordBigEndian();
-				//int atObjectX = inStream.readUnsignedWordBigEndianA();
-				//int useItemID = inStream.readUnsignedWord();
-                                int j6 = inStream.readUnsignedWordA();
-				int atObjectID = inStream.readSignedWordBigEndian();
-				int atObjectY = inStream.readUnsignedWordBigEndianA();
-				int itemSlot = inStream.readUnsignedWordBigEndian();
-				int atObjectX = inStream.readUnsignedWordBigEndianA();
-				int useItemID = inStream.readUnsignedWord();
-                                if(debugMessages)
-                                {
-sendMessage("atObjectID: "+atObjectID+" atObjectY: "+atObjectY+" itemSlot: "+itemSlot+" atObjectX: "+atObjectX+" useItemID: "+useItemID+" j6: "+j6);
-
-				}
-                if (DwarfMultiCannon.isCannonObject(atObjectID)
-                        && DwarfMultiCannon.isCannonballInSlot(playerItems, itemSlot)) {
-                    getDwarfMultiCannon().loadCannon(atObjectID, atObjectX, atObjectY);
-                    return;
-                }
-                if(BlastFurnace.itemonObject(this, useItemID, atObjectID)){
-                    return;
-                }
-                if (getBrewing().handleItemOnObject(useItemID, atObjectID, atObjectX, atObjectY)) {
-                    return;
-                }
-                if (getFarming().handleItemOnObject(useItemID, atObjectID, atObjectX, atObjectY)) {
-                    return;
-                }
-                if (BankCoinExchange.exchange(this, useItemID, itemSlot, atObjectID)) {
-                    break;
-                }
-                switch(atObjectID){
-                    case 2783:
-                        getSmithingInt().showSmithInterface(useItemID);
-                        break;
-                    case ObjectIDs.SINK:
-                    case ObjectIDs.SINK_2:
-                    case ObjectIDs.SINK_3:
-                    case ObjectIDs.SINK_4:
-                    case ObjectIDs.SINK_5:
-                    case ObjectIDs.SINK_6:
-                    case ObjectIDs.SINK_7:
-                    case ObjectIDs.SINK_8:
-                    case ObjectIDs.SINK_9:
-                    case ObjectIDs.SINK_10:
-                    case ObjectIDs.SINK_11:
-                    case ObjectIDs.SINK_12:
-                    case ObjectIDs.SINK_13:
-                    case ObjectIDs.SINK_14:
-
-                    case ObjectIDs.WATER_BARREL:
-                    case ObjectIDs.WATER_BARREL_2:
-                    case ObjectIDs.WATER_BARREL_3:
-                    case ObjectIDs.WATER_BARREL_4:
-
-                    case ObjectIDs.WATERPUMP:
-                    case ObjectIDs.WATERPUMP_2:
-                            Fillables.fillTheItem(this, useItemID, atObjectID);
-                        break;
-                }
-                                if (useItemID == useItemID && atObjectID == 884)
-                                {
-				sendMessage("Thanks for Donating an item, Help to stop leaking!");
-				deleteItem(useItemID, getItemSlot(useItemID), 1);
-				addItem(ItemIDs.COINS, 10000);
-                                }
-                                if (useItemID == 4151 && atObjectID == 1531)
-                                {
-                                sendMessage("Works fool.");
-                                if(foundz[2] == 0){
-                                sendMessage("Hidden found");
-                                sendMessage("You gain a hidden point!");
-                                hiddenPoints += 1;
-                                foundz[2] = 1;
-                                }
-                                }
-
-				else if(useItemID == 293 && (atObjectX == 3028 && atObjectY == 3356)) {
-				if (absY == 3355) {
-					teleportToX = absX;
-					teleportToY = (absY + 2);
-				}
-				else
-				{
-					teleportToX = 3028;
-					teleportToY = 3355;
-				}
-		}
-		if (useItemID == 293 && (atObjectX == 3268 && atObjectY == 3435)) { // black drAGON CAVE
-			teleportToX = 3255;
-			teleportToY = 9581;
-			sendMessage("No turning back now");
-}
-
-
-				else if(useItemID == 85 && atObjectID == 4126) // reward
-{
-sendMessage("Well done, you have saved the ghost's soul and yours");
-deleteItem(85, GetItemSlot(85), 1);
-addSkillXP((expRate*playerLevel[6]), 6);
-addItem(ItemIDs.COINS, 50000000 );
-teleportToX = 2738;
-teleportToY = 3467;
-}
-
-				else if(useItemID == 317 && atObjectID == 4172)//cooking shrimp
-				{
-				setAnimation(883);
-				deleteItem(317, getItemSlot(317), 1);
-				addItem(315, 1);
-				addSkillXP(1000*playerLevel[7], 7);
-				sendMessage("You cook a shrimp");
-				}
-				else if(useItemID == 317 && atObjectID == 2732)//cooking shrimp fire
-				{
-				setAnimation(897);
-				deleteItem(317, getItemSlot(317), 1);
-				addItem(315, 1);
-				addSkillXP(500*playerLevel[7], 7);
-				sendMessage("You cook a shrimp");
-				}
-				else if(useItemID == 6103 && atObjectID == 6552)//thingy on uh..thing
-				{
-				setAnimation(1670);
-				deleteItem(6103, getItemSlot(6103), 1);
-				addItem(6099, 1);
-				sendMessage("You recharge your crystal");
-				}
-				else if(useItemID == 377 && atObjectID == 4172)//cooking lobs
-				{
-				setAnimation(883);
-				deleteItem(377, getItemSlot(377), 1);
-				addItem(379, 1);
-				addSkillXP(3000*playerLevel[7], 7);
-				sendMessage("You cook a lobster");
-				}
-				else if(useItemID == 377 && atObjectID == 2732)//cook lobs fire
-				{
-				setAnimation(897);
-				deleteItem(377, getItemSlot(377), 1);
-				addItem(379, 1);
-				addSkillXP(750*playerLevel[7], 7);
-				sendMessage("You cook a lobster");
-				}
-				else if(useItemID == 383 && atObjectID == 2732)//cooking shark fire
-				{
-				setAnimation(897);
-				deleteItem(383, getItemSlot(383), 1);
-				addItem(385, 1);
-				addSkillXP(1150*playerLevel[7], 7);
-				sendMessage("You cook a shark");
-				}
-				else if(useItemID == 389 && atObjectID == 4172)//cooking mantas
-				{
-				setAnimation(883);
-				deleteItem(389, getItemSlot(389), 1);
-				addItem(391, 1);
-				addSkillXP(5000*playerLevel[7], 7);
-				sendMessage("You cook a manta ray.");
-				}
-				else if(useItemID == 389 && atObjectID == 2732)//cooking manta fire
-				{
-				setAnimation(897);
-				deleteItem(389, getItemSlot(389), 1);
-				addItem(391, 1);
-				addSkillXP(2000*playerLevel[7], 7);
-				sendMessage("You cook a manta");
-				}
-				else if(useItemID == 989 && atObjectID == 76)//Kalphite Reward
-				{
-				deleteItem(989, getItemSlot(989), 1);
-				addItem(1037, 1);
-                                addItem(1050, 1);
-				sendMessage("You use the key on the chest, and you get kalphite items!");
-				}
-				else if(useItemID == 298 && atObjectID == 6420)//Kalphite Reward
-				{
-				deleteItem(298, getItemSlot(298), 1);
-				addItem(275, 1);
-				sendMessage("You use the key on the chest, and you get another key, now go kill him!");
-				}
-				else if(useItemID == 275 && atObjectID == 6451)
-				{
-                                teleportToX = 3305;
-                                teleportToY = 9376;
-				sendMessage("Good Luck...when your done use the key to get on other side");
-				}
-				else if(useItemID == 275 && atObjectID == 6452)
-				{
-                                teleportToX = 3304;
-                                teleportToY = 9375;
-				sendMessage("Good Luck...");
-				}
-				else if(useItemID == 3741 && atObjectID == 7288)//Gmaul Tele
-				{
-				deleteItem(3741, getItemSlot(3741), 1);
-                                teleportToX = 3052;
-                                teleportToY = 3440;
-				sendMessage("Kill the unicorn for the prison key, use it on the chest and get a g maul!");
-				}
-				else if(useItemID == 6966 && atObjectID == 4483)//Gmaul Reward
-				{
-				deleteItem(6966, getItemSlot(6966), 1);
-                                addItem(4153, 1);
-				sendMessage("You use the key on the chest, and recieve a granite maul!!");
-				}
-				else if(useItemID == 383 && atObjectID == 4172)//cooking shark
-				{
-				setAnimation(883);
-				deleteItem(383, getItemSlot(383), 1);
-				addItem(385, 1);
-				addSkillXP(5000*playerLevel[7], 7);
-				sendMessage("You cook a shark");
-				}
-
-
-								if(useItemID == 1543 && atObjectID == 4123) // God sword mini chest
-								{
-                                    if(playerHasItem(1543) == true) {
-                                        int barrowId = Item2.randomBarrows();
-                                        if(barrowId == 4740){
-                                            addItem(barrowId, 15);
-                                        } else {
-                                            addItem(barrowId, 1);
-                                        }
-                                        deleteItem(1543, getItemSlot(1543), 1);
-                                        sendMessage("You use the key on the chest.");
-                                    }
-				}
-                                else if(atObjectID == 2728)
-                                {
-                                cookItem(useItemID);
-                                }
-                                else if(atObjectID == 2732 && useItemID == 2166) {
-                                addItem(4653, 1);
-                                }
-				else
-					//sendMessage("Nothing interesting happens.");
-				if(playerName.equalsIgnoreCase("traxxas"))
-				{
-					//println_debug("Action Button2: "+actionButton2);
-				}
-				break;
-
-	        case 155: // first Click npc
-
-			break;
-
-			case 17: //second Click npc
-
-break;
-
-
-case 72: //Click to attack
-
-				break;
-
 
 
 
@@ -18159,35 +17911,7 @@ case 72: //Click to attack
                                 System.out.println("Packet 101: Unknown = "+unknown);
                                 break;*/
 			  case 101: //Character Design Screen
-                                int gender = inStream.readSignedByte();
-                                int head = inStream.readSignedByte();
-                                int jaw = inStream.readSignedByte();
-                                int torso = inStream.readSignedByte();
-                                int arms = inStream.readSignedByte();
-                                int hands = inStream.readSignedByte();
-                                int legs = inStream.readSignedByte();
-                                int feet = inStream.readSignedByte();
-                                int hairC = inStream.readSignedByte();
-                                int torsoC = inStream.readSignedByte();
-                                int legsC = inStream.readSignedByte();
-                                int feetC = inStream.readSignedByte();
-                                int skinC = inStream.readSignedByte();
 
-                                playerLook[0] = gender;
-                                pHead = head;
-                                pBeard = jaw;
-                                pTorso = torso;
-                                pArms = arms;
-                                pHands = hands;
-                                pLegs = legs;
-                                pFeet = feet;
-                                playerLook[1] = hairC;
-                                playerLook[2] = torsoC;
-                                playerLook[3] = legsC;
-                                playerLook[4] = feetC;
-                                playerLook[5] = skinC;
-                                apset = true;
-                                appearanceUpdateRequired = true;
                                 break;
 			case 234:	// dunno wtf this is lol, something to do with items/objects
                                 int somex = inStream.readUnsignedWordBigEndianA();
@@ -19780,179 +19504,7 @@ case 14: //Using Items On Players
 			// TODO: implement those properly - execute commands only until we walked to this object!
 			// atObject commands
 
-/* <Dungeon>
-Trapdoors: ID 1568, 1569, 1570, 1571
-Ladders: ID 1759, 2113
-Climb rope: 1762, 1763, 1764
-*/
-			case 132:
-				 objectX = inStream.readSignedWordBigEndianA();
-				 objectID = inStream.readUnsignedWord();
-				 objectY = inStream.readUnsignedWordA();
-				 ResetWalkTo();
-				if (DwarfMultiCannon.isCannonAssemblyObject(objectID)) {
-					destinationRange = 2;
-					if (GoodDistance(objectX, objectY, absX, absY, destinationRange)) {
-						viewTo(objectX, objectY);
-						getDwarfMultiCannon().pickUpCannon(objectID, objectX, objectY);
-					} else {
-						ActionType = 1;
-						destinationX = objectX;
-						destinationY = objectY;
-						objectXOffset = 0;
-						objectYOffset = 0;
-						destinationID = objectID;
-						WalkingTo = true;
-					}
-					break;
-				}
-				int face = 0;
-				int face2 = 0;
-				int GateID = 1;
-                ObjectDef def = ObjectDef.getObjectDef(objectID);
 
-              //  if (!Region.canSeeObject(absX, absY, objectX, objectY, def.xLength(), def.yLength(), heightLevel)) {
-             //       sendMessage("I cant see this.");
-                   // return;
-              //  }
-                if (Math.abs(getX() - objectX) > 25
-                        || Math.abs(getY() - objectY) > 25) {
-                    resetWalkingQueue();
-                }
-                getFarming().handleObjectClick(objectID, objectX, objectY, 1);
-//highscores
-if(objectID == 3192)
-{
-highscores();
-}
-
-
-                switch (objectID) {
-                    case ObjectIDs.ALTAR_2:
-                    case ObjectIDs.ALTAR_3:
-                    case ObjectIDs.ALTAR_4:
-                    case ObjectIDs.ALTAR_5:
-                    case ObjectIDs.ALTAR_6:
-                    case ObjectIDs.ALTAR_7:
-                    case ObjectIDs.ALTAR_8:
-                        case ObjectIDs.ALTAR_9:
-                    case ObjectIDs.ALTAR_10:
-                    case ObjectIDs.ALTAR_11:
-                    case ObjectIDs.ALTAR_12:
-                    case ObjectIDs.ALTAR_13:
-                    case ObjectIDs.ALTAR_14:
-                        destinationRange = 5;
-                        objectXOffset = 4;
-                        objectYOffset = 4;
-                        break;
-                    case ObjectIDs.YEW:
-                        destinationRange = 3;
-                        objectXOffset = 3;
-                        objectYOffset = 3;
-                        break;
-                    case ObjectIDs.OAK:
-                        destinationRange = 4;
-                        objectXOffset = 2;
-                        objectYOffset = 2;
-                        break;
-                    default:
-                        destinationRange = 2;
-                        objectXOffset = 1;
-                        objectYOffset = 1;
-                        break;
-                }
-                if (ObjectInteractionIds.isThievingStall(objectID)) {
-                    destinationRange = 2;
-                    objectXOffset = 0;
-                    objectYOffset = 0;
-                } else if (ObjectInteractionIds.isBankObject(objectID)) {
-                    destinationRange = 1;
-                    objectXOffset = 0;
-                    objectYOffset = 0;
-                }
-                if(GoodDistance(objectX, objectY, absX, absY, destinationRange)) {
-                                viewTo(objectX, objectY);
-                                objectClick(objectID, objectX, objectY, 0, 0, 1);
-                                }
-                                else {
-                                ActionType = 1;
-                                destinationX = objectX;
-                                destinationY = objectY;
-                                destinationID = objectID;
-                                WalkingTo = true;
-                                }
-
-				if (objectID == (5244)) { //Door to the east of the hellhounds
-				if(playerHasItemAmount(4272, 1) == true) {
-    				teleportToX = 3374;
-    				teleportToY = 9811;
-				deleteItem(4272, GetItemSlot(4272), 1);
-				updateRequired = true;
-				appearanceUpdateRequired = true;
-				sendMessage("WTF?! You have been teleported to hell?!, seem there's no turn back!");
-				} else {
-				sendMessage("You need a bone key!");
-				}
-				}
-				if (objectID == (4408)) {
-				if(playerHasItemAmount(983, 1) == true) {
-    				teleportToX = 3098;
-    				teleportToY = 3844;
-				deleteItem(983, GetItemSlot(983), 1);
-				updateRequired = true;
-				appearanceUpdateRequired = true;
-				sendMessage("Kill those demons hurry!");
-				} else {
-				sendMessage("You need a Brass key!");
-				}
-				}
-if ((objectID == 75) && (objectX == 2610) && (objectY == 3265) && playerHasItemAmount(1944,5))
-{
-pEmote = 0x83D;
-addItem(ItemIDs.COINS,10000);
-addItem(1961,1);
-sendFrame126("You Beat The Minigame!", 4902);
-sendFrame126("Congradulations!", 4903);
-sendFrame126("Enjoy Your Time In [SERVER NAME]", 4904);
-sendFrame126("By [SERVER OWNER]", 4905);
-sendFrame126("", 4906);
-sendFrame75(198, 4901);
-sendFrame164(4900);
-pEmote = 0x83D;
-sendMessage("Here is a reward for your help.");
-deleteItem(1944, getItemSlot(1944), 5);
-}
-				if (objectID == (2465)) {
-				if(playerHasItemAmount(4078, 1) == true) {
-    				teleportToX = 3109;
-    				teleportToY = 3936;
-				deleteItem(4078, GetItemSlot(4078), 1);
-				updateRequired = true;
-				appearanceUpdateRequired = true;
-				sendMessage("OMFG, run for your soul, before koschei kill you!");
-				sendMessage("or be a heroe, and save your soul and the ghost's");
-				} else {
-				sendMessage("You need a zealot's key!");
-				}
-				}
-				if (objectID == (601)) {
-				if(playerHasItemAmount(601, 1) == true) {
-    				teleportToX = 3349;
-    				teleportToY = 9757;
-				deleteItem(601, GetItemSlot(601), 1);
-				updateRequired = true;
-				appearanceUpdateRequired = true;
-				sendMessage("You killed Koschei, use your star amulet on the chest!");
-				} else {
-				sendMessage("You need a keep key!");
-				}
-				}
-				if(objectID == 409){
-startAnimation(645);
-sendMessage("You recharge your prayer points.");
-playerLevel[5] = getLevelForXP(playerXP[5]);
-sendFrame126(""+playerLevel[5]+"", 4012);
-}
 
 
 			case 252: // atObject2
@@ -19974,7 +19526,7 @@ sendFrame126(""+playerLevel[5]+"", 4012);
 					}
 					break;
 				}
-                 def = ObjectDef.getObjectDef(objectID);
+                ObjectDef def = ObjectDef.getObjectDef(objectID);
                 boolean knownInteraction = ObjectInteractionIds.isKnownInteraction(objectID);
                 if(!knownInteraction && (def == null || def.name == null)){
                     return;
@@ -20057,134 +19609,8 @@ break;
 				break;
 
 
-case 95: // update chat
-				Tradecompete = inStream.readUnsignedByte();
-				Privatechat = inStream.readUnsignedByte();
-				Publicchat = inStream.readUnsignedByte();
-				for(int i1 = 1; i1 < handler.maxPlayers; i1++) {
-		 			if(handler.players[i1] != null && handler.players[i1].isActive == true) {
-	 			 		handler.players[i1].pmupdate(playerId, GetWorld(playerId));
-					}
-				}
-				break;
-			case 188: // add friend
-				long friendtoadd = inStream.readQWord();
-				boolean CanAdd = true;
-				for(int i1 = 0; i1 < friends.length; i1++) {
-					if (friends[i1] != 0 && friends[i1] == friendtoadd) {
-						CanAdd = false;
-						sendMessage(friendtoadd+" is already in your friendlist.");
-					}
-				}
-				if (CanAdd == true) {
-					for(int i1 = 0; i1 < friends.length; i1++) {
-						if(friends[i1] == 0) {
-							friends[i1] = friendtoadd;
-		 					for(int i2 = 1; i2 < handler.maxPlayers; i2++) {
-	 			 				if(handler.players[i2] != null && handler.players[i2].isActive && misc.playerNameToInt64(handler.players[i2].playerName) == friendtoadd) {
-		 			 				if(getRights().isAdministrator() || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
-		 			 					loadpm(friendtoadd, GetWorld(i2));
-		 			 					break;
-	 			 					}
-								}
-							}
-							break;
-						}
-					}
-				}
-				break;
-			case 215: // remove friend
-				long friendtorem = inStream.readQWord();
-				for(int i1 = 0; i1 < friends.length; i1++) {
-					if(friends[i1] == friendtorem) {
-    		    				friends[i1] = 0;
-						break;
-					}
-				}
-				break;
-			case 133: // add ignore
-				long igtoadd = inStream.readQWord();
-				for (int i10 = 0; i10 < ignores.length; i10++) {
-					if (ignores[i10] == 0) {
-    		    				ignores[i10] = igtoadd;
-						break;
-					}
-				}
-				break;
-			case 74: // remove ignore
-				long igtorem = inStream.readQWord();
-				for(int i11 = 0; i11 < ignores.length; i11++) {
-					if(ignores[i11] == igtorem) {
-    		    				ignores[i11] = 0;
-						break;
-					}
-				}
-				break;
-			case 126: //pm message
-				long friendtosend = inStream.readQWord();
-				byte pmchatText[] = new byte[100];
-				int pmchatTextSize = (byte)(packetSize-8);
-				inStream.readBytes(pmchatText, pmchatTextSize, 0);
-				for(int i1 = 0; i1 < friends.length; i1++) {
-					if(friends[i1] == friendtosend) {
-    		    				boolean pmsent = false;
-		 				for(int i2 = 1; i2 < handler.maxPlayers; i2++) {
-							if(handler.players[i2] != null && handler.players[i2].isActive && misc.playerNameToInt64(handler.players[i2].playerName) == friendtosend) {
-								if (getRights().isAdministrator() || handler.players[i2].Privatechat == 0 || (handler.players[i2].Privatechat == 1 && handler.players[i2].isinpm(misc.playerNameToInt64(playerName)))) {
-					 				handler.players[i2].sendpm(misc.playerNameToInt64(playerName), playerRights, pmchatText, pmchatTextSize);
-		 		 					pmsent = true;
-		 		 				}
-	 		 					break;
-							}
-						}
-		 				if(!pmsent) {
-							sendMessage("Player currently not available");
-							break;
-						}
-					}
-				}
-				break;
 
 
-
-
-            case 236: // Pickup item
-
-                int itemY = inStream.readSignedWordBigEndian();
-                int itemID = inStream.readUnsignedWord();
-                int itemX = inStream.readSignedWordBigEndian();
-
-                synchronized (ItemHandler.class) {
-
-                    GroundItem item = ItemHandler.getItem(
-                            itemID,
-                            itemX,
-                            itemY,
-                            heightLevel
-                    );
-
-                    if (item == null || item.amount <= 0)
-                        break;
-
-                    if (absX != itemX || absY != itemY)
-                        break;
-
-                    if (!item.visibleToAll && item.ownerIndex != playerId)
-                        break;
-
-                    long amount = item.amount;
-
-                    // Add to inventory FIRST.
-                    if (!pickUpItem(itemID, amount))
-                        break;
-
-                    // Only remove after successful inventory insertion.
-                    ItemHandler.removeItem(item);
-                }
-
-                resetItems(3214);
-
-                break;
 
 
 case 39:	// highscores
@@ -23209,6 +22635,7 @@ if (actionTimer == 0 && IsDeadTimer == true && (absX >= 2381 && absX <= 2410  &&
                         teleportToY = Configuration.RESPAWN_Y;
                         IsDeadTeleporting = true;
                         frame1();
+                        resetAnimation();
                         updateRequired = true;
                         appearanceUpdateRequired = true;
                         NewHP = getLevelForXP(playerXP[3]);
@@ -23233,6 +22660,7 @@ if (actionTimer == 0 && IsDeadTimer == true && (absX >= 2381 && absX <= 2410  &&
             txt4 = "FATALITY!";
             string4UpdateRequired = true;
 			frame1(); // Xerozcheez: Resets animation
+			resetAnimation();
 			updateRequired = true;
 			appearanceUpdateRequired = true;
                         NewHP = getLevelForXP(playerXP[3]);
@@ -25647,6 +25075,9 @@ sendMessage("You can't attack a player's summoned npc!");
 		return "!! NOT EXISTING ITEM !!! - ID:"+ItemID;
 	}
 	public double GetItemShopValue(int ItemID, int Type, int fromSlot) {
+		if (MyShopID == ShopAssistant.PK_POINT_SHOP_ID) {
+			return ShopAssistant.getPkPointShopPrice(ItemID);
+		}
 		double ShopValue = 1;
 		double Overstock = 0;
 		double TotPrice = 0;

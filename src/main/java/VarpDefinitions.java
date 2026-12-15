@@ -28,6 +28,10 @@ public class VarpDefinitions {
         }
     }
 
+    public static VarpDefinitions get(int id) {
+        return cache == null || id < 0 || id >= cache.length ? null : cache[id];
+    }
+
     private void readValues(stream stream, int var3) {
         while(true) {
             int var4 = stream.readUnsignedByte();

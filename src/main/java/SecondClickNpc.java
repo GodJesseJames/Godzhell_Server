@@ -85,6 +85,9 @@ public class SecondClickNpc implements PacketType {
         } else if (NPCID == 554) { //Gilded Shop
             c.PutNPCCoords = true;
             c.WanneShop = 48; //Gilded Shop
+        } else if(NPCID == 3935){
+            c.PutNPCCoords = true;
+            c.WanneShop = 60; //Range Shop
         } else if (NPCID == 550) { //Range Shop
             c.PutNPCCoords = true;
             c.WanneShop = 49; //Range Shop

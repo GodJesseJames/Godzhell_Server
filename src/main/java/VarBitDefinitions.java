@@ -134,21 +134,30 @@ public class VarBitDefinitions {
     }
 
     public static VarBitDefinitions get(final int id) {
-        if (id < 0 || id >= cache.length || cache[id] == null) {
+        if (cache == null || id < 0 || id >= cache.length || cache[id] == null) {
             return null;
         }
         return cache[id];
     }
 
     public static int getBitValue(final int id) {
+        return getBitValue(id, values);
+    }
+
+    public static int getBitValue(final int id, final int[] currentSettings) {
         final VarBitDefinitions defs = get(id);
-        if (defs == null) {
+        if (defs == null || currentSettings == null || defs.configID < 0
+                || defs.configID >= currentSettings.length || defs.lsb < 0 || defs.lsb > 31
+                || defs.msb < defs.lsb
+                || defs.msb > 32) {
             return 0;
         }
-        int baseVarValue = values[defs.getBaseVar()]; // Assuming values is accessible here
         int numberOfBits = defs.getEndBit() - defs.getStartBit();
-        int mask = MASK_LOOKUP[numberOfBits]; // Ensure MASK_LOOKUP is correctly initialized
-        return (baseVarValue >> defs.getStartBit()) & mask;
+        if (numberOfBits > 32) {
+            return 0;
+        }
+        int mask = numberOfBits == 32 ? -1 : MASK_LOOKUP[numberOfBits];
+        return (currentSettings[defs.getBaseVar()] >>> defs.getStartBit()) & mask;
     }
     public int setBit(final int id, int value) {
         if (id == -1) {

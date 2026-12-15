@@ -1098,11 +1098,11 @@ public class clickingMost implements PacketType {
 				break;
 			case 9154: // Log out
 			{
-				if (c.LogoutDelay >= 1)
+				if (c.isLogoutBlockedByCombat())
 				{
-					c.sendMessage("You must wait 10 seconds after combat to log out!");
+					c.sendMessage("You must be out of combat for 10 seconds before you can log out.");
 				}
-				else if (c.LogoutDelay == 0)
+				else
 				{
 					c.logout();
 					c.savefile = true;
@@ -1158,7 +1158,7 @@ public class clickingMost implements PacketType {
 			}
 			break;
 			default:
-				c.parseIncomingPackets2();
+
 				//System.out.println("Player stands in: X="+absX+" Y="+absY);
 				c.println_debug("Case 185: Action Button: "+actionButtonId);
 				break;

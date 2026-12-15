@@ -6,15 +6,21 @@ public class WoodcuttingEvent extends CycleEvent {
     private client player;
     private Tree tree;
     private Hatchet hatchet;
+    private Plant farmingTree;
     private int objectId, x, y, chops;
 
     public WoodcuttingEvent(client player, Tree tree, Hatchet hatchet, int objectId, int x, int y) {
+        this(player, tree, hatchet, objectId, x, y, null);
+    }
+
+    public WoodcuttingEvent(client player, Tree tree, Hatchet hatchet, int objectId, int x, int y, Plant farmingTree) {
         this.player = player;
         this.tree = tree;
         this.hatchet = hatchet;
         this.objectId = objectId;
         this.x = x;
         this.y = y;
+        this.farmingTree = farmingTree;
     }
 
     /**
@@ -48,12 +54,16 @@ public class WoodcuttingEvent extends CycleEvent {
         player.setAnimation(hatchet.getAnimation());
         int chopChance = 1 + (int) (tree.getChopsRequired() * hatchet.getChopSpeed());
         if (misc.random(tree.getChopdownChance()) == 0 || tree.equals(Tree.NORMAL)|| tree.equals(Tree.EVERGREEN) && misc.random(chopChance) == 0 || chops >= tree.getChopsRequired()) {
-            int face = 0;
-            Optional<WorldObject2> worldObject = Region.getWorldObject(objectId, x, y, 0);
-            if (worldObject.isPresent()) {
-                face = worldObject.get().getFace();
+            if (farmingTree == null) {
+                int face = 0;
+                Optional<WorldObject2> worldObject = Region.getWorldObject(objectId, x, y, 0);
+                if (worldObject.isPresent()) {
+                    face = worldObject.get().getFace();
+                }
+                server.getGlobalObjects().add(new GlobalObject(tree.getStumpId(), x, y, player.heightLevel, face, 10, tree.getRespawnTime(), objectId));
+            } else {
+                player.getFarming().chopTree(farmingTree);
             }
-            server.getGlobalObjects().add(new GlobalObject(tree.getStumpId(), x, y, player.heightLevel, face, 10, tree.getRespawnTime(), objectId));
             player.addItem(tree.getWood(), 1);
             if (player.playerEquipment[player.playerHat] == 10941 && player.playerEquipment[player.playerChest] == 10939 && player.playerEquipment[player.playerLegs] == 10940 && player.playerEquipment[player.playerFeet] == 10933) {
                 player.addSkillXP((int) (tree.getExperience() * player.playerLevel[player.playerWoodcutting] * 1.2), player.playerWoodcutting);
@@ -86,6 +96,9 @@ public class WoodcuttingEvent extends CycleEvent {
     public void onStopped() {
         if (player != null) {
             player.setAnimation(65535);
+        }
+        if (farmingTree != null) {
+            farmingTree.setChopping(false);
         }
     }
 }

@@ -30,8 +30,8 @@ public final class ObjectDef
         description = null;
         modifiedModelColors = null;
         originalModelColors = null;
-        anInt744 = 1;
-        anInt761 = 1;
+        xLength = 1;
+        yLength = 1;
         aBoolean767 = true;
         aBoolean757 = true;
         hasActions = false;
@@ -47,6 +47,8 @@ public final class ObjectDef
         aBoolean736 = false;
         anInt774 = -1;
         anInt749 = -1;
+        varbit = -1;
+        setting = -1;
         childrenIDs = null;
     }
 
@@ -125,10 +127,10 @@ public final class ObjectDef
 			}
 		} else
 		if(type == 14)
-			anInt744 = stream.readUnsignedByte();
+			xLength = stream.readUnsignedByte();
 		else
 		if(type == 15)
-			anInt761 = stream.readUnsignedByte();
+			yLength = stream.readUnsignedByte();
 		else
                 if(type == 17)
                     aBoolean767 = false;
@@ -236,14 +238,16 @@ public final class ObjectDef
 		if(type == 75)
 			stream.readUnsignedByte();
 		else
-		if(type == 77 || type == 92)
-		{
-			anInt774 = stream.readUnsignedWord();
-            		if(anInt774 == 65535)
-                		anInt774 = -1;
-            		anInt749 = stream.readUnsignedWord();
-            		if(anInt749 == 65535)
-                		anInt749 = -1;
+        if(type == 77 || type == 92)
+        {
+	            varbit = stream.readUnsignedWord();
+	            if(varbit == 65535)
+	                varbit = -1;
+	            setting = stream.readUnsignedWord();
+	            if(setting == 65535)
+	                setting = -1;
+	            anInt774 = varbit;
+	            anInt749 = setting;
 			int endChild = -1;
 			if(type == 92)
 			{
@@ -311,6 +315,40 @@ public final class ObjectDef
     {
 		return hasActions;
     }
+
+    public VarBitDefinitions getVarbitDefinition() {
+        return VarBitDefinitions.get(varbit);
+    }
+
+    public VarpDefinitions getVarpDefinition() {
+        return VarpDefinitions.get(setting);
+    }
+
+    public int getMorphId(int[] currentSettings) {
+        int configIndex = -1;
+        if (varbit != -1) {
+            if (currentSettings == null || getVarbitDefinition() == null) {
+                return -1;
+            }
+            configIndex = VarBitDefinitions.getBitValue(varbit, currentSettings);
+        } else if (setting >= 0 && currentSettings != null && setting < currentSettings.length) {
+            configIndex = currentSettings[setting];
+        }
+        return childrenIDs != null && configIndex >= 0 && configIndex < childrenIDs.length
+                ? childrenIDs[configIndex] : -1;
+    }
+
+    public ObjectDef getOverride(int[] currentSettings) {
+        int morphId = getMorphId(currentSettings);
+        return morphId < 0 || cache == null || archive == null ? null : getObjectDef(morphId);
+    }
+
+    public String getAction(int option, int[] currentSettings) {
+        ObjectDef override = getOverride(currentSettings);
+        ObjectDef definition = override == null ? this : override;
+        return definition.actions == null || option < 0 || option >= definition.actions.length
+                ? null : definition.actions[option];
+    }
 	
 	public boolean hasName()
 	{
@@ -324,12 +362,12 @@ public final class ObjectDef
 	
     public int xLength()
     {
-	return anInt744;
+	return xLength;
     }
 	
     public int yLength()
     {
-	return anInt761;
+	return yLength;
     }
 	
 	public boolean aBoolean767()
@@ -339,16 +377,17 @@ public final class ObjectDef
 
     public boolean aBoolean736;
     public String name;
-    public int anInt744;
+    public int xLength;
     public int anInt746;
     private int[] originalModelColors;
     public int anInt749;
+    public int setting = -1;
     public static boolean lowMem;
     public int type;
     public boolean aBoolean757;
     public int anInt758;
     public int childrenIDs[];
-    public int anInt761;
+    public int yLength;
     public boolean aBoolean762;
     public boolean aBoolean764;
     public boolean aBoolean767;
@@ -356,6 +395,7 @@ public final class ObjectDef
     private static int cacheIndex;
     private int[] anIntArray773;
     public int anInt774;
+    public int varbit = -1;
     public int anInt775;
     private int[] anIntArray776;
     public byte description[];

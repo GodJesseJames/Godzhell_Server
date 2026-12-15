@@ -55,7 +55,17 @@ public final class PacketHandler {
         packetId[122] = new ItemOptionOne();
         packetId[208] = new EnterAmountInput();
         packetId[87] = new DropItem();
+        packetId[236] = new PickupItem();
         packetId[72] = new AttackNpc();
+        packetId[74] = new RemoveIgnore();
+        packetId[126] = new PrivateMessage();
+        packetId[133] = new AddIgnore();
+        packetId[215] = new RemoveFriend();
+        packetId[188] = new AddFriend();
+        packetId[95] = new UpdateChat();
+        packetId[192] = new ItemonObject();
+        packetId[101] = new ChangeAppearance();
+        packetId[132] = new FirstObjectClick();
         packetId[VoiceChatProtocol.REQUEST_OPCODE] = new VoiceChatRequestPacket();
     }
 

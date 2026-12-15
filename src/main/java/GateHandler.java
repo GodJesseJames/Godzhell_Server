@@ -89,10 +89,10 @@ public class GateHandler {
             spawnGate(player, objectId, newObjectX, newObjectY, player.heightLevel, newFace);
             Region.addObject(objectId, newObjectX, newObjectY, player.heightLevel, 0, newFace);
             player.getGateHandler().gateAmount = 1;
-            Region.addWorldObject(objectId, newObjectX, newObjectY, player.heightLevel, newFace);
+            Region.addWorldObject(objectId, newObjectX, newObjectY, player.heightLevel, 0, newFace);
             spawnGate(player, objectId2, newObjectX2, newObjectY2, player.heightLevel, newFace);
             Region.addObject(objectId2, newObjectX2, newObjectY2, player.heightLevel, 0, newFace);
-            Region.addWorldObject(objectId2, newObjectX2, newObjectY2, player.heightLevel, newFace);
+            Region.addWorldObject(objectId2, newObjectX2, newObjectY2, player.heightLevel, 0, newFace);
             player.getGateHandler().gateAmount = 2;
             GlobalObjects.doubleGateTicks(player, objectId, oldObjectX, oldObjectY, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, player.getGateHandler().gateTicks);
             GlobalObjects.doubleGateTicks(player, objectId2, oldObjectX2, oldObjectY2, newObjectX, newObjectY, newObjectX2, newObjectY2, player.heightLevel, oldFace, player.getGateHandler().gateTicks);

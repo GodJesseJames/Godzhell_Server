@@ -26,7 +26,13 @@ public final class ObjectInteractionIds {
                 return false;
         }
     }
-
+    public static boolean isObject(int objectId) {
+        switch (objectId) {
+            case 4128:
+                return true;
+        }
+        return false;
+    }
     public static boolean isThievingStall(int objectId) {
         switch (objectId) {
             case ObjectIDs.SILK_STALL_2:
@@ -50,6 +56,6 @@ public final class ObjectInteractionIds {
     }
 
     public static boolean isKnownInteraction(int objectId) {
-        return isBankObject(objectId) || isThievingStall(objectId) || isSmeltingFurnace(objectId);
+        return isObject(objectId) ||isBankObject(objectId) || isThievingStall(objectId) || isSmeltingFurnace(objectId);
     }
 }

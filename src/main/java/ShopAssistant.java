@@ -1,8 +1,38 @@
 public class ShopAssistant {
+    public static final int PK_POINT_SHOP_ID = 60;
+
     private final client c;
 
     public ShopAssistant(client client) {
         this.c = client;
+    }
+
+    public static int getPkPointShopPrice(int itemID) {
+        switch (itemID) {
+            case 11912: return 35;
+            case 11914: return 55;
+            case 11906: return 60;
+            case 11908: return 50;
+            case 11915: return 45;
+            case 11911: return 40;
+            case 11962: return 75;
+            case 11909: return 25;
+            case 11907: return 50;
+            case 11910: return 30;
+            case 12012: return 10;
+            case 12011: return 15;
+            case 12010: return 20;
+            case 12008: return 25;
+            case 12006: return 35;
+            case 12007: return 45;
+            case 12013: return 60;
+            case 773: return 100;
+            case 11694: return 100;
+            case 11696: return 95;
+            case 11698: return 90;
+            case 11700: return 85;
+            default: return -1;
+        }
     }
 
     public void openUpShop(int ShopID) {
@@ -53,6 +83,10 @@ public class ShopAssistant {
         c.outStream.endFrameVarSizeWord();
     }
     public boolean sellItem(int itemID, int fromSlot, long amount) {
+        if (c.MyShopID == PK_POINT_SHOP_ID) {
+            c.sendMessage("You cannot sell items to the PK point shop.");
+            return false;
+        }
         if (amount > 0 && itemID == (c.playerItems[fromSlot] - 1)) {
             if (server.shopHandler.ShopSModifier[c.MyShopID] > 1) {
                 boolean IsIn = false;
@@ -107,39 +141,51 @@ public class ShopAssistant {
             if (amount > server.shopHandler.ShopItemsN[c.MyShopID][fromSlot]) {
                 amount = server.shopHandler.ShopItemsN[c.MyShopID][fromSlot];
             }
-            double ShopValue;
-            double TotPrice;
-            int TotPrice2;
-            int Overstock;
+            boolean isPkPointShop = c.MyShopID == PK_POINT_SHOP_ID;
             for (long i = amount; i > 0; i--) {
-                TotPrice2 = (int)Math.floor(c.GetItemShopValue(itemID, 0, fromSlot));
-                if(TotPrice2 <= 1)
-                {
-                    TotPrice2 = (int)Math.floor(c.GetItemShopValue(itemID, 0, fromSlot));
-                }
-                ShopCurrency.PaymentPlan payment = ShopCurrency.planPayment(
-                        getCurrencyAmount(ItemIDs.COINS),
-                        getCurrencyAmount(ItemIDs.SILVER_COIN),
-                        getCurrencyAmount(ItemIDs.BRONZE_COIN),
-                        TotPrice2);
-                if (payment == null) {
-                    sendInsufficientCurrencyMessage(TotPrice2);
+                int price = (int) Math.floor(c.GetItemShopValue(itemID, 0, fromSlot));
+                if (price < 0) {
+                    c.sendMessage("This item has no PK point price set.");
                     break;
                 }
-                if (c.freeSlots() > 0) {
+
+                ShopCurrency.PaymentPlan payment = null;
+                if (isPkPointShop) {
+                    if (c.pkpoints < price) {
+                        c.sendMessage("You need " + price + " PK points to buy this item. You have "
+                                + c.pkpoints + ".");
+                        break;
+                    }
+                } else {
+                    payment = ShopCurrency.planPayment(
+                            getCurrencyAmount(ItemIDs.COINS),
+                            getCurrencyAmount(ItemIDs.SILVER_COIN),
+                            getCurrencyAmount(ItemIDs.BRONZE_COIN),
+                            price);
+                    if (payment == null) {
+                        sendInsufficientCurrencyMessage(price);
+                        break;
+                    }
+                }
+
+                if (c.freeSlots() <= 0) {
+                    c.sendMessage("Not enough space in your inventory.");
+                    break;
+                }
+
+                if (isPkPointShop) {
+                    c.pkpoints -= price;
+                } else {
                     removeCurrency(ItemIDs.COINS, payment.goldCoins);
                     removeCurrency(ItemIDs.SILVER_COIN, payment.silverCoins);
                     removeCurrency(ItemIDs.BRONZE_COIN, payment.bronzeCoins);
-                    c.addItem(itemID, 1);
-                    server.shopHandler.ShopItemsN[c.MyShopID][fromSlot] -= 1;
-                    server.shopHandler.ShopItemsDelay[c.MyShopID][fromSlot] = 0;
-                    if (!ShopStockRules.isStandardSlot(fromSlot,
-                            server.shopHandler.ShopItemsStandard[c.MyShopID])) {
-                        server.shopHandler.ShopItems[c.MyShopID][fromSlot] = 0;
-                    }
-                } else {
-                    c.sendMessage("Not enough space in your inventory.");
-                    break;
+                }
+                c.addItem(itemID, 1);
+                server.shopHandler.ShopItemsN[c.MyShopID][fromSlot] -= 1;
+                server.shopHandler.ShopItemsDelay[c.MyShopID][fromSlot] = 0;
+                if (!ShopStockRules.isStandardSlot(fromSlot,
+                        server.shopHandler.ShopItemsStandard[c.MyShopID])) {
+                    server.shopHandler.ShopItems[c.MyShopID][fromSlot] = 0;
                 }
             }
             c.resetItems(3823);

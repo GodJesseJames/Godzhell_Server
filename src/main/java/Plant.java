@@ -20,6 +20,8 @@ public class Plant {
 
     public byte harvested = 0;
     boolean harvesting = false;
+    private boolean chopped = false;
+    private boolean chopping = false;
     public boolean healthChecked = false;
 
     public Plant(int patchId, int plantId) {
@@ -68,6 +70,16 @@ public class Plant {
 
     public void click(client player, int option) {
         Plants plant = Plants.values()[this.plant];
+        if (plant.type == SeedType.TREE) {
+            if (option == 2) {
+                if (chopped) {
+                    player.sendMessage("This tree has been cut down to a stump.");
+                } else {
+                    statusMessage(player, plant);
+                }
+            }
+            return;
+        }
         if (plant.type == SeedType.BUSH) {
             if (option == 1) {
                 if (dead) {
@@ -92,7 +104,7 @@ public class Plant {
             if (!FruitTreeHarvestRules.isMature(stage, plant.stages)) {
                 statusMessage(player, plant);
             } else if (option == FRUIT_TREE_CHECK_HEALTH_OPTION) {
-                checkFruitTreeHealth(player, plant);
+                checkTreeHealth(player, plant);
             } else if (option == FRUIT_TREE_PICK_FRUIT_OPTION) {
                 harvestFruitTree(player, plant);
             }
@@ -116,7 +128,7 @@ public class Plant {
         doConfig(player);
     }
 
-    private void checkFruitTreeHealth(client player, Plants plant) {
+    private void checkTreeHealth(client player, Plants plant) {
         if (dead) {
             player.sendMessage("Oh dear, your plants have died!");
         } else if (isDiseased()) {
@@ -129,6 +141,10 @@ public class Plant {
             healthChecked = true;
             doConfig(player);
         }
+    }
+
+    public void checkTreeHealth(client player) {
+        checkTreeHealth(player, Plants.values()[plant]);
     }
 
     private void harvestFruitTree(final client player, final Plants plant) {
@@ -331,7 +347,16 @@ public class Plant {
     }
 
     public void process(client player) {
+        if (chopped) {
+            if (respawnIfReady(System.currentTimeMillis())) {
+                player.getFarming().doConfig();
+            }
+            return;
+        }
         Plants plant = Plants.values()[this.plant];
+        if (plant.type == SeedType.TREE && stage >= plant.stages && healthChecked) {
+            return;
+        }
         if (dead) {
             return;
         }
@@ -392,6 +417,9 @@ public class Plant {
 
     public int getConfig() {
         Plants plants = Plants.values()[plant];
+        if ((plants.type == SeedType.TREE || plants.type == SeedType.FRUIT_TREE) && chopped) {
+            return plants.treeStump;
+        }
         if (plants.type == SeedType.BUSH) {
             int state = dead ? 2 : isDiseased() ? 1 : 0;
             if (state == 0 && stage >= plants.stages && !healthChecked) {
@@ -402,6 +430,9 @@ public class Plant {
             }
             return (state << 6) + plants.healthy + stage - (state == 2 ? 1 : 0);
         }
+        if (plants.type == SeedType.TREE && healthChecked) {
+            return plants.checkHealth;
+        }
         if (plants.type == SeedType.FRUIT_TREE) {
             if (healthChecked && harvested == 0) {
                 return plants.checkHealth;
@@ -409,6 +440,56 @@ public class Plant {
             return FruitTreeHarvestRules.visibleState(stage, plants.stages, plants.healthy, plants.dead, harvested);
         }
         return (plants.healthy + stage + (isWatered() && stage == 0 ? 64 : 0));
+    }
+
+    public boolean canBeChopped() {
+        Plants plants = Plants.values()[plant];
+        return (plants.type == SeedType.TREE || plants.type == SeedType.FRUIT_TREE)
+                && stage >= plants.stages && !dead && !isDiseased() && healthChecked && !chopped;
+    }
+
+    boolean needsTreeHealthCheck() {
+        Plants plants = Plants.values()[plant];
+        return plants.type == SeedType.TREE && stage >= plants.stages && !dead && !isDiseased()
+                && !healthChecked && !chopped;
+    }
+
+    public boolean startChopping() {
+        if (!canBeChopped() || chopping) {
+            return false;
+        }
+        chopping = true;
+        return true;
+    }
+
+    public void setChopping(boolean chopping) {
+        this.chopping = chopping;
+    }
+
+    public boolean isChopped() {
+        return chopped;
+    }
+
+    boolean respawnIfReady(long currentTimeMillis) {
+        if (!chopped || currentTimeMillis < time) {
+            return false;
+        }
+        Tree tree = Tree.forFarmingPlant(plant);
+        if (tree == null || currentTimeMillis - time < tree.getRespawnTimeMillis()) {
+            return false;
+        }
+
+        setChopped(false);
+        harvested = 0;
+        time = currentTimeMillis;
+        return true;
+    }
+
+    public void setChopped(boolean chopped) {
+        this.chopped = chopped;
+        if (chopped) {
+            chopping = false;
+        }
     }
 
     public FarmingPatches getPatch() {
@@ -432,7 +513,7 @@ public class Plant {
     }
 
     static boolean requiresWatering(SeedType type) {
-        return type != SeedType.HERB && type != SeedType.FRUIT_TREE && type != SeedType.BUSH;
+        return type != SeedType.HERB && type != SeedType.FRUIT_TREE && type != SeedType.BUSH&& type != SeedType.TREE;
     }
 
     static int wateringCanAfterUse(int item) {

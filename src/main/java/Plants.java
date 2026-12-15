@@ -7,9 +7,9 @@ public enum Plants {
     DWELLBERRY_BUSH(ItemIDs.DWELLBERRY_SEED, 1, ItemIDs.DWELLBERRIES, 0x1a, 0x1a + 13, 0x1a + 19, 0x1a + 25, 0x3c, 36, 140, SeedType.BUSH, 31.5, 177.5, 12, 11),
     JANGERBERRY_BUSH(ItemIDs.JANGERBERRY_SEED, 1, ItemIDs.JANGERBERRIES, 0x26, 0x26 + 13, 0x26 + 19, 0x26 + 25, 0x3d, 48, 160, SeedType.BUSH, 50.5, 284.5, 19, 12),
     WHITEBERRY_BUSH(ItemIDs.WHITEBERRY_SEED, 1, ItemIDs.WHITE_BERRIES, 0x33, 0x33 + 13, 0x33 + 19, 0x33 + 25, 0x3e, 59, 160, SeedType.BUSH, 78, 437.5, 29, 12),
-    OAK_TREE(ItemIDs.OAK_SAPLING, 1, ItemIDs.OAK_ROOTS, 8, 8 + 13, 8 + 19, 8 + 25, 8 + 26, 15, 80, SeedType.TREE, 14, 467, 0, 4),
-    WILLOW_TREE(ItemIDs.WILLOW_SAPLING, 1, ItemIDs.WILLOW_ROOTS, 15, 15 + 13, 15 + 19, 15 + 25, 15 + 26, 30, 80, SeedType.TREE, 25, 1456.5, 0, 6),
-    Magic_TREE(ItemIDs.MAGIC_SAPLING, 1, ItemIDs.MAGIC_ROOTS, 48, 48 + 13, 48 + 19, 48 + 25, 48 + 26, 75, 80, SeedType.TREE, 107.0, 5000.0, 50.9, 12),
+    OAK_TREE(ItemIDs.OAK_SAPLING, 1, ItemIDs.OAK_ROOTS, 8, 8 + 13, 8 + 19, 0x0e, 8 + 4 + 1, 15, 80, SeedType.TREE, 14, 467, 0, 4),
+    WILLOW_TREE(ItemIDs.WILLOW_SAPLING, 1, ItemIDs.WILLOW_ROOTS, 15, 15 + 13, 15 + 19, 0x17, 15 + 6 + 1, 30, 80, SeedType.TREE, 25, 1456.5, 0, 6),
+    Magic_TREE(ItemIDs.MAGIC_SAPLING, 1, ItemIDs.MAGIC_ROOTS, 48, 48 + 13, 48 + 19, 0x3e, 48 + 12 + 1, 75, 80, SeedType.TREE, 107.0, 5000.0, 50.9, 12),
      APPLE_TREE(ItemIDs.APPLE_SAPLING, 1, ItemIDs.COOKING_APPLE, 0x08, 0x14, 0x0e, 0x21, 0x22, 27, 15, SeedType.FRUIT_TREE, 22.0, 1199.5, 8.5, 12),
     BANANA_TREE(ItemIDs.BANANA_SAPLING, 1, ItemIDs.BANANA, 0x23, 0x2f, 0x29, 0x3c, 0x3d, 33, 15, SeedType.FRUIT_TREE, 28.0, 1750.5, 10.5, 12),
     ORANGE_TREE(ItemIDs.ORANGE_SAPLING, 1, ItemIDs.ORANGE, 0x48, 0x54, 0x4e, 0x61, 0x62, 39, 15, SeedType.FRUIT_TREE, 35.5, 2470.2, 13.5, 12),
@@ -54,6 +54,8 @@ public enum Plants {
     LIMPWURT(5100, 1, 225, 28, 0, 0, 26, 60, SeedType.FLOWER, 21, 120, 4),//156
     POISON_IVY_BUSH(ItemIDs.POISON_IVY_SEED, 1, ItemIDs.POISON_IVY_BERRIES, 0xc5, 0xc5 + 13, 0xc5 + 19, 0xc5 + 25, 0x3f, 70, 160, SeedType.BUSH, 120, 674, 45, 12),
     //WHITE_LILY(14589, 14583, 37, 0, 0, 52, 7, SeedType.FLOWER, 300, 20547, 4)
+    MAPLE_TREE(ItemIDs.MAPLE_SAPLING, 1, ItemIDs.MAPLE_ROOTS, 0x18, 0x18 + 13, 0x18 + 19, 0x22, 0x18 + 8 + 1, 45, 80, SeedType.TREE, 45, 3403.4, 0, 8),
+    YEW_TREE(ItemIDs.YEW_SAPLING, 1, ItemIDs.YEW_ROOTS, 0x23, 0x23 + 13, 0x23 + 19, 0x2f, 0x23 + 10 + 1, 60, 80, SeedType.TREE, 81, 7069.9, 0, 10)
     ;
 
     public final int seed;

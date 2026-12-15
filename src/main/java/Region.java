@@ -683,9 +683,14 @@ public class Region {
         return exists;
     }
     public static void addWorldObject(int id, int x, int y, int height, int face) {
+        addWorldObject(id, x, y, height, 10, face);
+    }
+
+    public static void addWorldObject(int id, int x, int y, int height, int type, int face) {
         Region region = getRegion(x, y);
         if (region == null) return;
 
+        addObject(id, x, y, height, type, face);
         int regionId = region.id;
         List<WorldObject2> objects = worldObjects.computeIfAbsent(regionId, k -> new ArrayList<>());
 
@@ -693,7 +698,7 @@ public class Region {
         boolean exists = objects.stream()
                 .anyMatch(o -> o != null && o.getId() == id && o.getX() == x && o.getY() == y && o.getHeight() == height);
         if (!exists) {
-            objects.add(new WorldObject2(id, x, y, height, face));
+            objects.add(new WorldObject2(id, x, y, height, type, face));
         }
     }
     public static boolean blockedNorth(int x, int y, int z) {
@@ -719,6 +724,34 @@ public class Region {
     }
     public static boolean blockedSouthWest(int x, int y, int z) {
     	return (getClipping(x - 1, y - 1, z) & 0x128010e) != 0;
+    }
+
+    public static boolean isMovementBlocked(Player player, int x, int y, int moveX, int moveY, int z) {
+        if (moveX == 1 && moveY == 0) return (getClipping(player, x + 1, y, z) & 0x1280180) != 0;
+        if (moveX == -1 && moveY == 0) return (getClipping(player, x - 1, y, z) & 0x1280108) != 0;
+        if (moveX == 0 && moveY == 1) return (getClipping(player, x, y + 1, z) & 0x1280120) != 0;
+        if (moveX == 0 && moveY == -1) return (getClipping(player, x, y - 1, z) & 0x1280102) != 0;
+        if (moveX == 1 && moveY == 1) {
+            return (getClipping(player, x + 1, y + 1, z) & 0x12801e0) != 0
+                    || (getClipping(player, x + 1, y, z) & 0x1280180) != 0
+                    || (getClipping(player, x, y + 1, z) & 0x1280120) != 0;
+        }
+        if (moveX == -1 && moveY == 1) {
+            return (getClipping(player, x - 1, y + 1, z) & 0x1280138) != 0
+                    || (getClipping(player, x - 1, y, z) & 0x1280108) != 0
+                    || (getClipping(player, x, y + 1, z) & 0x1280120) != 0;
+        }
+        if (moveX == 1 && moveY == -1) {
+            return (getClipping(player, x + 1, y - 1, z) & 0x1280183) != 0
+                    || (getClipping(player, x + 1, y, z) & 0x1280180) != 0
+                    || (getClipping(player, x, y - 1, z) & 0x1280102) != 0;
+        }
+        if (moveX == -1 && moveY == -1) {
+            return (getClipping(player, x - 1, y - 1, z) & 0x128010e) != 0
+                    || (getClipping(player, x - 1, y, z) & 0x1280108) != 0
+                    || (getClipping(player, x, y - 1, z) & 0x1280102) != 0;
+        }
+        return false;
     }
 
     private static Region[] regionArray;
@@ -926,20 +959,19 @@ public class Region {
             xLength = def.yLength();
             yLength = def.xLength();
         }
-        if (type == 22) {
-            if (def.hasActions() && def.aBoolean767()) {
+        if (!def.aBoolean767()) {
+            return;
+        }
+        if (xLength > 1 || yLength > 1) {
+            addClippingForSolidObject(x, y, height, xLength, yLength, def.solid());
+        } else if (type == 22) {
+            if (def.hasActions()) {
                 addClipping(x, y, height, 0x200000);
             }
         } else if (type >= 9) {
-			if(def.aBoolean767())
-			{
-                addClippingForSolidObject(x, y, height, xLength, yLength, def.solid());
-			}
+            addClippingForSolidObject(x, y, height, xLength, yLength, def.solid());
         } else if (type >= 0 && type <= 3) {
-			if(def.aBoolean767())
-			{
-                addClippingForVariableObject(x, y, height, type, direction, def.solid());
-			}
+            addClippingForVariableObject(x, y, height, type, direction, def.solid());
         }
     }
  
@@ -1049,7 +1081,7 @@ public class Region {
             String key = obj.getId() + "," + obj.getX() + "," + obj.getY() + "," + obj.getHeight();
 
             if (!keys.contains(key)) {
-                addWorldObject(obj.getId(), obj.getX(), obj.getY(), obj.getHeight(), obj.getFace());
+                addWorldObject(obj.getId(), obj.getX(), obj.getY(), obj.getHeight(), obj.getType(), obj.getFace());
                 keys.add(key);
             }
         }
@@ -1326,8 +1358,7 @@ public class Region {
                     int x = absX + localX;
                     int y = absY + localY;
                     Region region = getRegion(x, y);
-                    region.addObject(objectId, x, y, height, type, direction);
-                    region.addWorldObject(objectId, x, y, height, direction);
+                    region.addWorldObject(objectId, x, y, height, type, direction);
                 }
             }
         }

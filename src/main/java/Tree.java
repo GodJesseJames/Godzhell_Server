@@ -74,6 +74,10 @@ public enum Tree {
         return respawn;
     }
 
+    public long getRespawnTimeMillis() {
+        return respawn * 600L;
+    }
+
     public int getPetChance () {
         return petChance;
     }
@@ -85,6 +89,35 @@ public enum Tree {
                     return tree;
                 }
             }
+        }
+        return null;
+    }
+
+    public static Tree forFarmingPlant(int plantId) {
+        if (plantId < 0 || plantId >= Plants.values().length) {
+            return null;
+        }
+
+        Plants plant = Plants.values()[plantId];
+        if (plant.type == SeedType.FRUIT_TREE) {
+            return NORMAL;
+        }
+
+        int seed = plant.seed;
+        if (seed == ItemIDs.OAK_SAPLING) {
+            return OAK;
+        }
+        if (seed == ItemIDs.WILLOW_SAPLING) {
+            return WILLOW_2;
+        }
+        if (seed == ItemIDs.MAPLE_SAPLING) {
+            return MAPLE;
+        }
+        if (seed == ItemIDs.YEW_SAPLING) {
+            return YEW;
+        }
+        if (seed == ItemIDs.MAGIC_SAPLING) {
+            return MAGIC;
         }
         return null;
     }

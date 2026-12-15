@@ -1752,30 +1752,30 @@
     {
         "id":  1265,
         "name":  "Rock Crab",
-        "attack":  99,
-        "strength":  99,
-        "defense":  99,
+        "attack":  1,
+        "strength":  1,
+        "defense":  1,
         "ranged":  0,
         "magic":  0,
         "prayer":  0,
         "maxHit":  0,
-        "attackSpeed":  7,
-        "rangedDefense":  99,
-        "magicDefense":  99
+        "attackSpeed":  4,
+        "rangedDefense":  1,
+        "magicDefense":  1
     },
     {
         "id":  1267,
         "name":  "Rock Crab",
-        "attack":  99,
-        "strength":  99,
-        "defense":  99,
+        "attack":  1,
+        "strength":  1,
+        "defense":  1,
         "ranged":  0,
         "magic":  0,
         "prayer":  0,
         "maxHit":  0,
-        "attackSpeed":  7,
-        "rangedDefense":  99,
-        "magicDefense":  99
+        "attackSpeed":  4,
+        "rangedDefense":  1,
+        "magicDefense":  1
     },
     {
         "id":  1320,

@@ -46,6 +46,34 @@ public class NPCCacheDefinition {
         return npcDef;
     }
 
+    public VarBitDefinitions getVarbitDefinition() {
+        return VarBitDefinitions.get(varbitId);
+    }
+
+    public VarpDefinitions getVarpDefinition() {
+        return VarpDefinitions.get(varpIndex);
+    }
+
+    public int getMorphId(int[] currentSettings) {
+        int configIndex = -1;
+        if (varbitId != -1) {
+            if (currentSettings == null || getVarbitDefinition() == null) {
+                return -1;
+            }
+            configIndex = VarBitDefinitions.getBitValue(varbitId, currentSettings);
+        } else if (varpIndex >= 0 && currentSettings != null && varpIndex < currentSettings.length) {
+            configIndex = currentSettings[varpIndex];
+        }
+        return configs != null && configIndex >= 0 && configIndex < configs.length
+                ? configs[configIndex] : -1;
+    }
+
+    public NPCCacheDefinition getOverride(int[] currentSettings) {
+        int morphId = getMorphId(currentSettings);
+        return morphId >= 0 && morphId < totalNpcs && cache != null && streamIndices != null && npcData != null
+                ? forID(morphId) : null;
+    }
+
     public static synchronized int getCombatLevelForID(int npcId) {
         if (npcId < 0 || cache == null || streamIndices == null || npcData == null
                 || npcId >= streamIndices.length) {
@@ -193,11 +221,21 @@ public class NPCCacheDefinition {
             else
             if(opcode == 106)
             {
-                str.readUnsignedWord();
-                str.readUnsignedWord();
-                int i1 = str.readUnsignedByte();
-                for (int i2 = 0; i2 <= i1; i2++) {
-                    str.readUnsignedWord();
+                varbitId = str.readUnsignedWord();
+                if (varbitId == 65535) {
+                    varbitId = -1;
+                }
+                varpIndex = str.readUnsignedWord();
+                if (varpIndex == 65535) {
+                    varpIndex = -1;
+                }
+                int childCount = str.readUnsignedByte();
+                configs = new int[childCount + 1];
+                for (int childIndex = 0; childIndex <= childCount; childIndex++) {
+                    configs[childIndex] = str.readUnsignedWord();
+                    if (configs[childIndex] == 65535) {
+                        configs[childIndex] = -1;
+                    }
                 }
             } else
             if(opcode == 107) {
@@ -299,5 +337,8 @@ public class NPCCacheDefinition {
     private int health;
     private int size = 1;
     private String examine;
+    public int varbitId = -1;
+    public int varpIndex = -1;
+    public int[] configs;
 
 }

@@ -113,13 +113,6 @@ public static int ce[] = {7158,6557,592,592,592,592,592,592,592,592,592,592,592,
     {
     	return ce[(int)(Math.random()*ce.length)];
     }
-public static int soldier[] = {3101,6897,3202,1333,1319,1113,1127,1147,1093,1079,1373,4131,995};
-
-    public static int randomsoldier()
-    {
-    	return soldier[(int)(Math.random()*soldier.length)];
-    }
-
 public static int blue[] = {6903,6903,6903,244,244,244,244,244,244,244,244,244,244,2506,2506,2506,2506,2506,15187,15186};
 
     public static int randomblue()

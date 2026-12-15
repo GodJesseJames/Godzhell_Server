@@ -30,7 +30,7 @@ public class GlobalObjects {
     public void add(GlobalObject object) {
             updateObject(object, object.getObjectId());
              Region.addObject(object.getObjectId(), object.getX(), object.getY(), object.getHeight(), object.getType(), object.getFace());
-        Region.addWorldObject(object.getObjectId(), object.getX(), object.getY(), object.getHeight(), object.getFace());
+        Region.addWorldObject(object.getObjectId(), object.getX(), object.getY(), object.getHeight(), object.getType(), object.getFace());
              objects.add(object);
     }
 
@@ -292,7 +292,7 @@ public class GlobalObjects {
 
                 server.getGlobalObjects().add(new GlobalObject(objectId, newObjectX, newObjectY, objectH, face, type, 0));
                 Region.addObject(objectId, newObjectX, newObjectY, objectH, type, face);
-                Region.addWorldObject(objectId, newObjectX, newObjectY, objectH, face);
+                Region.addWorldObject(objectId, newObjectX, newObjectY, objectH, type, face);
                 container.stop();
             }
 
@@ -321,7 +321,7 @@ public class GlobalObjects {
 
 
                 Region.addObject(objectId, newObjectX, newObjectY, objectH, 0, face);
-                Region.addWorldObject(objectId, newObjectX, newObjectY, objectH, face);
+                Region.addWorldObject(objectId, newObjectX, newObjectY, objectH, 0, face);
                 container.stop();
             }
 

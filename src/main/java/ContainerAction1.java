@@ -37,7 +37,9 @@ public class ContainerAction1 implements PacketType{
         } else if (interfaceID == 3415) { //remove from trade window
             c.getTrade().fromTrade(removeID, removeSlot, 1);
         } else if (interfaceID == 3823) { //Show value to sell items
-            if (Item.itemSellable[removeID] == false) {
+            if (c.MyShopID == ShopAssistant.PK_POINT_SHOP_ID) {
+                c.sendMessage("You cannot sell items to the PK point shop.");
+            } else if (Item.itemSellable[removeID] == false) {
                 c.sendMessage("I cannot sell "+c.GetItemName(removeID)+".");
             } else {
                 boolean IsIn = false;
@@ -70,18 +72,24 @@ public class ContainerAction1 implements PacketType{
             }
         } else if (interfaceID == 3900) { //Show value to buy items
             int ShopValue = (int) Math.floor(c.GetItemShopValue(removeID, 0, removeSlot));
-            String ShopAdd = "";
-            if (ShopValue <= 1) {
-                ShopValue = (int) Math.floor(c.GetItemShopValue(removeID, 0, removeSlot));
+            if (c.MyShopID == ShopAssistant.PK_POINT_SHOP_ID) {
+                if (ShopValue < 0) {
+                    c.sendMessage(c.GetItemName(removeID) + " has no PK point price set.");
+                } else {
+                    c.sendMessage(c.GetItemName(removeID) + ": currently costs " + ShopValue
+                            + " PK point" + (ShopValue == 1 ? "." : "s."));
+                }
+            } else {
+                String ShopAdd = "";
+                if (ShopValue >= 1000 && ShopValue < 1000000) {
+                    ShopAdd = " (" + (ShopValue / 1000) + "K)";
+                } else if (ShopValue >= 1000000) {
+                    ShopAdd = " (" + (ShopValue / 1000000) + " million)";
+                }
+                String[] priceLines = ShopCurrency.formatPriceLines((long) Math.floor(ShopValue));
+                c.sendMessage(c.GetItemName(removeID) + ": currently costs " + priceLines[0] + ShopAdd);
+                c.sendMessage(priceLines[1]);
             }
-            if (ShopValue >= 1000 && ShopValue < 1000000) {
-                ShopAdd = " (" + (ShopValue / 1000) + "K)";
-            } else if (ShopValue >= 1000000) {
-                ShopAdd = " (" + (ShopValue / 1000000) + " million)";
-            }
-            String[] priceLines = ShopCurrency.formatPriceLines((long) Math.floor(ShopValue));
-            c.sendMessage(c.GetItemName(removeID) + ": currently costs " + priceLines[0] + ShopAdd);
-            c.sendMessage(priceLines[1]);
         }
     }
 }

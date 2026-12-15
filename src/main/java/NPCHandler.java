@@ -12,6 +12,10 @@ public class NPCHandler {
 	public static NPC[] npcs = new NPC[maxNPCs];
 	public NPCList[] NpcList = new NPCList[maxListedNPCs];
 	public NPCDrops[] NpcDrops = new NPCDrops[maxNPCDrops];
+	private final NPC[] facingGateNpcs = new NPC[maxNPCs];
+	private final int[] facingGateTargets = new int[maxNPCs];
+	private final long[] facingGateTicks = new long[maxNPCs];
+	private long processTick;
 
 	NPCHandler() {
 		this(true);
@@ -342,9 +346,7 @@ public class NPCHandler {
 		// long start = System.currentTimeMillis();
 		client c = (client) PlayerHandler.players[GetNpcKiller(i)];
 		if (c != null) {
-			if (npcs[i].npcType == 912 || npcs[i].npcType == 913
-					|| npcs[i].npcType == 914 || npcs[i].npcType == 3866)
-				//c.magePoints += 1;
+
 			if (NPCDrops.constantDrops.get(npcs[i].npcType) != null) {
 				for (int item : NPCDrops.constantDrops.get(npcs[i].npcType)) {
 					ItemHandler.addItem(item, npcs[i].absX, npcs[i].absY, npcs[i].heightLevel, 1, c.playerId);
@@ -521,13 +523,25 @@ npcs[NPCID].faceplayer(playerID);
          }
         }
 	public void process() {
+		processTick++;
 
 		// Clear update flags
 		for (int i = 0; i < maxNPCs; i++) {
 			NPC npc = npcs[i];
 
 			if (npc == null) {
+				resetNpcFacingGate(i);
 				continue;
+			}
+
+			if (facingGateNpcs[i] == npc
+					&& facingGateTicks[i] >= 0
+					&& processTick > facingGateTicks[i]) {
+				if (hasNpcUpdateBeforeFacing(npc)) {
+					facingGateTicks[i] = -1;
+				} else {
+					npc.faceUpdateRequired = false;
+				}
 			}
 
 			npc.clearUpdateFlags();
@@ -559,15 +573,22 @@ npcs[NPCID].faceplayer(playerID);
 
 			Poison(i);
 
-			// Standing direction
-			if (npc.walkingType == 0) {
-				handleNpcFacing(npc);
-			}
-
 			// Dead NPCs
 			if (npc.IsDead) {
 				processDeadNpc(i, npc);
 				continue;
+			}
+
+			// Give entity-facing its own update before combat or movement updates are queued.
+			if (prepareNpcCombatFacing(i, npc)) {
+				continue;
+			}
+
+			// Standing direction
+			if (npc.walkingType == 0
+					&& !npc.IsUnderAttack
+					&& !npc.IsUnderAttackNpc) {
+				handleNpcFacing(npc);
 			}
 
 			// Special respawn NPCs
@@ -590,6 +611,84 @@ npcs[NPCID].faceplayer(playerID);
 			// Aggression
 			processNpcAggression(i, npc);
 		}
+	}
+	private boolean prepareNpcCombatFacing(int index, NPC npc) {
+
+		if (npc.IsUnderAttack) {
+			int playerId = npc.StartKilling;
+			if (playerId < 0 || playerId >= PlayerHandler.players.length) {
+				resetNpcFacingGate(index);
+				return false;
+			}
+
+			Player target = PlayerHandler.players[playerId];
+			if (target == null || target.IsDead) {
+				resetNpcFacingGate(index);
+				return false;
+			}
+
+			return queueNpcFacingUpdate(index, npc, playerId + 32768, playerId);
+		}
+
+		if (npc.IsUnderAttackNpc) {
+			int targetIndex = npc.attacknpc;
+			if (targetIndex < 0 || targetIndex >= npcs.length) {
+				resetNpcFacingGate(index);
+				return false;
+			}
+
+			NPC target = npcs[targetIndex];
+			if (target == null || target == npc || target.IsDead) {
+				resetNpcFacingGate(index);
+				return false;
+			}
+
+			return queueNpcFacingUpdate(index, npc, target.npcId, -1);
+		}
+
+		resetNpcFacingGate(index);
+		return false;
+	}
+	private boolean queueNpcFacingUpdate(int index, NPC npc, int targetFace, int playerId) {
+
+		if (facingGateNpcs[index] != npc
+				|| facingGateTargets[index] != targetFace
+				|| npc.face != targetFace) {
+			facingGateNpcs[index] = npc;
+			facingGateTargets[index] = targetFace;
+			facingGateTicks[index] = -1;
+		}
+
+		if (facingGateTicks[index] == -1) {
+			if (hasNpcUpdateBeforeFacing(npc)) {
+				return true;
+			}
+
+			if (playerId >= 0) {
+				npc.faceplayer(playerId);
+			} else {
+				npc.face = targetFace;
+				npc.faceUpdateRequired = true;
+				npc.updateRequired = true;
+			}
+			facingGateTicks[index] = processTick;
+			return true;
+		}
+
+		return processTick <= facingGateTicks[index];
+	}
+	private boolean hasNpcUpdateBeforeFacing(NPC npc) {
+		return npc.textUpdateRequired
+				|| npc.animUpdateRequired
+				|| npc.hitUpdateRequired
+				|| npc.dirUpdateRequired
+				|| npc.turnUpdateRequired
+				|| npc.faceToUpdateRequired;
+	}
+	private void resetNpcFacingGate(int index) {
+		facingGateNpcs[index] = null;
+		facingGateTargets[index] = 0;
+		facingGateTicks[index] = -1;
 	}
 	private boolean handleSpecialRespawnNpc(int index, NPC npc) {
 
@@ -668,6 +767,13 @@ npcs[NPCID].faceplayer(playerID);
 		return true;
 	}
 	private void processDeadNpc(int index, NPC npc) {
+		if (npc.face != -1
+				|| (facingGateNpcs[index] == npc && facingGateTargets[index] == -1)) {
+			if (queueNpcFacingUpdate(index, npc, -1, -1)) {
+				return;
+			}
+		}
+		resetNpcFacingGate(index);
 
 		// Apply death
 		if (npc.actionTimer == 0
@@ -2320,10 +2426,6 @@ Go = false;
 int NPCID2 = NPCID+34;
 System.out.println("Npc id =" +NPCID);
 if(npcs[NPCID] != null && PlayerHandler.players[Play] != null && PlayerHandler.players[GetNpcKiller(NPCID)] != null) {
-	if(misc.random(10) == 0){
-		ItemHandler.addItem(Item2.randomSeed(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel,1, GetNpcKiller(NPCID));
-
-	}
 	if(npcs[NPCID].npcType == 275) {
 ItemHandler.addItem(4273, npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
@@ -2661,9 +2763,6 @@ ItemHandler.addItem(Item2.randomabyssaldemon(), npcs[NPCID].absX, npcs[NPCID].ab
 if(npcs[NPCID].npcType == 2783) {
 ItemHandler.addItem(Item2.randomdarkbeast(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
-if(npcs[NPCID].npcType == 89) {
-ItemHandler.addItem(Item2.randomunicorn(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
-}
 if(npcs[NPCID].npcType == 912) {
 ItemHandler.addItem(Item2.randombattlemagesara(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
@@ -2694,23 +2793,14 @@ ItemHandler.addItem(Item2.randomdaggy2(), npcs[NPCID].absX, npcs[NPCID].absY, np
 if(npcs[NPCID].npcType == 2883) {
 ItemHandler.addItem(Item2.randomdaggy3(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
-if(npcs[NPCID].npcType == 35) {
-ItemHandler.addItem(Item2.randomsoldier(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
-}
 if(npcs[NPCID].npcType == 114) {
 ItemHandler.addItem(Item2.randomogre(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
 if(npcs[NPCID].npcType == 50) {
 ItemHandler.addItem(Item2.randomKBD(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
-if(npcs[NPCID].npcType == 55) {
-ItemHandler.addItem(Item2.randomblue(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
-}
 if(npcs[NPCID].npcType == 3200) {
 ItemHandler.addItem(Item2.randomce(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
-}
-if(npcs[NPCID].npcType == 17) {
-ItemHandler.addItem(Item2.randombarbarian(), npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
 }
 if (npcs[NPCID].npcType == 188) {
 ItemHandler.addItem(16, npcs[NPCID].absX, npcs[NPCID].absY, npcs[NPCID].heightLevel, 1, GetNpcKiller(NPCID));
@@ -3310,7 +3400,7 @@ public void AttackPlayerMage(int NPCID) {
                     if (getNpcStats(npcs[NPCID].npcType) != null) {
                         hitDiff = calculateNpcHit(npcs[NPCID], p, 2);
                     }
-                    PlayerHandler.players[Player].setPlrAnimation(PlayerHandler.players[Player].GetPlrBlockAnim(PlayerHandler.players[Player].playerEquipment[PlayerHandler.players[Player].playerWeapon]));
+                    p.startAnimation(p.GetPlrBlockAnim(p.playerEquipment[p.playerWeapon]));
                     npcs[NPCID].animUpdateRequired = true;
                     npcs[NPCID].updateRequired = true;
                     if ((EnemyHP - hitDiff) < 0) {

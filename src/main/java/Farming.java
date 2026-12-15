@@ -5,6 +5,7 @@ import java.io.*;
 public class Farming {
 
     public static final int MAIN_TREE_CONFIG = 502;
+    public static final int FRUIT_TREE_CONFIG = 503;
     public static final int MAIN_BUSHES_CONFIG = 509;
     public static final int MAIN_HOPS_CONFIG = 506;
     public static final int FALADOR_AND_CATHERBY_CONFIG = 504;
@@ -59,6 +60,8 @@ public class Farming {
     }
 
     public boolean handleItemOnObject(int itemId, int objectId, int objectX, int objectY) {
+        if (removeTreeStump(itemId, objectX, objectY))
+            return true;
         if (compost.handleItemOnObject(itemId, objectId, objectX, objectY))
             return true;
         if (fillWateringCans(itemId, objectId, objectX, objectY))
@@ -68,6 +71,27 @@ public class Farming {
         if (useItemOnPlant(itemId, objectX, objectY))
             return true;
         return false;
+    }
+
+    private boolean removeTreeStump(int itemId, int x, int y) {
+        if (itemId != ItemIDs.SPADE) {
+            return false;
+        }
+        Plant tree = getPlantedTree(x, y);
+        if (tree == null || !tree.isChopped() || tree.getPatch().seedType != SeedType.TREE) {
+            return false;
+        }
+        if (player.freeInventorySlots() <= 0) {
+            player.sendMessage("You need a free inventory slot to collect the roots.");
+            return true;
+        }
+
+        Plants plant = Plants.values()[tree.plant];
+        player.startAnimation(830);
+        player.addItem(plant.harvest, 1);
+        player.sendMessage("You dig up the stump and collect some roots.");
+        remove(tree);
+        return true;
     }
 
     public void regionChanged() {
@@ -101,6 +125,22 @@ public class Farming {
         }
 
         return patches[patch.ordinal()].stage;
+    }
+
+    public String getObjectAction(int objectId, int option) {
+        ObjectDef definition = ObjectDef.getObjectDef(objectId);
+        return definition == null ? null : definition.getAction(option, getObjectOptionSettings());
+    }
+
+    private int[] getObjectOptionSettings() {
+        int[] settings = new int[2000];
+        settings[MAIN_TREE_CONFIG] = treeConfigValue(
+                config(FarmingPatches.VARROCK_TREE), config(FarmingPatches.LUMBRIDGE_TREE),
+                config(FarmingPatches.TAVERLY_TREE), config(FarmingPatches.FALADOR_TREE));
+        settings[FRUIT_TREE_CONFIG] = fruitTreeConfigValue(
+                config(FarmingPatches.BRIMHAVEN_FRUIT_TREE), config(FarmingPatches.CATHERBY_FRUIT_TREE),
+                config(FarmingPatches.STRONGHOLD_FRUIT_TREE), config(FarmingPatches.MAZE_FRUIT_TREE));
+        return settings;
     }
 
     public void doConfig() {
@@ -162,7 +202,7 @@ public class Farming {
                         config(FarmingPatches.CATHERBY_FRUIT_TREE),
                         config(FarmingPatches.STRONGHOLD_FRUIT_TREE),
                         config(FarmingPatches.MAZE_FRUIT_TREE));
-                player.sendConfig(503, config);
+                player.sendConfig(FRUIT_TREE_CONFIG, config);
                 break;
             case VARROCK_TREE:
             case FALADOR_TREE:
@@ -322,6 +362,39 @@ public class Farming {
         }
 
         return null;
+    }
+
+    public Plant getPlantedTree(int x, int y) {
+        Plant plant = getPlantedPatch(x, y);
+        if (plant != null && isTreePatch(plant.getPatch())) {
+            return plant;
+        }
+
+        for (Plant planted : plants) {
+            if (planted == null || !isTreePatch(planted.getPatch())) {
+                continue;
+            }
+            FarmingPatches patch = planted.getPatch();
+            if (x >= patch.bottomLeft.getX() - 2 && y >= patch.bottomLeft.getY() - 2
+                    && x <= patch.topLeft.getX() + 2 && y <= patch.topLeft.getY() + 2) {
+                return planted;
+            }
+        }
+        return null;
+    }
+
+    private boolean isTreePatch(FarmingPatches patch) {
+        return patch.seedType == SeedType.TREE || patch.seedType == SeedType.FRUIT_TREE;
+    }
+
+    public boolean chopTree(Plant plant) {
+        if (plant == null || !plant.canBeChopped()) {
+            return false;
+        }
+        plant.setTime();
+        plant.setChopped(true);
+        doConfig();
+        return true;
     }
 
     private boolean isPatchException(int x, int y, FarmingPatches patch) {
@@ -493,6 +566,8 @@ public class Farming {
                     writer.newLine();
                     writer.write("harvested: "+plants[i].harvested);
                     writer.newLine();
+                    writer.write("chopped: "+plants[i].isChopped());
+                    writer.newLine();
                     writer.write("healthChecked: "+plants[i].healthChecked);
                     writer.newLine();
                     writer.write("disease: "+plants[i].disease);
@@ -544,6 +619,7 @@ public class Farming {
             int stage = -1, patch = -1, plant = -1, watered = -1, harvested = -1;
             int compostBin = -1, compostState = 0, compostItems = 0, compostType = 0;
             boolean magicCan = false;
+            boolean chopped = false;
             boolean healthChecked = false;
             boolean dead = false;
             int disease = -1;
@@ -583,6 +659,8 @@ public class Farming {
                     watered = Integer.valueOf(line.substring(line.indexOf(":")+2));
                 else if(line.startsWith("harvested"))
                     harvested = Integer.valueOf(line.substring(line.indexOf(":")+2));
+                else if(line.startsWith("chopped"))
+                    chopped = Boolean.valueOf(line.substring(line.indexOf(":")+2));
                 else if(line.startsWith("healthChecked"))
                     healthChecked = Boolean.valueOf(line.substring(line.indexOf(":")+2));
                 else if(line.startsWith("diseaseTime"))
@@ -605,6 +683,7 @@ public class Farming {
                     plants[patch].watered = (byte) watered;
                     plants[patch].stage = (byte) stage;
                     plants[patch].harvested = (byte) harvested;
+                    plants[patch].setChopped(chopped);
                     plants[patch].time = time;
                     plants[patch].magicCan = magicCan;
                     plants[patch].healthChecked = healthChecked;
@@ -612,6 +691,7 @@ public class Farming {
                     plants[patch].diseaseTime = diseaseTime;
                     plants[patch].setDead(dead);
                     healthChecked = false;
+                    chopped = false;
                     disease = -1;
                     diseaseTime = 0;
                     dead = false;

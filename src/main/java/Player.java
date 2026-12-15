@@ -624,6 +624,7 @@ public abstract class Player {
 
 	// returns 0-7 for next walking direction or -1, if we're not moving
 	public int getNextWalkingDirection() {
+		if (isMovementLocked()) return -1;
 		if(wQueueReadPtr == wQueueWritePtr) return -1;		// walking queue empty
 		int dir;
 		do {
@@ -637,14 +638,20 @@ public abstract class Player {
 		} while(dir == -1 && wQueueReadPtr != wQueueWritePtr);
 		if(dir == -1) return -1;
 		dir >>= 1;
+		int moveX = misc.directionDeltaX[dir];
+		int moveY = misc.directionDeltaY[dir];
+		if (Region.isMovementBlocked(this, absX, absY, moveX, moveY, heightLevel)) {
+			resetWalkingQueue();
+			return -1;
+		}
 		lastX = absX;
 		lastY = absY;
 		frontX = absX;
 		frontY = absY - 1;
-		currentX += misc.directionDeltaX[dir];
-		currentY += misc.directionDeltaY[dir];
-		absX += misc.directionDeltaX[dir];
-		absY += misc.directionDeltaY[dir];
+		currentX += moveX;
+		currentY += moveY;
+		absX += moveX;
+		absY += moveY;
 		lastDirection = dir;
 		return dir;
 	}
@@ -1265,6 +1272,7 @@ public abstract class Player {
 	{
 		animationRequest = animIdx;
 		animationWaitCycles = 0;
+		updateRequired = true;
 	}
 	public void appendAnimationRequest(stream str)
 	{
@@ -1444,6 +1452,18 @@ public abstract class Player {
 
 	public void stopMovement() {
 		resetWalkingQueue();
+	}
+	private long movementLockUntilMillis;
+	public void lockMovementForAnimation(int animationId) {
+		lockMovementForMillis(AnimationLength.getFrameLength(animationId) * 600L);
+	}
+	void lockMovementForMillis(long durationMillis) {
+		if (durationMillis <= 0) return;
+		stopMovement();
+		movementLockUntilMillis = Math.max(movementLockUntilMillis, System.currentTimeMillis() + durationMillis);
+	}
+	private boolean isMovementLocked() {
+		return System.currentTimeMillis() < movementLockUntilMillis;
 	}
 
 	/**
